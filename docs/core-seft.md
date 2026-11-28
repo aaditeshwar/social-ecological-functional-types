@@ -141,7 +141,7 @@ s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "
   built-up, water) and `soil_group` (A-D) against the site rules of the 19 structures in
   `knowledge/interventions.json`. Each structure gets suitable / suitable on the values given / partly suitable /
   not suitable / unknown, the missing inputs and each rule with its basis and sources. With `waterbody=` its stream
-  order and catchment fill missing values. Point layers (slope, drainage distance, soil) are not fetched yet: pass
+  order and catchment fill missing values. All 19 structures, percolation tanks included, are judged by their rules; only farm ponds (and the 5% and 30x40 models), check dams and community ponds also get a predicted impact, because only those match a type the impact assessment covers (farm ponds, headwater ponds / check dams, village ponds; on-stream tanks have no structure of their own in the rules). Point layers (slope, drainage distance, soil) are not fetched yet: pass
   them in.
 
 **Models.** `core_seft/models/farmpond.json.gz` (about 0.4 MB: 100 trees per type as plain arrays, the cut points
