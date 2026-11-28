@@ -72,49 +72,22 @@ Heterogeneity: BLP 1.05 (SE 0.177); GATES +2.4 (+0.5, +4.2) n=374; -0.5 (-2.3, +
 - catchment area: importance 0.054, lowest group 39.78, highest 34.7
 - zone of influence area: importance 0.048, lowest group 41.28, highest 32.03
 
-## small_onstream_pond
-
-2505 new since 2019; 1077 assessed in 35 districts; classes None.
-Placebo (year before): -0.7 (-2.7, +1.3) n=519 points. Model: background coefficient 0.742, drought weeks -0.0044; support {'district': 1704, 'background': 2154, 'pooled': 1537}.
-
-| Outcome | Class | Up to 2022 (points) | Normal years | Drought years | Later years (early) |
-| --- | --- | --- | --- | --- | --- |
-| ci | all | -2.0 (-3.3, -0.8) n=1005 | -1.3 | -3.3 | -2.5 (-3.7, -1.3) n=1077 |
-| nonkharif | all | -0.1 (-0.9, +0.6) n=1005 | +0.5 | -2.0 | +0.8 (+0.0, +1.5) n=1077 |
-| multi | all | +2.0 (+1.1, +2.9) n=1003 | +2.2 | +2.5 | +0.8 (-0.1, +1.6) n=1075 |
-| cropped | all | -3.5 (-4.1, -2.9) n=1005 | -3.4 | -3.9 | -3.1 (-3.8, -2.4) n=1077 |
-
-| Same-district DiD | Class | No covariates | Size | Size + MWS |
-| --- | --- | --- | --- | --- |
-| ci | all | +3.3 (+0.2, +6.8) | +2.6 (-0.4, +5.4) | +1.7 (-2.3, +5.2) |
-| nonkharif | all | +7.4 (+4.6, +10.5) | +8.2 (+5.9, +10.4) | +4.4 (+2.0, +7.0) |
-
-Heterogeneity: BLP 1.106 (SE 0.222); GATES -5.0 (-8.5, -2.1) n=201; -5.2 (-7.6, -2.5) n=201; -3.0 (-5.9, -0.3) n=201; -0.6 (-2.2, +1.3) n=201; +3.5 (+1.2, +5.8) n=201
-- MWS cropping intensity before the pond: importance 0.148, lowest group 127.54, highest 82.47
-- pond area: importance 0.146, lowest group 0.12, highest 0.52
-- zone of influence area: importance 0.115, lowest group 8.14, highest 55.15
-- pastoral share of MWS: importance 0.088, lowest group 2.69, highest 11.29
-- catchment area: importance 0.063, lowest group 1529.01, highest 1360.08
-- rainfed dryland share of MWS: importance 0.063, lowest group 24.79, highest 33.87
-- kharif drought weeks after it appeared: importance 0.055, lowest group 1.34, highest 0.98
-- first wet year: importance 0.051, lowest group 2020.32, highest 2019.34
-
 ## onstream_tank
 
 838 new since 2019; 342 assessed in 32 districts; classes None.
-Placebo (year before): -2.9 (-7.9, +1.8) n=120 points. Model: background coefficient 0.511, drought weeks -0.01007; support {'pooled': 719, 'background': 1019, 'district': 118}.
+Placebo (year before): -2.9 (-7.6, +1.1) n=120 points. Model: background coefficient 0.511, drought weeks -0.01007; support {'pooled': 719, 'background': 1019, 'district': 118}.
 
 | Outcome | Class | Up to 2022 (points) | Normal years | Drought years | Later years (early) |
 | --- | --- | --- | --- | --- | --- |
-| ci | all | +9.8 (+7.8, +11.6) n=335 | +10.7 | +9.0 | +5.8 (+3.1, +7.9) n=342 |
-| nonkharif | all | +8.6 (+7.2, +10.1) n=335 | +9.4 | +4.9 | +8.6 (+7.1, +10.2) n=342 |
-| multi | all | +6.7 (+5.3, +8.2) n=335 | +7.9 | +1.1 | +5.6 (+4.3, +7.0) n=342 |
-| cropped | all | +1.3 (+0.2, +2.2) n=335 | +1.0 | +5.5 | -0.4 (-1.5, +0.8) n=342 |
+| ci | all | +9.8 (+7.8, +11.7) n=335 | +10.7 | +9.0 | +5.8 (+3.3, +7.8) n=342 |
+| nonkharif | all | +8.6 (+7.2, +10.2) n=335 | +9.4 | +4.9 | +8.6 (+7.1, +10.1) n=342 |
+| multi | all | +6.7 (+5.2, +8.1) n=335 | +7.9 | +1.1 | +5.6 (+4.4, +6.8) n=342 |
+| cropped | all | +1.3 (+0.3, +2.3) n=335 | +1.0 | +5.5 | -0.4 (-1.6, +0.9) n=342 |
 
 | Same-district DiD | Class | No covariates | Size | Size + MWS |
 | --- | --- | --- | --- | --- |
-| ci | all | +16.3 (+9.1, +23.0) | +15.9 (+9.8, +21.3) | +15.3 (+10.0, +20.1) |
-| nonkharif | all | +14.5 (+7.9, +21.7) | +14.1 (+6.5, +20.8) | +15.2 (+9.3, +21.6) |
+| ci | all | +16.3 (+7.6, +23.0) | +15.9 (+10.1, +22.4) | +15.3 (+9.9, +20.5) |
+| nonkharif | all | +14.5 (+8.5, +21.6) | +14.1 (+7.3, +20.6) | +15.2 (+8.9, +22.3) |
 
 Heterogeneity: BLP 1.905 (SE 0.366); GATES -1.1 (-7.8, +4.7) n=67; +8.2 (+4.1, +12.3) n=67; +10.5 (+5.2, +14.8) n=67; +14.2 (+10.4, +17.6) n=67; +17.2 (+13.9, +20.3) n=67
 - groundwater irrigated share of MWS: importance 0.27, lowest group 2.96, highest 23.9
@@ -129,19 +102,19 @@ Heterogeneity: BLP 1.905 (SE 0.366); GATES -1.1 (-7.8, +4.7) n=67; +8.2 (+4.1, +
 ## village_pond
 
 1575 new since 2019; 658 assessed in 34 districts; classes None.
-Placebo (year before): -0.7 (-3.1, +1.5) n=315 points. Model: background coefficient 0.497, drought weeks -0.00158; support {'district': 501, 'pooled': 1503, 'background': 1316}.
+Placebo (year before): -0.7 (-3.0, +1.4) n=315 points. Model: background coefficient 0.497, drought weeks -0.00158; support {'district': 501, 'pooled': 1503, 'background': 1316}.
 
 | Outcome | Class | Up to 2022 (points) | Normal years | Drought years | Later years (early) |
 | --- | --- | --- | --- | --- | --- |
-| ci | all | +7.2 (+5.5, +8.8) n=627 | +7.9 | +4.5 | +4.1 (+2.4, +6.0) n=658 |
-| nonkharif | all | +4.0 (+3.0, +4.9) n=627 | +4.4 | +1.9 | +3.6 (+2.7, +4.5) n=658 |
-| multi | all | +1.8 (+1.0, +2.7) n=627 | +2.7 | -1.8 | +1.5 (+0.7, +2.5) n=658 |
-| cropped | all | +3.2 (+2.3, +4.2) n=627 | +3.3 | +4.7 | +1.2 (+0.0, +2.2) n=658 |
+| ci | all | +7.2 (+5.5, +8.6) n=627 | +7.9 | +4.5 | +4.1 (+2.4, +6.0) n=658 |
+| nonkharif | all | +4.0 (+3.1, +5.0) n=627 | +4.4 | +1.9 | +3.6 (+2.7, +4.6) n=658 |
+| multi | all | +1.8 (+1.0, +2.7) n=627 | +2.7 | -1.8 | +1.5 (+0.6, +2.6) n=658 |
+| cropped | all | +3.2 (+2.2, +4.0) n=627 | +3.3 | +4.7 | +1.2 (+0.1, +2.3) n=658 |
 
 | Same-district DiD | Class | No covariates | Size | Size + MWS |
 | --- | --- | --- | --- | --- |
-| ci | all | +13.8 (+8.1, +20.3) | +16.1 (+9.1, +22.2) | +15.5 (+7.5, +22.4) |
-| nonkharif | all | +8.8 (+4.7, +12.8) | +10.5 (+5.7, +14.8) | +9.5 (+5.4, +13.2) |
+| ci | all | +13.8 (+8.4, +20.3) | +16.1 (+10.1, +22.2) | +15.5 (+9.0, +22.0) |
+| nonkharif | all | +8.8 (+5.2, +12.0) | +10.5 (+5.9, +15.5) | +9.5 (+4.9, +14.2) |
 
 Heterogeneity: BLP 0.811 (SE 0.251); GATES +2.4 (-0.8, +5.7) n=126; +6.3 (+2.5, +9.9) n=125; +10.4 (+6.7, +13.6) n=125; +8.1 (+4.4, +11.7) n=125; +8.9 (+6.0, +11.3) n=126
 - rainfed rice subhumid share of MWS: importance 0.206, lowest group 20.98, highest 0.13
@@ -161,4 +134,3 @@ Heterogeneity: BLP 0.811 (SE 0.251); GATES +2.4 (-0.8, +5.7) n=126; +6.3 (+2.5, 
 | headwater_pond | 10889 | -6.0 | -8.6 | +2.4 (+2.0, +2.8) n=10490 |
 | village_pond | 4984 | -4.6 | -13.4 | +9.4 (+8.6, +10.2) n=4284 |
 | onstream_tank | 4663 | +1.0 | -1.9 | +3.9 (+2.9, +4.8) n=2162 |
-| small_onstream_pond | 2926 | +1.3 | -3.1 | +4.3 (+3.4, +5.2) n=2746 |

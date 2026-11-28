@@ -1,6 +1,6 @@
 {
  "_about": "Rules that write the public note for an intervention's impact, and the fixed text of the impact panels. For each note kind (`waterbody`, `unit` for desilting; `fp_waterbody`, `fp_unit`, `fp_old`, `fp_none` for new ponds and tanks, older structures and waterbodies that cannot be assessed) the first rule whose `when` holds gives the main sentence; every `add` rule whose `when` holds appends its sentence. Placeholders in braces are filled from the record (seft/impact/notes.py lists them). Expressions use the same syntax as the other knowledge files. `panel` and `fp_panel` hold the labels, headings and explanations around the notes in the atlas panels; its placeholders are listed in `panel._placeholders`.",
- "version": "0.6.0",
+ "version": "0.7.0",
  "waterbody": {
   "main": [
    {
@@ -192,7 +192,7 @@
     "text": "In {early_text}, when only its micro-watershed is left as a comparison, the difference was {early_signed} points (an early sign)."
    },
    {
-    "when": "wtype in ['small_onstream_pond', 'onstream_tank'] and verdict != 'not_assessable'",
+    "when": "wtype == 'onstream_tank' and verdict != 'not_assessable'",
     "text": "On a stream, much of its benefit may lie downstream (recharge and fields below it), which the fields around it do not show, so this is an exploratory result."
    },
    {
@@ -340,6 +340,10 @@
    {
     "when": "code == 'canal_fed'",
     "text": "The impact of a canal-fed waterbody cannot be assessed: it fills with canal releases, so the first year it shows water follows the canal rather than construction, and the cropping around it follows the canal as much as the waterbody."
+   },
+   {
+    "when": "code == 'small_onstream_pond'",
+    "text": "The impact of a small on-stream pond cannot be assessed: it sits in a larger stream channel, many first show water in wet years as pools rather than as built structures, and the fields beside it follow the stream more than the pond."
    },
    {
     "when": "code == 'dry'",
