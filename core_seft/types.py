@@ -66,6 +66,21 @@ class ReportResult:
     def to_dict(self):
         return self.spec
 
-    def to_html(self):
-        from .report import html as render_html
+    def to_html(self, embed=False, timeout=30):
+        """HTML page. embed=True fetches the map images from GeoServer now and puts them in the page, so the
+        file shows its maps without the network and in viewers that block outside images (file previews,
+        e-mail). Run it where GeoServer is reachable; images that fail fall back to live GeoServer links."""
+        from .report import html as render_html, embed_images
+        if embed:
+            import copy
+            spec = copy.deepcopy(self.spec)
+            ok, bad = embed_images(spec, timeout=timeout)
+            spec['embed_stats'] = {'fetched': ok, 'failed': bad}
+            return render_html(spec)
         return render_html(self.spec)
+
+    def save(self, path, embed=True, timeout=30):
+        """Write the HTML page to path (maps embedded by default; see to_html)."""
+        from pathlib import Path
+        Path(path).write_text(self.to_html(embed=embed, timeout=timeout), encoding='utf-8')
+        return path

@@ -1070,6 +1070,118 @@ def build(session, kind, *, state, district, tehsil=None, uid=None, persona=None
                         tehsil=r.tehsil, uid=r.uid, spec=spec)
 
 
+# ---------------------------------------------------------------- self-contained map images
+MAP_W = 720
+
+
+def _walk(coords, fn):
+    if not coords:
+        return
+    if isinstance(coords[0], (int, float)):
+        fn(coords)
+        return
+    for c in coords:
+        _walk(c, fn)
+
+
+def _feat_bbox(feat):
+    g = (feat or {}).get('geometry') or {}
+    if not g.get('coordinates'):
+        return None
+    b = [180.0, 90.0, -180.0, -90.0]
+
+    def f(c):
+        b[0] = min(b[0], c[0]); b[1] = min(b[1], c[1]); b[2] = max(b[2], c[0]); b[3] = max(b[3], c[1])
+    _walk(g['coordinates'], f)
+    return b if b[0] <= b[2] else None
+
+
+def _pad_bbox(b, f=0.08, min_span=None):
+    if not b:
+        return None
+    minx, miny, maxx, maxy = b
+    dx, dy = (maxx - minx) or 0.02, (maxy - miny) or 0.02
+    if min_span:
+        if dx < min_span:
+            mx = (min_span - dx) / 2; minx -= mx; maxx += mx; dx = min_span
+        if dy < min_span:
+            my = (min_span - dy) / 2; miny -= my; maxy += my; dy = min_span
+    return [minx - dx * f, miny - dy * f, maxx + dx * f, maxy + dy * f]
+
+
+def map_frame(m):
+    """The bbox and pixel size report.js uses for a WMS map (kept identical so embedded images line up)."""
+    h = 220 if m.get('caption') else 260
+    if m.get('frame') == 'tehsil':
+        bbox = _pad_bbox(_feat_bbox(m.get('outline')) or _feat_bbox(m.get('mask')), 0.04)
+    else:
+        bbox = _pad_bbox(_feat_bbox(m.get('halo')) or _feat_bbox(m.get('mask')) or _feat_bbox(m.get('outline')),
+                         0.08, m.get('min_span'))
+    return bbox, MAP_W, h
+
+
+def getmap_url(src, bbox, w, h):
+    from urllib.parse import quote
+    q = ['SERVICE=WMS', 'VERSION=1.1.1', 'REQUEST=GetMap', 'LAYERS=' + quote(src['layers'], safe=''),
+         'STYLES=', 'FORMAT=image/png', 'TRANSPARENT=true', 'BGCOLOR=0xDDD6CC', 'SRS=EPSG:4326',
+         'BBOX=' + ','.join(f'{n:.6f}' for n in bbox), f'WIDTH={w}', f'HEIGHT={h}']
+    if src.get('cql'):
+        q.append('CQL_FILTER=' + quote(src['cql'], safe=''))
+    if src.get('sld'):
+        q.append('SLD_BODY=' + quote(src['sld'], safe=''))
+    base = src.get('wms') or ''
+    return base + ('&' if '?' in base else '?') + '&'.join(q)
+
+
+def _iter_maps(o):
+    if isinstance(o, dict):
+        if o.get('kind') == 'wms' and o.get('layers'):
+            yield o
+        for v in o.values():
+            yield from _iter_maps(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _iter_maps(v)
+
+
+def embed_images(spec, timeout=30, fetch=None, workers=6):
+    """Fetch every WMS image of a report spec once and put it in the spec as a data: URI, so the HTML shows
+    its maps where the viewer blocks outside images (sandboxed previews, e-mail) and offline. Run where
+    GeoServer is reachable. Returns (fetched, failed); images that fail keep their GeoServer URL."""
+    import base64
+    from concurrent.futures import ThreadPoolExecutor
+    if fetch is None:
+        import requests
+
+        def fetch(url):
+            r = requests.get(url, timeout=timeout)
+            r.raise_for_status()
+            if 'image' not in (r.headers.get('content-type') or ''):
+                raise ValueError('not an image: ' + r.text[:200])
+            return r.content
+    jobs = []
+    for m in _iter_maps(spec):
+        bbox, w, h = map_frame(m)
+        if not bbox:
+            continue
+        m['bbox'], m['size'] = bbox, [w, h]
+        for src in [m] + list(m.get('clip') or []) + list(m.get('overlays') or []) + [m.get('context')]:
+            if src and src.get('layers'):
+                jobs.append((src, getmap_url(src, bbox, w, h)))
+
+    def one(job):
+        src, url = job
+        try:
+            src['img'] = 'data:image/png;base64,' + base64.b64encode(fetch(url)).decode('ascii')
+            return True
+        except Exception:
+            return False
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        ok = list(ex.map(one, jobs))
+    spec['embedded'] = True
+    return sum(ok), len(ok) - sum(ok)
+
+
 def html(spec):
     js = _JS.read_text(encoding='utf-8') if _JS.exists() else 'window.SEFTReport={render:function(){}};'
     payload = json.dumps(spec, ensure_ascii=False).replace('<', '\\u003c')

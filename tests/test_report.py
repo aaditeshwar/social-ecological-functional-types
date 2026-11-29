@@ -223,5 +223,34 @@ class ReportSessionTests(unittest.TestCase):
             self.assertNotEqual(working['map'].get('layer_id'), 'swb')
 
 
+class EmbedTests(unittest.TestCase):
+    def test_embed_images(self):
+        from core_seft.report import load_report_knowledge, _wms_map, embed_images, map_frame, html
+        pack = load_report_knowledge(REPO / 'knowledge')
+        mask = {'type': 'Feature', 'properties': {'kind': 'mws'},
+                'geometry': {'type': 'Polygon', 'coordinates': [[[87.13, 24.98], [87.17, 24.98], [87.17, 25.06], [87.13, 24.98]]]}}
+        m = _wms_map(pack, 'irrigated_lowland', 'Godda', 'Basantrai', mask)
+        spec = {'title': 't', 'chapters': [{'id': 'x', 'maps': [m]}]}
+        urls = []
+
+        def fake(url):
+            urls.append(url)
+            if 'terrain' in url and 'SLD_BODY' not in url:
+                raise IOError('down')
+            return b'\x89PNG fake'
+        ok, bad = embed_images(spec, fetch=fake)
+        # main + clip + overlay + context; the context fails and keeps its URL
+        self.assertEqual((ok, bad), (3, 1))
+        self.assertTrue(m['img'].startswith('data:image/png;base64,'))
+        self.assertTrue(m['clip'][0]['img'].startswith('data:'))
+        self.assertTrue(m['overlays'][0]['img'].startswith('data:'))
+        self.assertNotIn('img', m['context'])
+        bbox, w, h = map_frame(m)
+        self.assertEqual(m['bbox'], bbox)
+        self.assertEqual(m['size'], [720, 220 if m.get('caption') else 260])
+        self.assertTrue(all(f'WIDTH={w}' in u and f'HEIGHT={h}' in u for u in urls))
+        self.assertIn('"embedded": true', html(spec))
+
+
 if __name__ == '__main__':
     unittest.main()

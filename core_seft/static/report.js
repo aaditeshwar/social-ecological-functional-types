@@ -125,6 +125,7 @@
   }
 
   function wmsGetMap(map, bbox, w, h) {
+    if (map.img) return map.img;  // embedded by ReportResult.to_html(embed=True)
     var q = [
       'SERVICE=WMS', 'VERSION=1.1.1', 'REQUEST=GetMap',
       'LAYERS=' + encodeURIComponent(map.layers),
@@ -213,7 +214,10 @@
     box.appendChild(target);
     if (map.legend) node.appendChild(legend(map.legend));
     var bbox;
-    if (map.frame === 'tehsil') {
+    if (map.bbox && map.size) {
+      bbox = map.bbox; w = map.size[0]; h = map.size[1];
+      target.style.height = h + 'px';
+    } else if (map.frame === 'tehsil') {
       bbox = padBbox(featBbox(map.outline) || featBbox(map.mask), 0.04);
     } else if (map.kind === 'vector') {
       bbox = padBbox(mergeBbox(featBbox(map.mask), featBbox(map.outline)));
@@ -231,12 +235,13 @@
       return;
     }
     function addWms(src) {
-      if (!src || !src.wms || !src.layers) return;
+      if (!src || !(src.img || (src.wms && src.layers))) return;
       var img = el('img', { class: 'wms', alt: src.title || map.title || '' });
       img.width = w; img.height = h;
       img.referrerPolicy = 'no-referrer';
       img.onerror = function () {
-        fail('GeoServer did not return a map image (needs the network). Notes still stand.');
+        img.remove();
+        fail('This viewer could not load the map image from GeoServer (it needs the network, and some file previews block outside images). Open the file in a web browser, or save it with embedded maps: report.save(path) or to_html(embed=True).');
       };
       img.src = wmsGetMap(src, bbox, w, h);
       target.appendChild(img);
@@ -246,6 +251,7 @@
         var cimg = el('img', { class: 'wms context', alt: '' });
         cimg.width = w; cimg.height = h;
         cimg.referrerPolicy = 'no-referrer';
+        cimg.onerror = function () { cimg.remove(); };
         cimg.src = wmsGetMap(map.context, bbox, w, h);
         target.appendChild(cimg);
       }
@@ -431,7 +437,8 @@
     var v = spec.versions || {};
     rootEl.appendChild(el('footer', {}, [
       'core-seft ' + (v.library || '') + ' · knowledge ' + (v.knowledge || '') +
-      '. Maps are WMS images from geoserver.core-stack.org:8443 (need the network).'
+      (spec.embedded ? '. Map images from geoserver.core-stack.org:8443, embedded in this file.'
+        : '. Maps are WMS images from geoserver.core-stack.org:8443 (need the network).')
     ]));
   }
 
