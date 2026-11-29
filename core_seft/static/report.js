@@ -202,28 +202,51 @@
     });
   }
 
+  /* Plate carree with the scale of the map's mid-latitude: a degree of longitude is cos(lat) of a degree
+     of latitude on the ground. Height follows the unit's shape (240-560 px at 720 wide); the bbox is
+     widened on one axis so ground metres per pixel are the same both ways. Mirrors report.map_frame. */
+  function fitAspect(b, w) {
+    var lat = (b[1] + b[3]) / 2 * Math.PI / 180;
+    var k = Math.max(Math.cos(lat), 0.2);
+    var gx = (b[2] - b[0]) * k, gy = (b[3] - b[1]);
+    var h = Math.round(Math.min(560, Math.max(240, w * gy / (gx || 1e-9))));
+    var want = w / h;
+    var minx = b[0], miny = b[1], maxx = b[2], maxy = b[3];
+    if (gx / gy > want) {
+      var ny = gx / want, my = (ny - gy) / 2; miny -= my; maxy += my;
+    } else {
+      var nx = gy * want / k, cx = (minx + maxx) / 2; minx = cx - nx / 2; maxx = cx + nx / 2;
+    }
+    return { bbox: [minx, miny, maxx, maxy], h: h };
+  }
+
   function drawMap(node, map) {
     if (!map) return;
     var box = el('div', { class: 'map' });
     node.appendChild(box);
     if (map.caption) box.appendChild(el('div', { class: 'caption' }, [map.caption]));
-    var h = map.caption ? 220 : 260;
-    var w = 720;
+    var w = 720, h = 360;
     var target = el('div', { class: 'frame' });
-    target.style.height = h + 'px';
     box.appendChild(target);
     if (map.legend) node.appendChild(legend(map.legend));
     var bbox;
     if (map.bbox && map.size) {
       bbox = map.bbox; w = map.size[0]; h = map.size[1];
-      target.style.height = h + 'px';
-    } else if (map.frame === 'tehsil') {
-      bbox = padBbox(featBbox(map.outline) || featBbox(map.mask), 0.04);
-    } else if (map.kind === 'vector') {
-      bbox = padBbox(mergeBbox(featBbox(map.mask), featBbox(map.outline)));
     } else {
-      bbox = padBbox(featBbox(map.halo) || featBbox(map.mask) || featBbox(map.outline), 0.08, map.min_span);
+      if (map.frame === 'tehsil') {
+        bbox = padBbox(featBbox(map.outline) || featBbox(map.mask), 0.04);
+      } else if (map.kind === 'vector') {
+        bbox = padBbox(mergeBbox(featBbox(map.mask), featBbox(map.outline)));
+      } else {
+        bbox = padBbox(featBbox(map.halo) || featBbox(map.mask) || featBbox(map.outline), 0.08, map.min_span);
+      }
+      if (bbox) {
+        var fit = fitAspect(bbox, w);
+        bbox = fit.bbox; h = fit.h;
+      }
     }
+    // Top view: the frame keeps the map's true ground aspect, so nothing is stretched.
+    target.style.aspectRatio = w + ' / ' + h;
     var fail = function (msg) {
       if (box.querySelector('.fail')) return;
       box.appendChild(el('div', { class: 'fail' }, [

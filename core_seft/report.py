@@ -1181,14 +1181,38 @@ def _pad_bbox(b, f=0.08, min_span=None):
     return [minx - dx * f, miny - dy * f, maxx + dx * f, maxy + dy * f]
 
 
+def fit_aspect(b, w=None):
+    """Top view: widen the bbox on one axis so ground metres per pixel are equal both ways (a degree of
+    longitude is cos(lat) of a degree of latitude), with the height following the unit's shape.
+    Mirrors fitAspect in report.js."""
+    import math
+    w = w or MAP_W
+    k = max(math.cos(math.radians((b[1] + b[3]) / 2)), 0.2)
+    gx, gy = (b[2] - b[0]) * k, (b[3] - b[1])
+    h = int(math.floor(min(560, max(240, w * gy / (gx or 1e-9))) + 0.5))  # as Math.round
+    want = w / h
+    minx, miny, maxx, maxy = b
+    if gx / gy > want:
+        ny = gx / want
+        my = (ny - gy) / 2
+        miny, maxy = miny - my, maxy + my
+    else:
+        nx = gy * want / k
+        cx = (minx + maxx) / 2
+        minx, maxx = cx - nx / 2, cx + nx / 2
+    return [minx, miny, maxx, maxy], h
+
+
 def map_frame(m):
     """The bbox and pixel size report.js uses for a WMS map (kept identical so embedded images line up)."""
-    h = 220 if m.get('caption') else 260
     if m.get('frame') == 'tehsil':
         bbox = _pad_bbox(_feat_bbox(m.get('outline')) or _feat_bbox(m.get('mask')), 0.04)
     else:
         bbox = _pad_bbox(_feat_bbox(m.get('halo')) or _feat_bbox(m.get('mask')) or _feat_bbox(m.get('outline')),
                          0.08, m.get('min_span'))
+    if not bbox:
+        return None, MAP_W, 360
+    bbox, h = fit_aspect(bbox, MAP_W)
     return bbox, MAP_W, h
 
 
@@ -1283,7 +1307,7 @@ dl.stats dt {{ color:var(--muted); }}
 dl.stats dd {{ margin:0; text-align:right; font-weight:600; }}
 dl.stats .hint {{ font-weight:400; color:var(--muted); font-size:12px; }}
 .map {{ border-radius:.5rem; overflow:hidden; background:#e7e5e4; position:relative; }}
-.map .frame {{ position:relative; background:#ddd6cc; }}
+.map .frame {{ position:relative; background:#ddd6cc; width:100%; }}
 .map img.wms {{ position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; border:0; }}
 .hint {{ font:13px/1.4 system-ui,sans-serif; color:var(--muted); }}
 .eyebrow {{ font:12px system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); margin:0 0 .2rem; }}

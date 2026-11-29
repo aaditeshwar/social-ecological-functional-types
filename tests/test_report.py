@@ -281,7 +281,11 @@ class EmbedTests(unittest.TestCase):
         self.assertNotIn('img', m['context'])
         bbox, w, h = map_frame(m)
         self.assertEqual(m['bbox'], bbox)
-        self.assertEqual(m['size'], [720, 220 if m.get('caption') else 260])
+        self.assertEqual(m['size'], [w, h])
+        # top view: ground metres per pixel equal on both axes
+        import math
+        k = math.cos(math.radians((bbox[1] + bbox[3]) / 2))
+        self.assertAlmostEqual((bbox[2] - bbox[0]) * k / w, (bbox[3] - bbox[1]) / h, places=9)
         self.assertTrue(all(f'WIDTH={w}' in u and f'HEIGHT={h}' in u for u in urls))
         self.assertIn('"embedded": true', html(spec))
 
