@@ -1,0 +1,180 @@
+"""Offline tests for Session.report (uses Godda cache when present)."""
+import sys
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+
+from core_seft.errors import UnknownEntity
+from core_seft.report import load_report_knowledge, html as render_html
+from core_seft.types import ReportResult
+
+
+class ReportKnowledgeTests(unittest.TestCase):
+    def test_pack_loads(self):
+        pack = load_report_knowledge(REPO / 'knowledge')
+        self.assertIn('lulc', pack['layers']['layers'])
+        self.assertIn('delta_g', pack['layers']['layers'])
+        self.assertIn('facilitator', pack['personas']['personas'])
+        self.assertTrue(pack['personas']['personas']['facilitator'].get('collapse_rest'))
+        self.assertIn('agriculture.water_security', pack['chapters']['mws']['stress_maps'])
+        pmaps = pack['chapters']['mws']['pathway_maps']
+        self.assertEqual(pmaps['groundwater.over_extraction'], 'delta_g')
+        self.assertEqual(pmaps['drought.kharif_drought'], 'lulc_single_kharif')
+        self.assertEqual(pmaps['irrigation.rabi_water_shortfall'], 'lulc_rabi')
+        self.assertEqual(pmaps['drinking_water.scarcity'], 'lulc_water')
+        self.assertEqual(pack['chapters']['mws']['stress_maps']['agriculture.waterbody'], 'lulc_water')
+        self.assertEqual(pack['layers']['layers']['delta_g'].get('frame'), 'tehsil')
+        self.assertEqual(pack['layers']['layers']['lulc_swb'].get('use'), 'lulc')
+        self.assertEqual(pack['layers']['layers']['lulc_water'].get('keep_values'), [2, 3, 4])
+        self.assertEqual(pack['layers']['layers']['lulc_single_kharif'].get('keep_values'), [8])
+        self.assertEqual(pack['layers']['layers']['lulc_rabi'].get('keep_values'), [9, 10])
+        self.assertIsNone(pack['chapters']['waterbody'].get('hold_layer'))
+        self.assertEqual(pack['chapters']['waterbody'].get('zoi_layer'), 'lulc')
+        from core_seft.report import _pick_layers, _layer_spec, _wms_map
+        water = _wms_map(pack, 'lulc_water', 'Godda', 'Basantrai')
+        self.assertIn('ColorMap', water.get('sld') or '')
+        self.assertIn('quantity="2"', water.get('sld') or '')
+        self.assertIn('opacity="0"', water.get('sld') or '')
+        self.assertTrue(all(it.get('value') in (2, 3, 4) for it in water['legend'] if 'value' in it))
+        pairs = _pick_layers(pack['chapters']['mws'], 'agriculture.water_security',
+                             ['groundwater.over_extraction', 'drought.kharif_drought'])
+        self.assertEqual([lid for _, lid in pairs], ['delta_g', 'lulc_single_kharif'])
+        ids = set()
+        def _take(d):
+            for v in (d or {}).values():
+                if v:
+                    ids.add(v)
+        _take(pack['chapters']['mws'].get('pathway_maps'))
+        _take(pack['chapters']['mws'].get('stress_maps'))
+        _take(pack['chapters']['mws'].get('landscape_by_mix'))
+        _take(pack['chapters']['waterbody'].get('rule_maps'))
+        for key in ('landscape_layer', 'hold_layer', 'zoi_layer'):
+            v = pack['chapters']['waterbody'].get(key)
+            if v:
+                ids.add(v)
+        raw = pack['layers']['layers']
+        missing = [lid for lid in sorted(ids) if not (raw.get(lid) or {}).get('layer_name')]
+        self.assertEqual(missing, [])
+        for lid in sorted(ids):
+            spec, _ = _layer_spec(pack, lid)
+            self.assertTrue(spec and spec.get('layer_name'), lid)
+            self.assertIsNotNone(_wms_map(pack, lid, 'Godda', 'Basantrai'), lid)
+
+    def test_html_shell_has_no_key(self):
+        spec = {'title': 'T', 'place': 'P', 'chapters': [], 'versions': {'library': '0', 'knowledge': '0'}}
+        h = render_html(spec)
+        self.assertIn('SEFTReport', h)
+        self.assertIn('report-spec', h)
+        self.assertNotIn('CORE_STACK_API_KEY', h)
+        self.assertNotIn('X-API-Key', h)
+        self.assertNotIn('ol.js', h)
+        self.assertIn('GetMap', h)
+
+
+class ReportSessionTests(unittest.TestCase):
+    def setUp(self):
+        from seft.util import raw_dir, set_data_root
+        set_data_root(REPO / 'data')
+        if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'lulc_vector.json').exists():
+            self.skipTest('Godda cache not present')
+        from core_seft import Session
+        self.s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
+                         log=lambda *a, **k: None)
+
+    def test_mws_spec(self):
+        page = self.s.report('mws', state='Jharkhand', district='Godda', tehsil='Basantrai',
+                             uid='12_313813', fetch=False)
+        self.assertIsInstance(page, ReportResult)
+        d = page.to_dict()
+        self.assertEqual(d['kind'], 'mws')
+        self.assertEqual(d['persona'], 'facilitator')
+        self.assertTrue(d.get('intro_note'))
+        ids = [c['id'] for c in d['chapters']]
+        self.assertIn('intro', ids)
+        self.assertIn('landscape', ids)
+        self.assertIn('actions', ids)
+        self.assertIn('check', ids)
+        stresses = [c for c in d['chapters'] if c.get('kind') == 'stress']
+        if len(stresses) > 4:
+            self.assertTrue(any(c.get('collapsed') for c in stresses[4:]))
+            self.assertFalse(stresses[0].get('collapsed'))
+        ws = next((c for c in d['chapters'] if c['id'] == 'agriculture.water_security'), None)
+        if ws:
+            self.assertIn('causal pathways', (ws.get('prose') or '').lower())
+            if ws.get('pathways'):
+                layers = [(p.get('map') or {}).get('layer_id') for p in ws['pathways'] if (p.get('map') or {}).get('layer_id')]
+                self.assertEqual(len(layers), len(set(layers)))  # groundwater vs drought, not the same map twice
+        people = next((c for c in d['chapters'] if c['id'] == 'people'), None)
+        vuln = next((c for c in d['chapters'] if c['id'] == 'socio_economic.vulnerability'), None)
+        if vuln and vuln.get('villages_table'):
+            self.assertTrue(vuln['villages_table'].get('rows'))
+            self.assertTrue(people is None or not people.get('villages_table'))
+        swb_maps = []
+        for c in d['chapters']:
+            if (c.get('map') or {}).get('layer_id') == 'swb':
+                swb_maps.append(c['map'])
+            for p in c.get('pathways') or []:
+                if (p.get('map') or {}).get('layer_id') == 'swb':
+                    swb_maps.append(p['map'])
+                if (p.get('map') or {}).get('layer_id') == 'delta_g':
+                    self.assertTrue((p['map'].get('sld') or '').startswith('<?xml'))
+                    self.assertIn('Net2020_25', p['map']['sld'])
+                    self.assertEqual(p['map'].get('frame'), 'tehsil')
+                    self.assertTrue(p['map'].get('outline'))
+                if (p.get('map') or {}).get('layer_id') == 'lulc_swb':
+                    self.assertIn('LULC', p['map']['layers'])
+                    self.assertIn('surface_waterbodies', p['map']['layers'])
+                    self.assertEqual(p['map'].get('frame') or 'unit', 'unit')
+                if (p.get('map') or {}).get('layer_id') in ('lulc_water', 'lulc_single_kharif', 'lulc_rabi'):
+                    self.assertIn('ColorMap', p['map'].get('sld') or '')
+                    self.assertEqual(p['map'].get('frame') or 'unit', 'unit')
+        for m in swb_maps:
+            self.assertFalse((m.get('cql') or '').startswith("wb_id='12_"))
+        self.assertTrue(d.get('maps_optional'))
+        wms = [c.get('map') for c in d['chapters'] if (c.get('map') or {}).get('kind') == 'wms']
+        if wms:
+            self.assertIn(':8443', wms[0]['wms'])
+            self.assertNotIn('api_key', str(wms[0]).lower())
+        h = page.to_html()
+        self.assertIn(d['title'], h)
+        self.assertIn('SEFTReport.render', h)
+        if any(c.get('collapsed') for c in d['chapters']):
+            self.assertIn('See more:', h)
+
+    def test_answers_rebuild(self):
+        a = self.s.report('mws', state='Jharkhand', district='Godda', tehsil='Basantrai',
+                          uid='12_313813', fetch=False)
+        b = self.s.report('mws', state='Jharkhand', district='Godda', tehsil='Basantrai',
+                          uid='12_313813', answers={'sys_irrigated_share': 'low'}, fetch=False)
+        self.assertEqual(b.to_dict()['answers_applied'].get('sys_irrigated_share'), 'low')
+        self.assertNotEqual(a.to_dict()['answers_applied'], b.to_dict()['answers_applied'])
+
+    def test_unknown_kind(self):
+        with self.assertRaises(UnknownEntity):
+            self.s.report('district', state='Jharkhand', district='Godda', fetch=False)
+
+    def test_waterbody(self):
+        from seft.util import raw_dir
+        if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'swb_layers.json.gz').exists():
+            self.skipTest('Godda waterbody layers not present')
+        page = self.s.report('waterbody', state='Jharkhand', district='Godda',
+                             uid='9628377', persona='officer', fetch=False)
+        d = page.to_dict()
+        self.assertEqual(d['kind'], 'waterbody')
+        self.assertEqual(d['persona'], 'officer')
+        self.assertTrue(d.get('intro_note'))
+        holds = next(c for c in d['chapters'] if c['id'] == 'holds')
+        self.assertTrue(holds.get('chart'))
+        self.assertFalse(holds.get('map'))
+        working = next((c for c in d['chapters'] if c['id'] == 'working'), None)
+        if working and working.get('map'):
+            self.assertEqual(working['map'].get('layer_id'), 'lulc')
+            self.assertNotIn('surface_waterbodies', working['map'].get('layers') or '')
+            self.assertNotEqual(working['map'].get('layer_id'), 'zoi')
+            self.assertNotEqual(working['map'].get('layer_id'), 'swb')
+
+
+if __name__ == '__main__':
+    unittest.main()

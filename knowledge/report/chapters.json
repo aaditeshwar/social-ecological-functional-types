@@ -1,0 +1,112 @@
+{
+  "_about": "Which map and which indicator stats to show for a landscape mix, an observed stress, a pathway, or a waterbody rule. Captions are templates; {label} is the stress or layer label. Bindings are knowledge: the library does not hard-code layer ids.",
+  "mws": {
+    "landscape_by_mix": {
+      "rainfed_dryland": "lulc",
+      "rainfed_rice_subhumid": "lulc",
+      "groundwater_irrigated": "lulc",
+      "canal_irrigated": "lulc",
+      "tank_irrigated": "lulc",
+      "tree_crops": "lulc",
+      "forest_fringe": "lulc",
+      "pastoral": "lulc",
+      "peri_urban": "urbanization",
+      "_default": "lulc"
+    },
+    "landscape_caption": "How the land is used in this micro-watershed (clipped to its boundary).",
+    "intro_caption": "This micro-watershed in {tehsil} tehsil.",
+    "pathway_maps": {
+      "groundwater.over_extraction": "delta_g",
+      "groundwater.irrigation_expansion": "delta_g",
+      "groundwater.water_balance_deficit": "delta_g",
+      "groundwater.recharge_opportunity": "clart",
+      "drought.kharif_drought": "lulc_single_kharif",
+      "drought.unstable_sowing": "drought",
+      "irrigation.rabi_water_shortfall": "lulc_rabi",
+      "irrigation.waterlogging": "lulc",
+      "soil.nutrient_deficiency": "soil",
+      "soil.erosion": "degradation",
+      "productivity.farmland_abandonment": "degradation",
+      "productivity.declining_intensity": "crop_intensity_change",
+      "productivity.rice_fallow_opportunity": "lulc",
+      "fodder.grazing_pressure": "lulc",
+      "fodder.commons_degradation": "degradation",
+      "forest.tree_cover_loss": "tree_loss",
+      "forest.fringe_degradation": "tree_loss",
+      "forest.fire": "tree_loss",
+      "drinking_water.scarcity": "lulc_water",
+      "drinking_water.salinity": null,
+      "drinking_water.mining": "degradation"
+    },
+    "stress_maps": {
+      "agriculture.water_security": "delta_g",
+      "agriculture.land_soil": "degradation",
+      "agriculture.waterbody": "lulc_water",
+      "agriculture.flood": "lulc_drainage",
+      "agriculture.agroforestry_opportunity": "restoration",
+      "livestock.fodder": "lulc",
+      "livestock.water": "lulc_swb",
+      "livestock.flood": "lulc_drainage",
+      "livestock.fishery_opportunity": "lulc_swb",
+      "forest.forest_degradation": "tree_loss",
+      "peri_urban.land_pressure": "urbanization",
+      "peri_urban.flood": "lulc_drainage",
+      "socio_economic.drinking_water": "lulc_water",
+      "socio_economic.vulnerability": null,
+      "socio_economic.flood": "lulc_drainage"
+    },
+    "pathway_stats": {
+      "groundwater.over_extraction": ["soge_stage", "dg_mean"],
+      "groundwater.irrigation_expansion": ["soge_stage", "dg_mean"],
+      "groundwater.water_balance_deficit": ["dg_mean", "et_p_ratio"],
+      "groundwater.recharge_opportunity": ["runoff_ratio", "dg_mean"],
+      "drought.kharif_drought": ["dr_modsev_mean", "kharif_min_ratio"],
+      "drought.unstable_sowing": ["onset_sd_days", "kharif_cv"],
+      "irrigation.rabi_water_shortfall": ["swb_frac", "swb_rabi_persist"],
+      "irrigation.waterlogging": ["swb_frac"]
+    },
+    "stress_stats": {
+      "agriculture.water_security": ["soge_stage", "dg_mean", "dr_modsev_mean"],
+      "agriculture.land_soil": ["ci_endpoint_change", "ci_mean"],
+      "agriculture.waterbody": ["swb_frac", "swb_slope_pct"],
+      "agriculture.flood": ["precip_mean"],
+      "agriculture.agroforestry_opportunity": ["f_crop", "ci_endpoint_change"],
+      "livestock.fodder": ["f_commons"],
+      "livestock.water": ["swb_frac"],
+      "livestock.fishery_opportunity": ["swb_frac"],
+      "forest.forest_degradation": ["f_forest"],
+      "peri_urban.land_pressure": ["f_built_last"],
+      "socio_economic.drinking_water": ["swb_frac"],
+      "socio_economic.vulnerability": ["st_share", "sc_share"]
+    },
+    "stress_leads": {
+      "agriculture.water_security": "Water security is one observed stress (crops short of water) with several causal pathways. Groundwater change is one number per micro-watershed, so that map shows the whole tehsil with this unit outlined. Recurrent kharif drought highlights single-kharif cropland inside this unit. Rabi irrigation shortfall highlights single non-kharif and double-cropped land. Only the pathways that fired here are shown."
+    },
+    "map_caption": "{label}."
+  },
+  "waterbody": {
+    "intro_caption": "This waterbody in {tehsil} tehsil.",
+    "landscape_layer": "lulc",
+    "landscape_caption": "Land around the waterbody. Seasonal water classes show where the working landscape holds water.",
+    "hold_layer": null,
+    "hold_caption": null,
+    "hold_prose": "Share of the mapped extent that held water each year (kharif, into rabi, into summer). The waterbody is one polygon, so this series is the briefing; land around it is in the next section.",
+    "zoi_layer": "lulc",
+    "zoi_caption": "Land use in this waterbody's zone of influence (amber outline). The pond itself is outlined in green.",
+    "rule_maps": {
+      "wb.inflow_shortfall": "lulc_swb",
+      "wb.poor_retention": "lulc_swb",
+      "wb.siltation": "lulc_swb",
+      "wb.sudden_loss": "lulc_swb",
+      "wb.drought_failure": "drought",
+      "wb.irrigation_underuse": "crop_intensity_change",
+      "wb.livestock_summer_water": "lulc_swb",
+      "wb.fishery_opportunity": "lulc_swb",
+      "wb.fishery_constraint": "lulc_swb",
+      "wb.canal_tail_shortfall": "lulc_canal",
+      "wb.river_dry_season_loss": "lulc_drainage"
+    },
+    "hold_stats": ["years_wet", "k_mean", "kr_mean", "krz_mean"],
+    "map_caption": "{label}."
+  }
+}

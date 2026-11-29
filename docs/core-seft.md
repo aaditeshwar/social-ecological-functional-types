@@ -101,6 +101,19 @@ The notes come from the rules in `knowledge/notes.json` (MWS, tehsil, district) 
 
 `r.to_dict()` is JSON-safe. `detail="full"` adds not-applicable rules and every indicator.
 
+## Report
+
+A briefing for one micro-watershed or waterbody. It calls `analyse` (same scoring, same `answers=`) and returns a JSON spec a small JS renderer draws. Maps are GeoServer WMS **GetMap images** (plus an SVG outline), so a `file://` page works; OpenLayers canvas tiles do not, because browsers treat that origin as `null` and block CORS. If the image fails, the notes and stats remain.
+
+```python
+page = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813",
+                persona="facilitator")   # or "expert" | "officer"
+page.to_dict()    # spec: intro, chapters, maps, questions
+open("bardez.html", "w", encoding="utf-8").write(page.to_html())
+```
+
+`kind` is `mws` or `waterbody`. Default persona is `facilitator` (first four stresses open; the rest stay on the page behind “See more…”). Pass the same `answers=` as `analyse` to get a **new** page, not a patch. Layer names and legends live in `knowledge/report/` (not fetched from STAC per tehsil). Water security is one observed stress with several causal pathways: groundwater change is one value per micro-watershed, so that map shows the **tehsil** with this unit outlined; recurrent kharif drought masks land use to single-kharif cropland; rabi irrigation shortfall masks to single non-kharif and double crop; drinking water and waterbody issues mask to seasonal water. A waterbody’s fill series is a chart, not a single-colour polygon; its working landscape is the LULC raster framed on the zone of influence. Village vulnerability is map-less; Census composition is shown as a table (ST/SC/other bars, literacy), in the style of the CoRE Stack village report. The HTML does not include the API key.
+
 ## Predict impact and site suitability
 
 ```python
@@ -175,12 +188,16 @@ State, district and tehsil strings must match CoRE Stack `get_active_locations` 
 
 Under `notebooks/` (repo only, not required on `pip install`):
 
-1. `01_analyse_mws.ipynb`
-2. `02_analyse_waterbody.ipynb`
+1. `01_analyse_mws.ipynb` — mix, **intro_note**, notes, answers/diff
+2. `02_analyse_waterbody.ipynb` — type, roles, intro_note, **waterbody-impact**
 3. `03_district_and_tehsil.ipynb`
 4. `04_fetch_and_knowledge.ipynb`
+5. `05_impact_and_predict.ipynb` — `predict_impact`, `site_suitability`
+6. `06_report.ipynb` — `report()` HTML briefing
 
-They use a cached district (Godda in this repo). Keep `CORE_STACK_API_KEY` in the environment, never in the notebook file.
+They use a cached district (Godda in this repo; Pune for impact/predict when that cache is present). Keep `CORE_STACK_API_KEY` in the environment, never in the notebook file.
+
+Use the same interpreter you installed into (the repo `.venv`). After `pip install -U core-seft` or `pip install -e .`, **restart the notebook kernel** — Python keeps the old `core_seft` in memory, and pack 0.3.0 will refuse library 0.1.x.
 
 ## Plan
 

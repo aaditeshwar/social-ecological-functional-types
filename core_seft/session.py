@@ -16,6 +16,7 @@ from . import __version__
 from .errors import CacheMiss, UnknownEntity, KnowledgeError
 from .knowledge import bundled_knowledge, pack_version, min_library, parse_ver, refresh as refresh_pack
 from .present import present_mws, present_waterbody, rollup, mws_diff
+from .report import REPORT_KINDS, build as build_report
 
 _DEFAULT = None
 KINDS = ('district', 'tehsil', 'mws', 'waterbody', 'waterbody-impact')
@@ -46,6 +47,14 @@ def analyse(kind, *, state, district, tehsil=None, uid=None, answers=None, fetch
         configure()
     return _DEFAULT.analyse(kind, state=state, district=district, tehsil=tehsil, uid=uid, intervention=intervention,
                             answers=answers, fetch=fetch, include=include, detail=detail)
+
+
+def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator', answers=None, fetch=True,
+           include=None, detail=None):
+    if _DEFAULT is None:
+        configure()
+    return _DEFAULT.report(kind, state=state, district=district, tehsil=tehsil, uid=uid, persona=persona,
+                           answers=answers, fetch=fetch, include=include, detail=detail)
 
 
 class Session:
@@ -513,6 +522,14 @@ class Session:
                 home = None
         return present_waterbody(b, K, home, versions, answers=answers, detail=detail,
                                  A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district).get(str(b.get('wb_id'))))
+
+    def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
+               answers=None, fetch=True, include=None, detail=None):
+        """Briefing HTML/JSON for one MWS or waterbody. Calls analyse; does not change its contract."""
+        if kind not in REPORT_KINDS:
+            raise UnknownEntity(f'report kind must be one of {REPORT_KINDS}, not {kind!r}')
+        return build_report(self, kind, state=state, district=district, tehsil=tehsil, uid=uid,
+                            persona=persona, answers=answers, fetch=fetch, include=include, detail=detail)
 
 
     # ------------------------------------------------------------------ waterbody impact

@@ -1,0 +1,363 @@
+/* SEFT briefing renderer. Maps are WMS GetMap <img>s (works from file://; no CORS). */
+(function (root) {
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      if (k === 'class') n.className = attrs[k];
+      else if (k === 'html') n.innerHTML = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) {
+      if (c == null) return;
+      n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return n;
+  }
+
+  function stats(rows) {
+    if (!rows || !rows.length) return null;
+    var dl = el('dl', { class: 'stats' });
+    rows.forEach(function (s) {
+      if (!s) return;
+      dl.appendChild(el('dt', {}, [s.label || '']));
+      var dd = el('dd', {}, [s.value || '']);
+      if (s.hint) dd.appendChild(el('div', { class: 'hint' }, [s.hint]));
+      dl.appendChild(dd);
+    });
+    return dl;
+  }
+
+  function legend(items) {
+    if (!items || !items.length) return null;
+    var box = el('div', { class: 'legend' });
+    items.forEach(function (it) {
+      var sw = el('i', {});
+      sw.style.background = it.color || '#888';
+      box.appendChild(el('span', {}, [sw, it.label || '']));
+    });
+    return box;
+  }
+
+  function chart(spec) {
+    if (!spec || !spec.series || !spec.series.length) return null;
+    var w = 640, h = 140, p = 28;
+    var all = [];
+    spec.series.forEach(function (s) {
+      (s.values || []).forEach(function (v) { if (typeof v === 'number') all.push(v); });
+    });
+    var lo = 0, hi = Math.max.apply(null, all.concat([1]));
+    var n = (spec.labels || []).length || 1;
+    var colors = ['#1565c0', '#00838f', '#ef6c00'];
+    var svg = '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">';
+    spec.series.forEach(function (s, si) {
+      var pts = (s.values || []).map(function (v, i) {
+        var x = p + (i / Math.max(n - 1, 1)) * (w - 2 * p);
+        var y = h - p - ((typeof v === 'number' ? v : 0) - lo) / (hi - lo || 1) * (h - 2 * p);
+        return x + ',' + y;
+      });
+      svg += '<polyline fill="none" stroke="' + colors[si % colors.length] + '" stroke-width="2" points="' + pts.join(' ') + '"/>';
+    });
+    svg += '</svg>';
+    var wrap = el('div');
+    wrap.innerHTML = svg;
+    var cap = el('div', { class: 'legend' });
+    spec.series.forEach(function (s, si) {
+      var sw = el('i', {});
+      sw.style.background = colors[si % colors.length];
+      cap.appendChild(el('span', {}, [sw, s.label || s.id]));
+    });
+    wrap.appendChild(cap);
+    return wrap;
+  }
+
+  function walkCoords(coords, fn) {
+    if (!coords || !coords.length) return;
+    if (typeof coords[0] === 'number') { fn(coords); return; }
+    coords.forEach(function (c) { walkCoords(c, fn); });
+  }
+
+  function featBbox(feat) {
+    if (!feat || !feat.geometry || !feat.geometry.coordinates) return null;
+    var minx = 180, miny = 90, maxx = -180, maxy = -90;
+    walkCoords(feat.geometry.coordinates, function (c) {
+      if (c[0] < minx) minx = c[0]; if (c[0] > maxx) maxx = c[0];
+      if (c[1] < miny) miny = c[1]; if (c[1] > maxy) maxy = c[1];
+    });
+    if (minx > maxx) return null;
+    return [minx, miny, maxx, maxy];
+  }
+
+  function padBbox(b, f, minSpan) {
+    if (!b) return null;
+    f = f == null ? 0.08 : f;
+    var minx = b[0], miny = b[1], maxx = b[2], maxy = b[3];
+    var dx = (maxx - minx) || 0.02, dy = (maxy - miny) || 0.02;
+    if (minSpan) {
+      if (dx < minSpan) { var mx = (minSpan - dx) / 2; minx -= mx; maxx += mx; dx = minSpan; }
+      if (dy < minSpan) { var my = (minSpan - dy) / 2; miny -= my; maxy += my; dy = minSpan; }
+    }
+    return [minx - dx * f, miny - dy * f, maxx + dx * f, maxy + dy * f];
+  }
+
+  function mergeBbox(a, b) {
+    if (!a) return b; if (!b) return a;
+    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  }
+
+  function ringPath(ring, bbox, w, h) {
+    var dx = bbox[2] - bbox[0] || 1, dy = bbox[3] - bbox[1] || 1;
+    return ring.map(function (c, i) {
+      var x = (c[0] - bbox[0]) / dx * w;
+      var y = (1 - (c[1] - bbox[1]) / dy) * h;
+      return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }).join(' ') + ' Z';
+  }
+
+  function geomPaths(geom, bbox, w, h) {
+    if (!geom || !geom.coordinates) return [];
+    var t = geom.type, c = geom.coordinates, out = [];
+    if (t === 'Polygon') c.forEach(function (r) { out.push(ringPath(r, bbox, w, h)); });
+    else if (t === 'MultiPolygon') c.forEach(function (p) {
+      p.forEach(function (r) { out.push(ringPath(r, bbox, w, h)); });
+    });
+    return out;
+  }
+
+  function wmsGetMap(map, bbox, w, h) {
+    var q = [
+      'SERVICE=WMS', 'VERSION=1.1.1', 'REQUEST=GetMap',
+      'LAYERS=' + encodeURIComponent(map.layers),
+      'STYLES=', 'FORMAT=image/png', 'TRANSPARENT=true', 'BGCOLOR=0xDDD6CC',
+      'SRS=EPSG:4326', 'BBOX=' + bbox.map(function (n) { return n.toFixed(6); }).join(','),
+      'WIDTH=' + w, 'HEIGHT=' + h
+    ];
+    if (map.cql) q.push('CQL_FILTER=' + encodeURIComponent(map.cql));
+    if (map.sld) q.push('SLD_BODY=' + encodeURIComponent(map.sld));
+    var base = map.wms || '';
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
+  }
+
+  function drawMap(node, map) {
+    if (!map) return;
+    var box = el('div', { class: 'map' });
+    node.appendChild(box);
+    if (map.caption) box.appendChild(el('div', { class: 'caption' }, [map.caption]));
+    var h = map.caption ? 220 : 260;
+    var w = 720;
+    var target = el('div', { class: 'frame' });
+    target.style.height = h + 'px';
+    box.appendChild(target);
+    if (map.legend) node.appendChild(legend(map.legend));
+    var bbox;
+    if (map.frame === 'tehsil') {
+      bbox = padBbox(featBbox(map.outline) || featBbox(map.mask), 0.04);
+    } else if (map.kind === 'vector') {
+      bbox = padBbox(mergeBbox(featBbox(map.mask), featBbox(map.outline)));
+    } else {
+      bbox = padBbox(featBbox(map.halo) || featBbox(map.mask) || featBbox(map.outline), 0.08, map.min_span);
+    }
+    var fail = function (msg) {
+      if (box.querySelector('.fail')) return;
+      box.appendChild(el('div', { class: 'fail' }, [
+        msg || 'Map unavailable. The rest of this section still stands.'
+      ]));
+    };
+    if (!bbox) {
+      fail('No boundary to frame this map.');
+      return;
+    }
+    function addWms(src) {
+      if (!src || !src.wms || !src.layers) return;
+      var img = el('img', { class: 'wms', alt: src.title || map.title || '' });
+      img.width = w; img.height = h;
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () {
+        fail('GeoServer did not return a map image (needs the network). Notes still stand.');
+      };
+      img.src = wmsGetMap(src, bbox, w, h);
+      target.appendChild(img);
+    }
+    if (map.kind === 'wms') {
+      addWms(map);
+      (map.overlays || []).forEach(addWms);
+    }
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'overlay');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    function addFeat(feat, stroke, fill, width) {
+      if (!feat) return;
+      geomPaths(feat.geometry, bbox, w, h).forEach(function (d) {
+        var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('fill', fill);
+        p.setAttribute('stroke', stroke);
+        p.setAttribute('stroke-width', String(width));
+        svg.appendChild(p);
+      });
+    }
+    if (map.kind !== 'wms' || map.frame === 'tehsil') addFeat(map.outline, '#90a4ae', 'none', 1.2);
+    addFeat(map.halo, '#c17a4a', 'none', 2);
+    addFeat(map.mask, '#0b6e4f', 'none', map.frame === 'tehsil' ? 3 : 2.5);
+    target.appendChild(svg);
+  }
+
+  function litStr(v) {
+    if (v == null) return '—';
+    var n = Number(v);
+    if (!isFinite(n)) return '—';
+    if (Math.abs(n) <= 1.5) n = n * 100;
+    return (Math.round(n * 10) / 10) + '%';
+  }
+
+  function villageTable(tbl) {
+    if (!tbl || (!tbl.rows || !tbl.rows.length) && !(tbl.profile || []).length) return null;
+    var wrap = el('div');
+    if (tbl.profile && tbl.profile.length) {
+      var pt = el('table', { class: 'profile' });
+      pt.appendChild(el('thead', {}, [el('tr', {}, [el('th', {}, ['Metric']), el('th', {}, ['Value'])])]));
+      var pb = el('tbody');
+      tbl.profile.forEach(function (row) {
+        pb.appendChild(el('tr', {}, [
+          el('td', {}, [row.metric || '']),
+          el('td', {}, [row.value || '—'])
+        ]));
+      });
+      pt.appendChild(pb);
+      wrap.appendChild(pt);
+    }
+    if (tbl.rows && tbl.rows.length) {
+      var legend = el('div', { class: 'bar-legend' });
+      [['#0b6e4f', 'ST'], ['#c17a4a', 'SC'], ['#d6d3d1', 'other']].forEach(function (pair) {
+        var sw = el('i', {});
+        sw.style.background = pair[0];
+        legend.appendChild(el('span', {}, [sw, pair[1]]));
+      });
+      wrap.appendChild(legend);
+      var table = el('table', { class: 'villages' });
+      var head = el('tr', {}, [
+        el('th', {}, ['Village']), el('th', { class: 'num' }, ['People']),
+        el('th', {}, ['ST / SC / other']), el('th', { class: 'num' }, ['Literacy']),
+        el('th', { class: 'num' }, ['Livestock'])
+      ]);
+      table.appendChild(el('thead', {}, [head]));
+      var tb = el('tbody');
+      tbl.rows.forEach(function (v) {
+        var bar = el('div', { class: 'bar' });
+        function seg(cls, pct) {
+          if (pct == null || pct <= 0) return;
+          var s = el('span', { class: cls });
+          s.style.width = pct + '%';
+          bar.appendChild(s);
+        }
+        seg('st', v.st_pct); seg('sc', v.sc_pct); seg('ot', v.other_pct);
+        tb.appendChild(el('tr', {}, [
+          el('td', {}, [v.name || '']),
+          el('td', { class: 'num' }, [v.population != null ? String(v.population) : '—']),
+          el('td', {}, [bar]),
+          el('td', { class: 'num' }, [litStr(v.literacy)]),
+          el('td', { class: 'num' }, [v.livestock != null ? String(v.livestock) : '—'])
+        ]));
+      });
+      table.appendChild(tb);
+      if (tbl.totals && tbl.rows.length > 1) {
+        var t = tbl.totals;
+        table.appendChild(el('tfoot', {}, [el('tr', {}, [
+          el('td', {}, [(t.n || tbl.rows.length) + ' villages']),
+          el('td', { class: 'num' }, [t.population != null ? String(t.population) : '—']),
+          el('td', {}, ['ST ' + (t.st_pct != null ? t.st_pct + '%' : '—') +
+            ' · SC ' + (t.sc_pct != null ? t.sc_pct + '%' : '—')]),
+          el('td', {}, ['']), el('td', {}, [''])
+        ])]));
+      }
+      wrap.appendChild(table);
+    }
+    if (tbl.note) wrap.appendChild(el('p', { class: 'prose' }, [tbl.note]));
+    return wrap;
+  }
+
+  function fillChapter(sec, ch) {
+    sec.appendChild(el('h2', {}, [ch.title || '']));
+    if (ch.prose) sec.appendChild(el('p', { class: 'prose' }, [ch.prose]));
+    var st = stats(ch.stats);
+    if (st) sec.appendChild(st);
+    if (ch.chart) {
+      var c = chart(ch.chart);
+      if (c) sec.appendChild(c);
+    }
+    if (ch.map) drawMap(sec, ch.map);
+    (ch.pathways || []).forEach(function (pw) {
+      var box = el('div', { class: 'pathway' });
+      box.appendChild(el('h3', {}, [pw.title || pw.id || '']));
+      if (pw.prose) box.appendChild(el('p', { class: 'prose' }, [pw.prose]));
+      var ps = stats(pw.stats);
+      if (ps) box.appendChild(ps);
+      if (pw.map) drawMap(box, pw.map);
+      sec.appendChild(box);
+    });
+    if (ch.items && ch.items.length) {
+      var ul = el('ul', { class: 'items' });
+      ch.items.forEach(function (it) {
+        var t = (it.name || it.id || '') + (it.fit ? ' (' + it.fit + ')' : '');
+        var li = el('li', {}, [el('strong', {}, [t])]);
+        if (it.what) li.appendChild(document.createTextNode(' — ' + it.what));
+        if (it.where) li.appendChild(el('div', { class: 'hint' }, [it.where]));
+        ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+    }
+    if (ch.schemes && ch.schemes.length) {
+      sec.appendChild(el('p', { class: 'prose' }, [
+        'Matching schemes: ' + ch.schemes.map(function (s) { return s.name; }).filter(Boolean).join(', ') + '.'
+      ]));
+    }
+    var vt = villageTable(ch.villages_table);
+    if (vt) sec.appendChild(vt);
+    if (ch.questions && ch.questions.length) {
+      var ol = el('ol', { class: 'check' });
+      ch.questions.forEach(function (q) {
+        ol.appendChild(el('li', {}, [q.text || q.id || '']));
+      });
+      sec.appendChild(ol);
+    }
+  }
+
+  function chapter(ch) {
+    var sec = el('section', { id: 'ch-' + (ch.id || '') });
+    fillChapter(sec, ch);
+    if (ch.collapsed) {
+      var det = el('details', { class: 'more' });
+      det.appendChild(el('summary', {}, ['See more: ' + (ch.title || 'further findings')]));
+      det.appendChild(sec);
+      return det;
+    }
+    return sec;
+  }
+
+  function render(rootEl, spec) {
+    spec = spec || {};
+    rootEl.innerHTML = '';
+    var h = el('header');
+    h.appendChild(el('div', { class: 'place' }, [spec.place || '']));
+    h.appendChild(el('h1', {}, [spec.title || 'Report']));
+    if (spec.persona_label) h.appendChild(el('div', { class: 'persona' }, [spec.persona_label]));
+    rootEl.appendChild(h);
+    var main = el('main');
+    if (spec.diff && spec.answers_applied && Object.keys(spec.answers_applied).length) {
+      main.appendChild(el('div', { class: 'banner' }, [
+        'This page uses answers from the village. Some stresses or works may have changed.'
+      ]));
+    }
+    if (spec.intro_note) main.appendChild(el('p', { class: 'intro' }, [spec.intro_note]));
+    (spec.chapters || []).forEach(function (ch) { main.appendChild(chapter(ch)); });
+    rootEl.appendChild(main);
+    var v = spec.versions || {};
+    rootEl.appendChild(el('footer', {}, [
+      'core-seft ' + (v.library || '') + ' · knowledge ' + (v.knowledge || '') +
+      '. Maps are WMS images from geoserver.core-stack.org:8443 (need the network).'
+    ]));
+  }
+
+  root.SEFTReport = { render: render };
+})(window);

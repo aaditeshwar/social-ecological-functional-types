@@ -19,10 +19,11 @@ An app (Commons Connect, a notebook, a state dashboard) creates a session with a
 
 ## Non-goals (v1)
 
-* Serving `web/index.html` or writing atlas bundles.
+* Serving `web/index.html` or writing atlas bundles. A `report` call that returns a briefing spec / HTML for one MWS or waterbody is in scope (see Report below); it does not serve the atlas.
 * Ground-truth / census comparison / sheet rules.
 * `analyse` resolving an entity with only a uid (callers pass **state and district**; tehsil when the kind is tehsil; uid when the kind is mws or waterbody).
 * Bulk `fetch_india`. `fetch_state` may exist later as an explicit helper, never as a side effect of `analyse`.
+* Fetching STAC / QML per tehsil. Layer legends live in `knowledge/report/` and are updated by hand.
 
 ## Public API
 
@@ -435,10 +436,12 @@ After the library can score a cached district, add Jupyter notebooks under `note
 
 Suggested set:
 
-1. **`01_analyse_mws.ipynb`** — `Session`, `analyse("mws", ...)`, print mix, context, notes, schemes, interventions, evidence; then pass partial `answers` and show the diff.
-2. **`02_analyse_waterbody.ipynb`** — one waterbody: type, roles, home-MWS context, rules, schemes, interventions; type/stress answers.
-3. **`03_district_and_tehsil.ipynb`** — `kind="district"` then drill into one tehsil; no answers.
+1. **`01_analyse_mws.ipynb`** — `Session`, `analyse("mws", ...)`, print mix, **intro_note**, context, notes, schemes, interventions, evidence; then pass partial `answers` and show the diff.
+2. **`02_analyse_waterbody.ipynb`** — one waterbody: type, roles, intro_note, home-MWS context, rules, schemes, interventions; `kind="waterbody-impact"`.
+3. **`03_district_and_tehsil.ipynb`** — `kind="district"` then drill into one tehsil; intro notes; no answers.
 4. **`04_fetch_and_knowledge.ipynb`** — `fetch=False` miss vs fetch-on-miss for one district; `knowledge_version` on the result (refresh can be shown as a commented cell if it needs the network).
+5. **`05_impact_and_predict.ipynb`** — `predict_impact` (new pond / desilting) and `site_suitability`.
+6. **`06_report.ipynb`** — `report()` HTML briefing for an MWS and a waterbody.
 
 Notebooks use the same public API as Commons Connect would. Keep secrets in the environment (`CORE_STACK_API_KEY`), never in the notebook file.
 
@@ -475,3 +478,40 @@ Notebooks use the same public API as Commons Connect would. Keep secrets in the 
 * Splitting `geometry_raw.json` per district.
 * Publishing knowledge packs or PyPI wheels automatically from CI (manual tag / `twine upload` is enough for v1).
 * A REST server; Commons Connect can import the library.
+* `report(kind="tehsil"|"district")` (choropleth rollups). First slice is `mws` and `waterbody`.
+
+## Report (HTML briefing)
+
+A second library call on top of `analyse`. It does **not** change the `analyse` contract. Scoring stays one engine; `report` is presentation.
+
+```python
+page = s.report("mws", state="...", district="...", tehsil="...", uid="...",
+                persona="facilitator")   # or expert | officer
+page.to_dict()   # JSON spec the JS renderer draws
+page.to_html()   # one-file HTML: inlined renderer + spec; WMS as GetMap images (file:// safe)
+```
+
+Same location arguments as `analyse`, plus `persona` and the same `answers=` (a new full spec, not a patch). `kind` is `mws` or `waterbody`. Default persona is `facilitator`.
+
+### What `report` reuses vs what it computes
+
+* Inner `analyse(...)` for the entity (and, for a waterbody, the home MWS; impact only if a registry has something to say).
+* Inner `analyse("tehsil")` for **prevalence** (“this stress is flagged in X% of the tehsil”) — those records are already scored when one MWS of the tehsil is analysed.
+* Optional sibling **indicator means** only where a chapter template names them.
+* Mask GeoJSON from `geometry_raw.json` (MWS) or `swb_layers.json.gz` (waterbody).
+* WMS URLs from `knowledge/report/layers.json` name templates (GeoServer `:8443`). No STAC fetch. No API key in the HTML.
+
+Fetch-on-miss is the same as `analyse`. Map tiles are a browser concern: if WMS fails, the renderer keeps prose and stats.
+
+### Spec spine (JS renderer is dumb)
+
+`intro` (note + vector location map) → landscape (one layer by dominant mix) → one chapter per present stress/opportunity (public note, one map, a few stats) → actions → people → check (must-ask, phrased for the persona). Maps are evidence for a sentence; unused layers stay out.
+
+Personas change depth and wording, not which stresses exist. Bindings (stress → layer, captions, which stats) live in the knowledge pack (`knowledge/report/`).
+
+### Phases
+
+1. Knowledge: `layers.json`, `chapters.json`, `personas.json` (legends transcribed once from GeoServer / IndiaSAT; update by hand).
+2. `ReportResult` + `Session.report` building the spec from `analyse` (no `AnalyseResult` change).
+3. JS renderer + HTML shell (WMS GetMap `<img>` + SVG outline so `file://` works; maps optional).
+4. Tests against the Godda cache; document in `docs/core-seft.md`.

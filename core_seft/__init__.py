@@ -2,9 +2,11 @@
 __version__ = "0.3.0"
 
 from .errors import CacheMiss, CoreSeftError, KnowledgeError, UnknownEntity
-from .session import Session, analyse, configure, predict_impact, site_suitability
+from .session import Session, analyse, configure, predict_impact, site_suitability, report
+from .types import AnalyseResult, ReportResult
 __all__ = [
-    "Session", "analyse", "configure", "predict_impact", "site_suitability",
+    "Session", "analyse", "configure", "predict_impact", "site_suitability", "report",
+    "AnalyseResult", "ReportResult",
     "CacheMiss", "CoreSeftError", "KnowledgeError", "UnknownEntity",
     "__version__",
 ]

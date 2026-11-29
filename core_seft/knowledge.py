@@ -49,7 +49,7 @@ def copy_pack(src, dest):
     dest.mkdir(parents=True, exist_ok=True)
     for p in src.glob('*.json'):
         shutil.copy2(p, dest / p.name)
-    for sub in ('waterbody', 'impact'):
+    for sub in ('waterbody', 'impact', 'report'):
         d = src / sub
         if d.exists():
             (dest / sub).mkdir(exist_ok=True)

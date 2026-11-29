@@ -1,4 +1,4 @@
-"""Result objects returned by core_seft.analyse."""
+"""Result objects returned by core_seft.analyse and core_seft.report."""
 from dataclasses import dataclass, field, asdict
 from typing import Any, Optional
 
@@ -50,3 +50,22 @@ class AnalyseResult:
             'questions', 'answers_applied', 'notes', 'interventions', 'schemes',
         }
         return {k: v for k, v in asdict(self).items() if k in keep_empty or v not in (None, [], {})}
+
+
+@dataclass
+class ReportResult:
+    """Briefing document: JSON spec plus an HTML wrapper that a browser can open."""
+    kind: str
+    persona: str
+    state: str
+    district: str
+    spec: dict = field(default_factory=dict)
+    tehsil: Optional[str] = None
+    uid: Optional[str] = None
+
+    def to_dict(self):
+        return self.spec
+
+    def to_html(self):
+        from .report import html as render_html
+        return render_html(self.spec)

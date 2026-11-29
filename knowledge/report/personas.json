@@ -1,0 +1,53 @@
+{
+  "_about": "How a report is trimmed for the reader. Scoring is unchanged; only which chapters expand, how many numbers, and how questions are phrased.",
+  "default": "facilitator",
+  "personas": {
+    "facilitator": {
+      "label": "Field facilitator",
+      "about": "Limited technical knowledge; one sitting on a visit.",
+      "detail": "summary",
+      "max_stress_chapters": 4,
+      "collapse_rest": true,
+      "max_opportunity_chapters": 2,
+      "max_stats": 2,
+      "max_interventions": 5,
+      "max_questions": 6,
+      "show_signals": false,
+      "show_schemes_in_stress": false,
+      "show_diff": false,
+      "question_bands": ["must"],
+      "question_lead": "Before you plan a work, check these with the village."
+    },
+    "expert": {
+      "label": "Programme expert",
+      "about": "Hydrology or ecology; wants signals and indicators.",
+      "detail": "full",
+      "max_stress_chapters": 8,
+      "max_opportunity_chapters": 4,
+      "max_stats": 5,
+      "max_interventions": 12,
+      "max_questions": 12,
+      "show_signals": true,
+      "show_schemes_in_stress": false,
+      "show_diff": true,
+      "question_bands": ["must", "useful"],
+      "question_lead": "Unknown signals and questions that would change the assessment."
+    },
+    "officer": {
+      "label": "Government officer",
+      "about": "Short briefing: local comparison, schemes, who lives here.",
+      "detail": "summary",
+      "max_stress_chapters": 5,
+      "collapse_rest": true,
+      "max_opportunity_chapters": 2,
+      "max_stats": 3,
+      "max_interventions": 8,
+      "max_questions": 5,
+      "show_signals": false,
+      "show_schemes_in_stress": true,
+      "show_diff": true,
+      "question_bands": ["must"],
+      "question_lead": "Confirm these before a work proposal."
+    }
+  }
+}
