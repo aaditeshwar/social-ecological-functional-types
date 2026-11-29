@@ -50,11 +50,12 @@ def analyse(kind, *, state, district, tehsil=None, uid=None, answers=None, fetch
 
 
 def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator', answers=None, fetch=True,
-           include=None, detail=None):
+           include=None, detail=None, embed_maps=False, map_timeout=30):
     if _DEFAULT is None:
         configure()
     return _DEFAULT.report(kind, state=state, district=district, tehsil=tehsil, uid=uid, persona=persona,
-                           answers=answers, fetch=fetch, include=include, detail=detail)
+                           answers=answers, fetch=fetch, include=include, detail=detail,
+                           embed_maps=embed_maps, map_timeout=map_timeout)
 
 
 class Session:
@@ -524,12 +525,18 @@ class Session:
                                  A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district).get(str(b.get('wb_id'))))
 
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
-               answers=None, fetch=True, include=None, detail=None):
-        """Briefing HTML/JSON for one MWS or waterbody. Calls analyse; does not change its contract."""
+               answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30):
+        """Briefing HTML/JSON for one MWS or waterbody. Calls analyse; does not change its contract.
+
+        persona: facilitator, expert or officer (knowledge/report/personas.json). embed_maps=True fetches every
+        map image from GeoServer once and puts it in the page as a data URI, so the HTML shows its maps offline,
+        when e-mailed and in viewers that block outside images; run it where geoserver.core-stack.org:8443 is
+        reachable (images that fail keep their live link)."""
         if kind not in REPORT_KINDS:
             raise UnknownEntity(f'report kind must be one of {REPORT_KINDS}, not {kind!r}')
         return build_report(self, kind, state=state, district=district, tehsil=tehsil, uid=uid,
-                            persona=persona, answers=answers, fetch=fetch, include=include, detail=detail)
+                            persona=persona, answers=answers, fetch=fetch, include=include, detail=detail,
+                            embed_maps=embed_maps, map_timeout=map_timeout)
 
 
     # ------------------------------------------------------------------ waterbody impact

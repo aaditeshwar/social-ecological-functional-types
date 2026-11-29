@@ -1028,6 +1028,90 @@
           "label": "Mapped waterbody (outline)"
         }
       ]
+    },
+    "terrain_drainage": {
+      "use": "terrain",
+      "overlays": [
+        "drainage"
+      ],
+      "label": "Terrain and drainage lines",
+      "caption": "Landforms (valleys, flats, slopes, ridges) with the drainage network: where water runs, collects and recharges."
+    },
+    "nrega_assets": {
+      "label": "NREGA assets (geotagged)",
+      "workspace": "nrega_assets",
+      "layer_name": "{district}_{tehsil}",
+      "kind": "vector",
+      "caption": "Geotagged NREGA assets (Bhuvan, 2006 onwards) by work category.",
+      "sld": {
+        "property": "WorkCategory",
+        "geom": "point",
+        "classes": [
+          {
+            "equals": [
+              "SWC - Landscape level impact"
+            ],
+            "color": "#2e7d32"
+          },
+          {
+            "equals": [
+              "Irrigation - Site level impact",
+              "Irrigation Site level - Non RWH"
+            ],
+            "color": "#1565c0"
+          },
+          {
+            "equals": [
+              "Agri Impact - HH,  Community"
+            ],
+            "color": "#f9a825"
+          },
+          {
+            "equals": [
+              "Plantation"
+            ],
+            "color": "#558b2f"
+          },
+          {
+            "equals": [
+              "Household Livelihood"
+            ],
+            "color": "#8e24aa"
+          },
+          {
+            "equals": [
+              "Others - HH, Community"
+            ],
+            "color": "#9e9e9e"
+          }
+        ]
+      },
+      "legend": [
+        {
+          "color": "#2e7d32",
+          "label": "Soil and water conservation"
+        },
+        {
+          "color": "#1565c0",
+          "label": "Irrigation"
+        },
+        {
+          "color": "#f9a825",
+          "label": "Agriculture"
+        },
+        {
+          "color": "#558b2f",
+          "label": "Plantation"
+        },
+        {
+          "color": "#8e24aa",
+          "label": "Household livelihood"
+        },
+        {
+          "color": "#9e9e9e",
+          "label": "Other (roads, buildings)"
+        }
+      ]
     }
   }
 }

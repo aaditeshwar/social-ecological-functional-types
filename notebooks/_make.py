@@ -204,95 +204,124 @@ except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
 ])
 
 write('06_report.ipynb', [
-    md('# Report: HTML briefing for an MWS or waterbody\n\n`report()` calls `analyse` (same scoring, same `answers=`) and returns a spec plus HTML. Maps are WMS from `geoserver.core-stack.org:8443`; if they fail, the notes still stand. The HTML never includes the API key.\n\n**Water security** is one observed stress with several causal pathways. Groundwater change is one number per micro-watershed, so that map shows the tehsil with this unit outlined. Recurrent kharif drought highlights **single-kharif** cropland; rabi irrigation shortfall highlights **single non-kharif and double crop**; drinking water and waterbody issues show **seasonal water** only. Other land-use classes are masked. A waterbody’s holding pattern is a chart; its working landscape is land use framed on the **zone of influence**.\n\n**Village vulnerability** has no map. Census 2011 composition is a table (ST / SC / other bars, literacy), in the style of the CoRE Stack village report.\n\nThe **facilitator** persona keeps four stresses open; extras stay on the page behind “See more…”.'),
-    code(SETUP + '''import tempfile
+    md("""# Reports for micro-watersheds and waterbodies
+
+`report()` calls `analyse` (same scoring, same `answers=`) and returns a page spec plus HTML for one of three readers (`knowledge/report/personas.json`):
+
+| Persona | Who | What the report carries |
+|---|---|---|
+| `facilitator` | Landscape steward: knows the area, limited data literacy; starts the conversation with the community and then works in Commons Connect | Plain text on what people may be living with (no thresholds or signal ids), one number per stress, *Ask the village* under each stress, works split into supply side and demand side, and **Next steps in Commons Connect**: geotag the water assets, mark the ones that need maintenance (numbered on a map), find sites for new structures with the site rules, the fields to fill first. |
+| `expert` | Hydrology or ecology expert preparing a visit and advising donors | **Hydrogeology at a glance** (setting and water balance against the tehsil), every pathway with the signals that fired, their thresholds and the rationale, **Recce sites** (waterbodies whose record triggered a rule, numbered on a map), **What to ask on the visit**, strategies with the pathways they address, siting, cautions and where they have worked, and **Data gaps**. |
+| `officer` | Block or district officer | Key stresses with their spread in the tehsil, works with the schemes that fund them, **NREGA works already done** (by category, per 1,000 ha against the tehsil, by year, and the geotagged assets on a map), who lives here with Mission Antyodaya household figures, and **Underserved areas in the tehsil**. |
+
+Maps show only the land a stress is likely to hit (land-use classes, clipped to terrain where that matters), chosen by the signals that fired. They are WMS images from `geoserver.core-stack.org:8443`. With `embed_maps=True` the report fetches each image once and puts it in the HTML, so the file shows its maps offline, by e-mail and in previews that block outside images; run that where port 8443 is reachable. The HTML never includes the API key."""),
+    code("""import sys
+import importlib
+from pathlib import Path
+
+p = Path.cwd().resolve()
+ROOT = next((c for c in [p, *p.parents] if (c / "knowledge" / "manifest.json").exists()), p)
+sys.path.insert(0, str(ROOT))
+for _name in [k for k in list(sys.modules) if k == "core_seft" or k.startswith("core_seft.")]:
+    del sys.modules[_name]
+importlib.invalidate_caches()
+
+from core_seft import Session
+print("core_seft", __import__("core_seft").__version__, "from", __import__("core_seft").__file__)
 
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
-page = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai",
-                uid="12_313813", persona="facilitator", fetch=False)
-d = page.to_dict()
-print(d["title"], d["place"], d["persona"])
-print("intro_note:", d.get("intro_note"))
-for c in d["chapters"]:
-    flag = " [see more]" if c.get("collapsed") else ""
-    maps = []
-    if (c.get("map") or {}).get("layer_id"):
-        maps.append(c["map"]["layer_id"])
+OUT = ROOT / "notebooks" / "reports"          # generated pages (not committed)
+OUT.mkdir(parents=True, exist_ok=True)
+EMBED = True        # put map images in the HTML; needs geoserver.core-stack.org:8443 from this machine
+FETCH = False       # True to refresh CoRE Stack data (needs the API key)"""),
+    md("## One micro-watershed, three readers"),
+    code("""ARGS = dict(state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813", fetch=FETCH)
+pages = {}
+for persona in ("facilitator", "expert", "officer"):
+    pg = s.report("mws", persona=persona, embed_maps=EMBED, map_timeout=20, **ARGS)
+    pages[persona] = pg
+    d = pg.to_dict()
+    print(f"== {persona}: {d['persona_label']}   maps embedded: {d.get('embed_stats')}")
+    for c in d["chapters"]:
+        flag = " [see more]" if c.get("collapsed") else ""
+        maps = [m.get("layer_id") for m in (c.get("maps") or [])]
+        maps += [f"{p['id']}->{m.get('layer_id')}" for p in (c.get("pathways") or []) for m in (p.get("maps") or [])]
+        extra = []
+        if c.get("groups"):
+            extra.append("groups: " + "; ".join(g["title"] for g in c["groups"]))
+        if c.get("table"):
+            extra.append(f"table: {len(c['table']['rows'])} rows")
+        if c.get("asks"):
+            extra.append(f"asks: {len(c['asks']['items'])}")
+        print(f"  {c['id']}{flag}: {c.get('title')}  maps={maps or '-'}  {'  '.join(extra)}")
+print()
+print("intro note (shown once, at the top):", pages["facilitator"].to_dict()["intro_note"][:200], "...")"""),
+    md("### What the facilitator and the expert read about the same stress"),
+    code("""def chapter(pg, cid):
+    return next((c for c in pg.to_dict()["chapters"] if c["id"] == cid), None)
+
+for persona in ("facilitator", "expert"):
+    c = chapter(pages[persona], "agriculture.water_security")
+    if not c:
+        print("water security did not fire"); break
+    print(f"--- {persona}")
+    print(c.get("prose"))
     for p in c.get("pathways") or []:
-        lid = (p.get("map") or {}).get("layer_id")
-        if lid:
-            maps.append(f"{p.get('id')}->{lid}")
-    print(f"  {c['id']}{flag}: {c.get('title')}  maps={maps or '-'}")
-print("people chapter present:", any(c["id"] == "people" for c in d["chapters"]))'''),
-    code('''ws = next((c for c in d["chapters"] if c["id"] == "agriculture.water_security"), None)
-if ws:
-    print("water security prose:\\n", ws.get("prose"))
-    for p in ws.get("pathways") or []:
-        m = p.get("map") or {}
-        print(" pathway", p.get("id"), "layer", m.get("layer_id"),
-              "sld", bool(m.get("sld")), "cql", m.get("cql"),
-              "stats", [s.get("label") for s in (p.get("stats") or [])])
-else:
-    print("water security did not fire on this MWS")
-vuln = next((c for c in d["chapters"] if c["id"] == "socio_economic.vulnerability"), None)
-print("vulnerability table rows:", len(((vuln or {}).get("villages_table") or {}).get("rows") or []))
-people = next((c for c in d["chapters"] if c["id"] == "people"), None)
-print("people chapter:", None if not people else people.get("title"))'''),
-    code('''html = page.to_html()
-assert "CORE_STACK_API_KEY" not in html
-out = Path(tempfile.gettempdir()) / "seft_report_mws.html"
-out.write_text(html, encoding="utf-8")
-print("wrote", out, "chars", len(html))
-print("SLD_BODY in html:", "SLD_BODY" in html, "; Who lives here:", "Who lives here" in html)
-print("Reload that file in the browser (a tab already open will still show the old page).")'''),
-    code('''# Same MWS, officer persona; then a waterbody.
-off = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai",
-               uid="12_313813", persona="officer", fetch=False)
-print("officer chapters", [c["id"] for c in off.to_dict()["chapters"]])
-wb = s.report("waterbody", state="Jharkhand", district="Godda", uid="9628377",
-              persona="facilitator", fetch=False)
-wd = wb.to_dict()
-print(wd["title"], [c["id"] for c in wd["chapters"]])
-wout = Path(tempfile.gettempdir()) / "seft_report_waterbody.html"
-wout.write_text(wb.to_html(), encoding="utf-8")
-print("wrote", wout)'''),
-    code('''# Answers rebuild the whole page (not a patch).
-a = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai",
-             uid="12_313813", fetch=False)
-b = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai",
-             uid="12_313813", answers={"sys_irrigated_share": "low"}, fetch=False)
-print("answers_applied", b.to_dict().get("answers_applied"))
-print("same answers dict?", a.to_dict().get("answers_applied") == b.to_dict().get("answers_applied"))'''),
-    md('## More micro-watersheds and waterbodies\n\nWrite HTML for other Godda units so drought, rabi shortfall, drinking water, forest, canal and river maps can be checked. Files go in the system temp folder (`seft_report_mws_<uid>.html` and `seft_report_wb_<uid>.html`).'),
-    code('''# Other Godda units, so drought / rabi / drinking-water / forest / canal / river maps get a look.
-td = Path(tempfile.gettempdir())
-extra_mws = [
+        print(f"  * {p['title']}: {(p.get('prose') or '')[:200]}")
+        for st in p.get("stats") or []:
+            print(f"      {st['label']}: {st['value']}" + (f"  ({st['hint']})" if st.get("hint") else ""))
+    if c.get("asks"):
+        print("  Ask the village:", c["asks"]["items"])"""),
+    code("""ft = chapter(pages["facilitator"], "field_tasks")
+for g in ft["groups"]:
+    print(g["title"])
+    if g.get("prose"):
+        print("   ", g["prose"])
+    for it in g.get("items") or []:
+        print("    -", it["name"], "|", (it.get("what") or it.get("where") or "")[:100])"""),
+    code("""for cid in ("nrega", "underserved"):
+    c = chapter(pages["officer"], cid)
+    print("==", c["title"]); print(c.get("prose"))
+    t = c.get("table") or {}
+    print(" | ".join(t.get("columns") or []))
+    for row in t.get("rows") or []:
+        print(" | ".join(str(x) for x in row))
+    print()"""),
+    md("## Write the pages\n\nOne file per unit and persona in `notebooks/reports/`. Open them in a browser; with `EMBED = True` they also show their maps offline."),
+    code("""MWS = [
+    ("12_313813", "Basantrai", "groundwater-irrigated, drinking water, waterbodies"),
     ("12_317826", "Basantrai", "kharif drought"),
     ("12_315443", "Pathargama", "rabi shortfall, drinking water, waterbody"),
     ("12_301208", "Sundarpahari", "forest degradation"),
 ]
-extra_wb = [
-    ("9595704", "canal-fed siltation / fishery"),
+WB = [
+    ("9611481", "village pond: siltation, fishery"),
+    ("9595704", "canal-fed: siltation / fishery"),
     ("9585505", "canal tail shortfall"),
     ("9664717", "river dry-season loss"),
 ]
-for uid, teh, why in extra_mws:
-    pg = s.report("mws", state="Jharkhand", district="Godda", tehsil=teh, uid=uid, fetch=False)
-    out = td / f"seft_report_mws_{uid}.html"
-    out.write_text(pg.to_html(), encoding="utf-8")
-    chs = [(c["id"], (c.get("map") or {}).get("layer_id")
-            or [((p.get("map") or {}).get("layer_id")) for p in (c.get("pathways") or []) if (p.get("map") or {}).get("layer_id")])
-           for c in pg.to_dict()["chapters"] if c.get("kind") in ("stress", "opportunity")]
-    print("mws", uid, why, "->", out.name)
-    for row in chs:
-        print("   ", row)
-for uid, why in extra_wb:
-    pg = s.report("waterbody", state="Jharkhand", district="Godda", uid=uid, fetch=False)
-    out = td / f"seft_report_wb_{uid}.html"
-    out.write_text(pg.to_html(), encoding="utf-8")
-    d = pg.to_dict()
-    working = next((c for c in d["chapters"] if c["id"] == "working"), None)
-    halo = bool((working or {}).get("map", {}).get("halo"))
-    notes = [c["id"] for c in d["chapters"] if c.get("kind") in ("stress", "opportunity")]
-    print("wb", uid, why, "->", out.name, "zoi_halo", halo, "notes", notes)'''),
+written = []
+for uid, teh, why in MWS:
+    for persona in ("facilitator", "expert", "officer"):
+        pg = s.report("mws", state="Jharkhand", district="Godda", tehsil=teh, uid=uid, persona=persona,
+                      fetch=FETCH, embed_maps=EMBED, map_timeout=20)
+        out = pg.save(OUT / f"mws_{uid}_{persona}.html", embed=False)
+        written.append(out)
+    print("mws", uid, why, "->", f"mws_{uid}_*.html", pg.to_dict().get("embed_stats"))
+for uid, why in WB:
+    for persona in ("facilitator", "expert", "officer"):
+        pg = s.report("waterbody", state="Jharkhand", district="Godda", uid=uid, persona=persona,
+                      fetch=FETCH, embed_maps=EMBED, map_timeout=20)
+        out = pg.save(OUT / f"wb_{uid}_{persona}.html", embed=False)
+        written.append(out)
+    print("wb ", uid, why, "->", f"wb_{uid}_*.html", pg.to_dict().get("embed_stats"))
+for p in written:
+    html = Path(p).read_text(encoding="utf-8")
+    assert "CORE_STACK_API_KEY" not in html
+print(len(written), "pages in", OUT)"""),
+    md("## Answers rebuild the page\n\nAnswers from the village go through `analyse`, so the page is rebuilt (not patched)."),
+    code("""a = s.report("mws", persona="expert", **ARGS)
+b = s.report("mws", persona="expert", answers={"sys_rabi_source": "bore"}, **ARGS)
+print("answers_applied", b.to_dict().get("answers_applied"))
+print("diff shown to the expert:", bool(b.to_dict().get("diff")))"""),
 ])

@@ -71,7 +71,7 @@ class ReportResult:
         file shows its maps without the network and in viewers that block outside images (file previews,
         e-mail). Run it where GeoServer is reachable; images that fail fall back to live GeoServer links."""
         from .report import html as render_html, embed_images
-        if embed:
+        if embed and not self.spec.get('embedded'):
             import copy
             spec = copy.deepcopy(self.spec)
             ok, bad = embed_images(spec, timeout=timeout)
@@ -79,8 +79,10 @@ class ReportResult:
             return render_html(spec)
         return render_html(self.spec)
 
-    def save(self, path, embed=True, timeout=30):
-        """Write the HTML page to path (maps embedded by default; see to_html)."""
+    def save(self, path, embed=None, timeout=30):
+        """Write the HTML page to path. Maps are embedded unless embed=False (already embedded when the
+        report was made with report(..., embed_maps=True))."""
+        embed = True if embed is None else embed
         from pathlib import Path
         Path(path).write_text(self.to_html(embed=embed, timeout=timeout), encoding='utf-8')
         return path

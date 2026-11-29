@@ -280,6 +280,22 @@
     if (map.kind !== 'wms' || map.frame === 'tehsil') addFeat(map.outline, '#90a4ae', 'none', 1.2);
     addFeat(map.halo, '#c17a4a', 'none', 2);
     addFeat(map.mask, '#0b6e4f', 'none', map.frame === 'tehsil' ? 3 : 2.5);
+    (map.markers || []).forEach(function (mk) {
+      var dx = bbox[2] - bbox[0] || 1, dy = bbox[3] - bbox[1] || 1;
+      var x = (mk.lon - bbox[0]) / dx * w, y = (1 - (mk.lat - bbox[1]) / dy) * h;
+      var NS = 'http://www.w3.org/2000/svg';
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.setAttribute('r', '9');
+      c.setAttribute('fill', mk.color || '#c62828'); c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', '2');
+      svg.appendChild(c);
+      var tx = document.createElementNS(NS, 'text');
+      tx.setAttribute('x', x.toFixed(1)); tx.setAttribute('y', (y + 4).toFixed(1));
+      tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', '11');
+      tx.setAttribute('font-family', 'system-ui,sans-serif'); tx.setAttribute('fill', '#fff');
+      tx.setAttribute('font-weight', '700');
+      tx.textContent = mk.label || '';
+      svg.appendChild(tx);
+    });
     target.appendChild(svg);
   }
 
@@ -357,7 +373,40 @@
     return wrap;
   }
 
+  function itemList(items) {
+    var ul = el('ul', { class: 'items' });
+    items.forEach(function (it) {
+      var t = (it.name || it.id || '') + (it.fit ? ' (' + it.fit + ')' : '');
+      var li = el('li', {}, [el('strong', {}, [t])]);
+      if (it.what) li.appendChild(document.createTextNode(' — ' + it.what));
+      if (it.where) li.appendChild(el('div', { class: 'hint' }, [it.where]));
+      (it.extra || []).forEach(function (x) { li.appendChild(el('div', { class: 'hint' }, [x])); });
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  function dataTable(t) {
+    if (!t || !t.rows || !t.rows.length) return null;
+    var table = el('table', { class: 'villages data' });
+    table.appendChild(el('thead', {}, [el('tr', {}, (t.columns || []).map(function (c) {
+      return el('th', {}, [String(c)]);
+    }))]));
+    var body = el('tbody');
+    t.rows.forEach(function (row) {
+      body.appendChild(el('tr', {}, row.map(function (v) {
+        var isNum = typeof v === 'number' || /^[-0-9.,%]+( ha)?$/.test(String(v));
+        return el('td', isNum ? { class: 'num' } : {}, [v == null ? '—' : String(v)]);
+      })));
+    });
+    table.appendChild(body);
+    var wrap = el('div', { class: 'tablewrap' }, [table]);
+    if (t.note) wrap.appendChild(el('p', { class: 'prose' }, [t.note]));
+    return wrap;
+  }
+
   function fillChapter(sec, ch) {
+    if (ch.eyebrow) sec.appendChild(el('div', { class: 'eyebrow' }, [ch.eyebrow]));
     sec.appendChild(el('h2', {}, [ch.title || '']));
     if (ch.prose) sec.appendChild(el('p', { class: 'prose' }, [ch.prose]));
     var st = stats(ch.stats);
@@ -378,16 +427,24 @@
       else if (pw.map) drawMap(box, pw.map);
       sec.appendChild(box);
     });
-    if (ch.items && ch.items.length) {
-      var ul = el('ul', { class: 'items' });
-      ch.items.forEach(function (it) {
-        var t = (it.name || it.id || '') + (it.fit ? ' (' + it.fit + ')' : '');
-        var li = el('li', {}, [el('strong', {}, [t])]);
-        if (it.what) li.appendChild(document.createTextNode(' — ' + it.what));
-        if (it.where) li.appendChild(el('div', { class: 'hint' }, [it.where]));
-        ul.appendChild(li);
-      });
-      sec.appendChild(ul);
+    if (ch.items && ch.items.length) sec.appendChild(itemList(ch.items));
+    (ch.groups || []).forEach(function (g) {
+      var box = el('div', { class: 'group' });
+      box.appendChild(el('h3', {}, [g.title || '']));
+      if (g.prose) box.appendChild(el('p', { class: 'prose' }, [g.prose]));
+      if (g.items && g.items.length) box.appendChild(itemList(g.items));
+      sec.appendChild(box);
+    });
+    if (ch.table) {
+      var tb = dataTable(ch.table);
+      if (tb) sec.appendChild(tb);
+    }
+    if (ch.asks && ch.asks.items && ch.asks.items.length) {
+      var ask = el('div', { class: 'asks' }, [el('strong', {}, [ch.asks.title || 'Ask'])]);
+      var aul = el('ul', { class: 'items' });
+      ch.asks.items.forEach(function (q) { aul.appendChild(el('li', {}, [q])); });
+      ask.appendChild(aul);
+      sec.appendChild(ask);
     }
     if (ch.schemes && ch.schemes.length) {
       sec.appendChild(el('p', { class: 'prose' }, [

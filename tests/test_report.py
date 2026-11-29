@@ -130,6 +130,42 @@ class ReportSessionTests(unittest.TestCase):
         self.s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
                          log=lambda *a, **k: None)
 
+    def test_personas_differ(self):
+        args = dict(state='Jharkhand', district='Godda', tehsil='Basantrai', uid='12_313813', fetch=False)
+        f = self.s.report('mws', persona='facilitator', **args).to_dict()
+        e = self.s.report('mws', persona='expert', **args).to_dict()
+        o = self.s.report('mws', persona='officer', **args).to_dict()
+        ids = lambda d: [c['id'] for c in d['chapters']]
+        # the intro note is shown once, at the top
+        for d in (f, e, o):
+            self.assertTrue(d['intro_note'])
+            self.assertFalse(next(c for c in d['chapters'] if c['id'] == 'intro').get('prose'))
+        self.assertIn('field_tasks', ids(f))
+        self.assertNotIn('hydrogeology', ids(f))
+        self.assertIn('hydrogeology', ids(e))
+        self.assertIn('hypotheses', ids(e))
+        self.assertIn('nrega', ids(o))
+        self.assertIn('underserved', ids(o))
+        self.assertNotIn('field_tasks', ids(o))
+        def hints(d):
+            out = []
+            for c in d['chapters']:
+                for st in (c.get('stats') or []) + [x for p in c.get('pathways') or [] for x in p.get('stats') or []]:
+                    out.append(st.get('hint') or '')
+            return out
+        self.assertFalse(any('flagged' in h for h in hints(f)))     # no thresholds for the facilitator
+        self.assertTrue(any('flagged' in h for h in hints(e)))
+        self.assertTrue(any(c.get('asks') for c in f['chapters']))  # 'Ask the village' under stresses
+        acts = next(c for c in f['chapters'] if c['id'] == 'actions')
+        self.assertTrue(any('supply' in g['title'] for g in acts.get('groups') or []))
+        ws = next((c for c in e['chapters'] if c['id'] == 'agriculture.water_security'), None)
+        if ws:
+            self.assertIn('causal pathways', (ws.get('prose') or '').lower())
+        nr = next(c for c in o['chapters'] if c['id'] == 'nrega')
+        self.assertEqual(nr['table']['columns'][0], 'Category')
+        self.assertIn('nrega_assets', nr['maps'][0]['layers'])
+        self.assertIn('PointSymbolizer', nr['maps'][0]['sld'])
+
     def test_mws_spec(self):
         page = self.s.report('mws', state='Jharkhand', district='Godda', tehsil='Basantrai',
                              uid='12_313813', fetch=False)
@@ -142,14 +178,12 @@ class ReportSessionTests(unittest.TestCase):
         self.assertIn('intro', ids)
         self.assertIn('landscape', ids)
         self.assertIn('actions', ids)
-        self.assertIn('check', ids)
         stresses = [c for c in d['chapters'] if c.get('kind') == 'stress']
         if len(stresses) > 4:
             self.assertTrue(any(c.get('collapsed') for c in stresses[4:]))
             self.assertFalse(stresses[0].get('collapsed'))
         ws = next((c for c in d['chapters'] if c['id'] == 'agriculture.water_security'), None)
         if ws:
-            self.assertIn('causal pathways', (ws.get('prose') or '').lower())
             if ws.get('pathways'):
                 layers = [(p.get('map') or {}).get('layer_id') for p in ws['pathways'] if (p.get('map') or {}).get('layer_id')]
                 self.assertEqual(len(layers), len(set(layers)))  # groundwater vs drought, not the same map twice

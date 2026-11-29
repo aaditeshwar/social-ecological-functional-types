@@ -178,7 +178,12 @@ def _sld_named(layer_qname, spec):
     for c in classes:
         color = c.get('color') or '#888'
         filt = ''
-        if prop:
+        if prop and c.get('equals') is not None:
+            vals = c['equals'] if isinstance(c['equals'], list) else [c['equals']]
+            eqs = ''.join('<ogc:PropertyIsEqualTo><ogc:PropertyName>' f'{_xml(prop)}</ogc:PropertyName>'
+                          f'<ogc:Literal>{_xml(str(v))}</ogc:Literal></ogc:PropertyIsEqualTo>' for v in vals)
+            filt = '<ogc:Filter>' + (f'<ogc:Or>{eqs}</ogc:Or>' if len(vals) > 1 else eqs) + '</ogc:Filter>'
+        elif prop:
             parts = []
             if prev is not None:
                 parts.append(
@@ -197,7 +202,15 @@ def _sld_named(layer_qname, spec):
                 filt = '<ogc:Filter><ogc:And>' + ''.join(parts) + '</ogc:And></ogc:Filter>'
             elif parts:
                 filt = '<ogc:Filter>' + parts[0] + '</ogc:Filter>'
-        if stroke_only:
+        if geom == 'point':
+            sym = (
+                '<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName>'
+                f'<Fill><CssParameter name="fill">{color}</CssParameter></Fill>'
+                '<Stroke><CssParameter name="stroke">#ffffff</CssParameter>'
+                '<CssParameter name="stroke-width">0.6</CssParameter></Stroke>'
+                '</Mark><Size>6</Size></Graphic></PointSymbolizer>'
+            )
+        elif stroke_only:
             sym = (
                 '<LineSymbolizer><Stroke>'
                 f'<CssParameter name="stroke">{color}</CssParameter>'
@@ -650,7 +663,7 @@ def _signal_meta():
     return {x['id']: x for x in S.get('signals') or []}
 
 
-def _signal_stats(r, pathway, max_n, recs=None, tehsil=None):
+def _signal_stats(r, pathway, max_n, recs=None, tehsil=None, thresholds=True):
     """The signals that fired for a pathway, with the value and the threshold that flagged it."""
     meta = _signal_meta()
     by = {x.get('id'): x for x in (r.signals or [])}
@@ -674,7 +687,7 @@ def _signal_stats(r, pathway, max_n, recs=None, tehsil=None):
         pct = all(abs(x) <= 1.5 for x in nums) if _is_share(unit) else None
         shown = _fmt(val, unit, pct)
         hint = None
-        if thr is not None:
+        if thr is not None and thresholds:
             basis = v.get('basis') or ''
             side = 'below' if m.get('direction') == 'low' else 'above'
             hint = f'flagged {side} {_fmt(thr, unit, pct)}'
@@ -704,7 +717,7 @@ def _system_blocks(r, ch, pack, persona, mask, outline):
     labels = (r.mix or {}).get('labels') or {}
     present = list((r.mix or {}).get('present') or [])
     present.sort(key=lambda k: -(shares.get(k) or 0))
-    n = int(ch.get('max_systems') or 3)
+    n = int(persona.get('max_systems') or ch.get('max_systems') or 3)
     max_stats = int(persona.get('max_stats') or 2)
     blocks = []
     for sid in present:
@@ -729,7 +742,7 @@ def _system_blocks(r, ch, pack, persona, mask, outline):
     return blocks
 
 
-def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
+def _mws_chapters(r, unit, recs, pack, persona, mask, outline, session=None):
     ch = pack['chapters']['mws']
     max_st = int(persona.get('max_stress_chapters') or 4)
     max_op = int(persona.get('max_opportunity_chapters') or 2)
@@ -739,7 +752,7 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
     chapters = [{
         'id': 'intro',
         'title': 'This micro-watershed',
-        'prose': r.intro_note,
+        'prose': None,  # the intro note is shown once, at the top of the page
         'stats': [_stat('Area', (r.identity or {}).get('area_ha'), None, 'hectares'),
                   _stat('Villages', (r.identity or {}).get('n_villages'))],
         'map': _vector_map(mask, outline, (ch.get('intro_caption') or '').format(tehsil=r.tehsil or '')),
@@ -761,10 +774,11 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
         landscape['prose'] = ((landscape['prose'] or '') + ' ' + (cap or '')).strip()
     ctx = r.context or {}
     labels = ctx.get('labels') or {}
+    dim_labels = {'rainfall': 'Rainfall', 'aquifer': 'Aquifer', 'terrain': 'Terrain',
+                  'gw_category': 'Groundwater category (block)'}
     for dim in ('rainfall', 'aquifer', 'terrain', 'gw_category'):
         if labels.get(dim):
-            landscape['stats'].append(_stat(dim.replace('_', ' ').title(), labels[dim]))
-    chapters.append(landscape)
+            landscape['stats'].append(_stat(dim_labels[dim], labels[dim]))
 
     notes = list(r.notes or [])
     by_id = {o['id']: o for o in (r.observed_stresses or [])}
@@ -781,29 +795,30 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
     pw_by = {p.get('id'): p for p in (r.pathways or [])}
     sig_on = {x.get('id') for x in (r.signals or []) if x.get('on')}
 
+    from . import report_sections as RS
+    thresholds = bool(persona.get('show_thresholds', True))
+
     def _one(n, kind, collapsed=False):
         o = by_id.get(n['id']) or {}
+        fired_ids = [pid for pid in (o.get('positive') or []) if pid in pw_by]
         picks = _pick_maps(ch, n['id'], o.get('positive'), pw_by, sig_on)
         stats = []
-        if o.get('intensity') is not None:
+        if o.get('intensity') is not None and persona.get('show_intensity', True):
             stats.append(_stat('How strong this looks in the data', o['intensity'], None, '0–100'))
-        sh = _tehsil_share(unit, n['id'])
+        sh = _tehsil_share(unit, n['id']) if persona.get('show_tehsil_share', True) else None
         if sh:
             stats.append(sh)
-        extra = []
-        fired = [pw_by[pid] for pid in (o.get('positive') or []) if pid in pw_by]
-        if persona.get('show_signals') and fired:
-            extra.append('Pathways that fired: ' + ', '.join(p.get('label') or p.get('id') for p in fired) + '.')
-        lead = (ch.get('stress_leads') or {}).get(n['id'])
-        prose = lead or n.get('public_note') or ''
-        if extra:
-            prose = (prose + ' ' + ' '.join(extra)).strip()
+        lead = (ch.get('stress_leads') or {}).get(n['id']) if persona.get('show_signals') else None
+        prose = lead or RS.stress_text(n, persona, fired_ids)
+        if persona.get('show_signals') and fired_ids:
+            prose = (prose + ' Pathways that fired: ' + ', '.join(
+                pw_by[p].get('label') or p for p in fired_ids) + '.').strip()
         blocks = []
         pstats = ch.get('pathway_stats') or {}
         for pid, lids, why in picks:
             p = pw_by.get(pid) or {'id': pid, 'label': pid}
             cap = (p.get('label') or pid)
-            bstats = _signal_stats(r, p, max_stats, recs, r.tehsil) if pid in pw_by else []
+            bstats = _signal_stats(r, p, max_stats, recs, r.tehsil, thresholds) if pid in pw_by else []
             if len(bstats) < max_stats:
                 seen = {x.get('var') for x in bstats}
                 for vid in pstats.get(pid) or []:
@@ -812,8 +827,10 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
                     bstats.extend(_indicator_stats(r, [vid], 1, recs, r.tehsil))
             maps = [m for m in (_wms_map(pack, lid, r.district, r.tehsil, mask, cap, outline=outline)
                                 for lid in lids) if m]
-            bprose = p.get('public_note') if persona.get('show_signals') else None
-            if why:
+            bprose = RS.pathway_text(p, persona) if pid in pw_by else None
+            if bprose and not persona.get('show_signals'):
+                bprose = RS.plain(bprose)
+            if why and persona.get('show_signals'):
                 bprose = ((bprose or '') + ' ' + ' '.join(why)).strip()
             blocks.append({
                 'id': pid, 'title': p.get('label') or pid,
@@ -823,39 +840,49 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
         if not any(b['stats'] for b in blocks):
             stats.extend(_indicator_stats(r, (ch.get('stress_stats') or {}).get(n['id']), max_stats, recs, r.tehsil))
         # Several fired pathways keep one block each; a single one folds into the chapter.
-        split = len(blocks) > 1 or n['id'] == 'agriculture.water_security'
+        split = len(blocks) > 1
         top_maps = [] if split else (blocks[0]['maps'] if blocks else [])
         if not split and blocks:
             stats.extend(blocks[0]['stats'])
-        if n['id'] == 'socio_economic.vulnerability':
+            if blocks[0].get('prose') and blocks[0]['prose'] not in prose:
+                prose = (prose + ' ' + blocks[0]['prose']).strip()
+        asks = RS.questions_for(r, [n['id']] + fired_ids, persona, int(persona.get('ask_per_stress') or 0)) \
+            if persona.get('ask_per_stress') else []
+        if n['id'] == 'socio_economic.vulnerability' and 'people' not in (persona.get('sections') or []):
             village_table = _villages_table(r, 'Census 2011, villages that overlap this micro-watershed. No map: composition and literacy are the briefing.')
         else:
             village_table = None
         return {
             'id': n['id'], 'kind': kind, 'title': n.get('label') or n['id'],
+            'eyebrow': persona.get('stress_lead') if kind == 'stress' else None,
             'prose': prose, 'stats': stats[:max_stats + 2],
             'map': top_maps[0] if top_maps else None, 'maps': top_maps,
             'pathways': blocks if split else [],
+            'asks': {'title': persona.get('ask_lead') or 'Ask', 'items': asks} if asks else None,
             'villages_table': village_table,
             'collapsed': bool(collapsed),
         }
 
     collapse = bool(persona.get('collapse_rest'))
-    for i, n in enumerate(stresses):
-        chapters.append(_one(n, 'stress', collapsed=collapse and i >= max_st))
-    for i, n in enumerate(opps):
-        chapters.append(_one(n, 'opportunity', collapsed=collapse and i >= max_op))
+    stress_ch = [_one(n, 'stress', collapsed=collapse and i >= max_st) for i, n in enumerate(stresses)
+                 if collapse or i < max_st]
+    opp_ch = [_one(n, 'opportunity', collapsed=collapse and i >= max_op) for i, n in enumerate(opps)
+              if collapse or i < max_op]
+    pw_labels = {p.get('id'): p.get('label') or p.get('id') for p in (r.pathways or [])}
 
-    chapters.append({
-        'id': 'actions', 'title': 'What can be done',
-        'prose': 'Works that fit this landscape, given the stresses above.' if r.interventions else 'No suited work is listed from the data.',
-        'items': _actions(r, persona),
-        'schemes': [{'name': s.get('name'), 'level': s.get('level')} for s in (r.schemes or [])[:8]],
-    })
-    vuln_has_table = any(
-        c.get('id') == 'socio_economic.vulnerability' and c.get('villages_table') for c in chapters
-    )
-    if r.villages and not vuln_has_table:
+    def _actions_ch():
+        acts = RS.actions(r, persona, pw_labels)
+        c = {'id': 'actions', 'title': 'What can be done',
+             'prose': (persona.get('actions_lead') if r.interventions else 'No suited work is listed from the data.')}
+        c.update(acts)
+        if persona.get('show_schemes_in_stress') or persona.get('show_evidence'):
+            c['schemes'] = [{'name': x.get('name'), 'level': x.get('level')} for x in (r.schemes or [])[:8]]
+        return c
+
+    def _people_ch():
+        if not r.villages or any(c.get('id') == 'socio_economic.vulnerability' and c.get('villages_table')
+                                 for c in stress_ch):
+            return None
         tbl = _villages_table(r, 'Census 2011. Bar is ST (green) / SC (amber) / other. Literacy is the village rate.')
         tot = tbl['totals']
         n_v = tot.get('n') or 0
@@ -867,18 +894,51 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
             if tot.get('sc_pct') is not None:
                 bits.append(f"SC {tot['sc_pct']}%")
             prose = ', '.join(bits) + '.'
-        chapters.append({
-            'id': 'people', 'title': 'Who lives here',
-            'prose': prose,
-            'villages_table': tbl,
-        })
-    qs = _questions(r, persona)
-    chapters.append({
-        'id': 'check', 'title': 'Before you plan',
-        'prose': persona.get('question_lead'),
-        'questions': qs,
-    })
-    return chapters
+        c = {'id': 'people', 'title': 'Who lives here', 'prose': prose, 'villages_table': tbl}
+        if 'nrega' in (persona.get('sections') or []) or persona.get('show_evidence'):
+            extra = RS.people_extra(r, _indicator_stats, recs)
+            if extra:
+                c['stats'] = extra
+                c['prose'] = ((prose or '') + ' Household figures from the Mission Antyodaya survey '
+                              '(villages covering part of the unit), with the tehsil mean.').strip()
+        return c
+
+    def _check_ch():
+        qs = _questions(r, persona)
+        if not qs:
+            return None
+        return {'id': 'check', 'title': 'Before you plan', 'prose': persona.get('question_lead'),
+                'questions': qs}
+
+    builders = {
+        'intro': lambda: chapters[0],
+        'landscape': lambda: landscape,
+        'stresses': lambda: stress_ch,
+        'opportunities': lambda: opp_ch,
+        'actions': _actions_ch,
+        'people': _people_ch,
+        'check': _check_ch,
+        'field_tasks': lambda: RS.field_tasks(session, r, pack, persona, mask, outline, _wms_map) if session else None,
+        'recce': lambda: RS.recce(session, r, pack, persona, mask, outline, _wms_map) if session else None,
+        'hydrogeology': lambda: RS.hydrogeology(r, recs, pack, persona, mask, outline, _wms_map,
+                                                _indicator_stats, _stat),
+        'hypotheses': lambda: RS.hypotheses(r, persona),
+        'data_gaps': lambda: RS.data_gaps(r),
+        'nrega': lambda: RS.nrega(r, pack, persona, mask, outline, _wms_map),
+        'underserved': lambda: RS.underserved(r, recs, unit, persona),
+    }
+    sections = persona.get('sections') or ['intro', 'landscape', 'stresses', 'opportunities', 'actions', 'people', 'check']
+    out = []
+    for sec in sections:
+        try:
+            got = builders[sec]() if sec in builders else None
+        except Exception as e:  # a section must not sink the report
+            got = {'id': sec, 'title': sec, 'prose': f'This section could not be built ({type(e).__name__}).'}
+        if isinstance(got, list):
+            out.extend(got)
+        elif got:
+            out.append(got)
+    return out
 
 
 def _zoi_feature(body, n=48):
@@ -929,7 +989,7 @@ def _wb_chapters(r, home, body, pack, persona, mask, outline):
     chapters = [{
         'id': 'intro',
         'title': 'This waterbody',
-        'prose': r.intro_note,
+        'prose': None,  # the intro note is shown once, at the top of the page
         'stats': [x for x in [
             _stat('Type', ident.get('type_label') or r.type),
             _stat('Area', ident.get('area_ha'), None, 'hectares'),
@@ -942,7 +1002,8 @@ def _wb_chapters(r, home, body, pack, persona, mask, outline):
         chapters.append({
             'id': 'home_mws',
             'title': 'The micro-watershed it sits in',
-            'prose': home.intro_note,
+            'prose': home.intro_note if persona.get('show_signals') or persona.get('show_tehsil_share')
+            else '. '.join(home.intro_note.split('. ')[:2]).rstrip('.') + '.',
         })
     hold_stats = _indicator_stats(r, ch.get('hold_stats'), max_stats + 2)
     chapters.append({
@@ -977,12 +1038,18 @@ def _wb_chapters(r, home, body, pack, persona, mask, outline):
     opps = [n for n in notes if n.get('type') == 'opportunity']
     rmaps = ch.get('rule_maps') or {}
 
+    from . import report_sections as RS
+    rmeta = RS.wb_rule_meta()
+
     def _one(n, kind, collapsed=False):
         lid = rmaps.get(n['id'])
         cap = (ch.get('map_caption') or '{label}').format(label=n.get('label') or n['id'])
+        prose = RS.text_for(persona, n.get('public_note'))
+        if persona.get('pathway_text') == 'rationale' and (rmeta.get(n['id']) or {}).get('rationale'):
+            prose = (prose or '') + ' Why: ' + rmeta[n['id']]['rationale']
         return {
             'id': n['id'], 'kind': kind, 'title': n.get('label') or n['id'],
-            'prose': n.get('public_note'), 'stats': [],
+            'prose': prose, 'stats': [],
             'map': _wms_map(pack, lid, r.district, r.tehsil, mask, cap, outline=outline) if lid else None,
             'collapsed': bool(collapsed),
         }
@@ -992,11 +1059,13 @@ def _wb_chapters(r, home, body, pack, persona, mask, outline):
         chapters.append(_one(n, 'stress', collapsed=collapse and i >= max_st))
     for i, n in enumerate(opps):
         chapters.append(_one(n, 'opportunity', collapsed=collapse and i >= max_op))
-    chapters.append({
-        'id': 'actions', 'title': 'What can be done',
-        'prose': None, 'items': _actions(r, persona),
-        'schemes': [{'name': s.get('name'), 'level': s.get('level')} for s in (r.schemes or [])[:8]],
-    })
+    acts = {'id': 'actions', 'title': 'What can be done', 'prose': persona.get('actions_lead')}
+    acts.update(RS.actions(r, persona, {n['id']: n.get('label') for n in notes}))
+    if persona.get('show_schemes_in_stress') or persona.get('show_evidence'):
+        acts['schemes'] = [{'name': s.get('name'), 'level': s.get('level')} for s in (r.schemes or [])[:8]]
+    chapters.append(acts)
+    if 'field_tasks' in (persona.get('sections') or []):
+        chapters.append(RS.wb_field_tasks(r, persona))
     qs = _questions(r, persona)
     chapters.append({
         'id': 'check', 'title': 'Before you plan',
@@ -1006,7 +1075,7 @@ def _wb_chapters(r, home, body, pack, persona, mask, outline):
 
 
 def build(session, kind, *, state, district, tehsil=None, uid=None, persona=None,
-          answers=None, fetch=True, include=None, detail=None):
+          answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30):
     if kind not in REPORT_KINDS:
         raise UnknownEntity(f'report kind must be one of {REPORT_KINDS}, not {kind!r}')
     pack = load_report_knowledge(session.knowledge_dir)
@@ -1021,7 +1090,7 @@ def build(session, kind, *, state, district, tehsil=None, uid=None, persona=None
         unit = session.analyse('tehsil', state=state, district=district, tehsil=teh,
                                fetch=False, detail='summary')
         mask, outline = _mws_mask(district, teh, r.uid)
-        chapters = _mws_chapters(r, unit, recs, pack, pconf, mask, outline)
+        chapters = _mws_chapters(r, unit, recs, pack, pconf, mask, outline, session)
     else:
         tehsils = [teh] if teh else session._tehsils_for_query(kind, state, district, tehsil=teh, uid=uid, fetch=fetch)
         bodies = session._score_wb(state, district, tehsils, fetch=fetch)
@@ -1066,6 +1135,9 @@ def build(session, kind, *, state, district, tehsil=None, uid=None, persona=None
             'library': r.library_version, 'knowledge': r.knowledge_version,
         },
     })
+    if embed_maps:
+        ok, bad = embed_images(spec, timeout=map_timeout)
+        spec['embed_stats'] = {'fetched': ok, 'failed': bad}
     return ReportResult(kind=r.kind, persona=persona_id, state=r.state, district=r.district,
                         tehsil=r.tehsil, uid=r.uid, spec=spec)
 
@@ -1213,6 +1285,13 @@ dl.stats .hint {{ font-weight:400; color:var(--muted); font-size:12px; }}
 .map {{ border-radius:.5rem; overflow:hidden; background:#e7e5e4; position:relative; }}
 .map .frame {{ position:relative; background:#ddd6cc; }}
 .map img.wms {{ position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; border:0; }}
+.hint {{ font:13px/1.4 system-ui,sans-serif; color:var(--muted); }}
+.eyebrow {{ font:12px system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); margin:0 0 .2rem; }}
+.group {{ margin:.75rem 0 0; padding-top:.5rem; border-top:1px solid var(--line); }}
+.group h3 {{ margin:0 0 .3rem; font-size:1rem; }}
+.asks {{ background:#f0f7f4; border-radius:.5rem; padding:.6rem .8rem; margin:.75rem 0 0; font:14px/1.45 system-ui,sans-serif; }}
+.tablewrap {{ overflow-x:auto; margin:.5rem 0; }}
+ul.items li {{ margin:0 0 .45rem; }}
 .map img.context {{ filter:grayscale(1); opacity:.35; }}
 .map canvas.wms {{ position:absolute; inset:0; display:block; width:100%; height:100%; }}
 .measure {{ font:12px/1.4 system-ui,sans-serif; color:var(--muted); margin:.3rem 0 0; }}
