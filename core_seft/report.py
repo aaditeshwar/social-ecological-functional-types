@@ -137,9 +137,10 @@ def _legend_value(item):
 
 
 def _sld_named(layer_qname, spec):
-    """One NamedLayer. Raster keeps GeoServer's colour map unless keep_values masks classes."""
+    """One NamedLayer. A classed raster is drawn with the legend's colours (GeoServer's default styles do not
+    match the class legends), and keep_values masks the other classes to opacity 0."""
     if spec.get('kind') == 'raster':
-        keep = _keep_set(spec)
+        keep = _keep_set(spec) or {_legend_value(it) for it in spec.get('legend') or []} - {None}
         if not keep:
             # NamedLayer with no UserStyle keeps GeoServer's raster colour map.
             return f'<NamedLayer><Name>{_xml(layer_qname)}</Name></NamedLayer>'
@@ -225,18 +226,23 @@ def _sld_body(layer_qname, spec):
     return _sld_wrap(_sld_named(layer_qname, spec))
 
 
-def _layer_spec(pack, layer_id):
+def _layer_spec(pack, layer_id, _depth=0):
+    """Resolve a layer id. 'use' inherits another layer (chains allowed); the child's keys win."""
     layers = pack['layers'].get('layers') or {}
     spec = dict(layers.get(layer_id) or {})
-    if not spec:
+    if not spec or _depth > 6:
         return None, None
     if spec.get('use'):
-        base = dict(layers.get(spec['use']) or {})
+        base, _ = _layer_spec(pack, spec['use'], _depth + 1)
         if not base:
             return None, None
         overlays = spec.get('overlays') if 'overlays' in spec else base.get('overlays')
         merged = {**base, **spec}
+        merged.pop('use', None)
         merged['overlays'] = overlays or []
+        for key in ('intersect', 'context'):
+            if key not in spec:
+                merged.pop(key, None)
         return merged, layers
     return spec, layers
 
@@ -261,6 +267,22 @@ def _qname(spec, district, tehsil):
     return ws, f"{ws}:{_fill(name, district, tehsil, spec.get('year_default'))}"
 
 
+def _classed(spec):
+    return spec.get('kind') == 'raster' and any(
+        _legend_value(it) is not None for it in spec.get('legend') or [])
+
+
+def _wms_src(pack, spec, qn, ws, title=None):
+    host = (pack['layers'].get('geoserver') or GEOSERVER).rstrip('/')
+    styled = (spec.get('kind') != 'raster') or spec.get('keep_values') or _classed(spec)
+    return {
+        'wms': f'{host}/{ws}/wms',
+        'layers': qn,
+        'sld': _sld_body(qn, spec) if styled else None,
+        'title': title or spec.get('label'),
+    }
+
+
 def _wms_map(pack, layer_id, district, tehsil, mask=None, caption=None, cql=None, outline=None,
              halo=None):
     spec, _catalog = _layer_spec(pack, layer_id)
@@ -274,13 +296,29 @@ def _wms_map(pack, layer_id, district, tehsil, mask=None, caption=None, cql=None
     except Exception:
         pass
     host = (pack['layers'].get('geoserver') or GEOSERVER).rstrip('/')
+    clips = []
+    for cid in spec.get('intersect') or []:
+        cspec, _ = _layer_spec(pack, cid)
+        cws, cqn = _qname(cspec, district, tehsil)
+        if cqn:
+            src = _wms_src(pack, cspec, cqn, cws)
+            src['id'] = cid
+            clips.append(src)
     stack = [(spec, q0)]
+    sep_overlays = []
     for oid in spec.get('overlays') or []:
         if not oid or oid == layer_id:
             continue
         ospec, _ = _layer_spec(pack, oid)
-        _ows, oqn = _qname(ospec, district, tehsil)
-        if oqn:
+        ows, oqn = _qname(ospec, district, tehsil)
+        if not oqn:
+            continue
+        if clips or spec.get('keep_values'):
+            # Overlays sit on top of a clipped or measured layer, so they are separate images.
+            src = _wms_src(pack, ospec, oqn, ows)
+            src['legend'] = ospec.get('legend') or []
+            sep_overlays.append(src)
+        else:
             stack.append((ospec, oqn))
     qnames, named, legend = [], [], []
     for s, qn in stack:
@@ -293,8 +331,19 @@ def _wms_map(pack, layer_id, district, tehsil, mask=None, caption=None, cql=None
         for item in items:
             if item not in legend:
                 legend.append(item)
+    for o in sep_overlays:
+        for item in o.pop('legend', []):
+            if item not in legend:
+                legend.append(item)
+    context = None
+    if spec.get('context') and frame != 'tehsil':
+        xspec, _ = _layer_spec(pack, spec['context'])
+        xws, xqn = _qname(xspec, district, tehsil)
+        if xqn:
+            context = {'wms': f'{host}/{xws}/wms', 'layers': xqn, 'sld': None,
+                       'title': xspec.get('label')}
     mixed = len(stack) > 1
-    styled = any((s.get('kind') != 'raster') or s.get('keep_values') for s, _ in stack)
+    styled = any((s.get('kind') != 'raster') or s.get('keep_values') or _classed(s) for s, _ in stack)
     if frame == 'tehsil':
         legend = list(legend) + [{'color': '#0b6e4f', 'label': 'This unit (outline)'}]
     if halo:
@@ -304,6 +353,8 @@ def _wms_map(pack, layer_id, district, tehsil, mask=None, caption=None, cql=None
         ]
     kind_mask = ((mask or {}).get('properties') or {}).get('kind')
     min_span = 0.025 if kind_mask == 'waterbody' and frame != 'tehsil' and not halo else None
+    # Share of the unit covered is measured in the browser for masked unit-framed maps.
+    measure = frame != 'tehsil' and bool(clips or spec.get('keep_values')) and kind_mask != 'waterbody'
     return jsonable({
         'kind': 'wms',
         'layer_id': layer_id,
@@ -315,6 +366,11 @@ def _wms_map(pack, layer_id, district, tehsil, mask=None, caption=None, cql=None
         'layers': ','.join(qnames),
         'cql': None if mixed else _wms_cql(spec, mask, cql),
         'sld': _sld_wrap(''.join(named)) if (mixed or styled) else None,
+        'clip': clips or None,
+        'clip_labels': [c.get('title') for c in clips] or None,
+        'context': context,
+        'overlays': sep_overlays or None,
+        'measure': measure,
         'legend': legend,
         'mask': mask,
         'halo': halo,
@@ -338,17 +394,32 @@ def _vector_map(mask, outline, caption, title='Location'):
     })
 
 
-def _fmt(v, unit=None):
+_NO_SUFFIX = {None, '', 'share', 'ratio', 'class', 'flag', 'count'}
+
+
+def _is_share(unit):
+    return unit in ('share', 'ratio') or (isinstance(unit, str) and unit.startswith('share'))
+
+
+def _fmt(v, unit=None, pct=None):
+    """Format a value with its unit. pct forces (or stops) showing a share as a percentage, so a value and
+    its thresholds read alike; by default shares at most 1.5 in size are shown as percentages."""
     if v is None:
         return None
     if isinstance(v, bool):
         return 'yes' if v else 'no'
-    if isinstance(v, float):
-        if unit in ('share', 'ratio') and abs(v) <= 1.5:
+    if isinstance(v, (int, float)):
+        if _is_share(unit) and (pct if pct is not None else abs(v) <= 1.5):
             return f'{round(v * 100, 1)}%'
-        if abs(v) >= 100:
-            return str(int(round(v)))
-        return str(round(v, 1))
+        if isinstance(v, float):
+            txt = str(int(round(v))) if abs(v) >= 100 else (str(round(v, 2)) if abs(v) < 10 else str(round(v, 1)))
+        else:
+            txt = str(v)
+        if isinstance(unit, str) and unit.startswith('%'):
+            return txt + unit
+        if unit not in _NO_SUFFIX and not _is_share(unit):
+            return f'{txt} {unit}'
+        return txt
     return str(v)
 
 
@@ -522,19 +593,140 @@ def _title(r):
     return f"Micro-watershed {r.uid}"
 
 
-def _pick_layers(ch, stress_id, pathways_on):
-    """One layer per fired pathway (water security → groundwater map and drought map), else the stress default."""
+def _rule_maps(rules, on):
+    """Layer ids for one pathway from its rules and the signals that are on (see chapters.json _about_maps).
+    Rules are grouped by slot (0: where in the unit, 1: context); in each slot the first rule whose 'when'
+    signals are all on and whose 'unless' signals are all off gives the map(s). A rule without 'when' always matches."""
+    if rules is None:
+        return [], []
+    if isinstance(rules, str):
+        return [rules], []
+    slots = {}
+    for rule in rules:
+        slots.setdefault(int(rule.get('slot') or 0), []).append(rule)
+    out, why = [], []
+    for k in sorted(slots):
+        for rule in slots[k]:
+            if not all(x in on for x in rule.get('when') or []):
+                continue
+            if any(x in on for x in rule.get('unless') or []):
+                continue
+            out.extend(l for l in rule.get('maps') or [] if l not in out)
+            if rule.get('why') and rule['why'] not in why:
+                why.append(rule['why'])
+            break
+    return out, why
+
+
+def _pick_maps(ch, stress_id, pathways_on, pw_by=None, signals_on=None):
+    """[(pathway id, [layer ids], [why])] for each fired pathway, chosen by the signals that are on; else the stress default."""
     pmaps = ch.get('pathway_maps') or {}
-    out, seen = [], set()
+    max_maps = int(ch.get('max_maps') or 2)
+    out, used = [], set()
     for pid in pathways_on or []:
-        lid = pmaps.get(pid)
-        if lid and lid not in seen:
-            seen.add(lid)
-            out.append((pid, lid))
-    if out:
+        if pid not in pmaps:
+            continue
+        on = set(signals_on or ()) | set(((pw_by or {}).get(pid) or {}).get('signals_on') or [])
+        lids, why = _rule_maps(pmaps.get(pid), on)
+        lids = [l for l in lids if l not in used][:max_maps]
+        used.update(lids)
+        out.append((pid, lids, why))
+    if any(l for _, l, _ in out):
         return out
     lid = (ch.get('stress_maps') or {}).get(stress_id)
-    return [(stress_id, lid)] if lid else []
+    return [(stress_id, [lid], [])] if lid else out
+
+
+def _pick_layers(ch, stress_id, pathways_on, pw_by=None):
+    """First map of each fired pathway (kept for callers of the earlier API)."""
+    return [(pid, lids[0]) for pid, lids, _ in _pick_maps(ch, stress_id, pathways_on, pw_by) if lids]
+
+
+def _signal_meta():
+    try:
+        S = load_json(knowledge_dir() / 'signals.json')
+    except Exception:
+        return {}
+    return {x['id']: x for x in S.get('signals') or []}
+
+
+def _signal_stats(r, pathway, max_n, recs=None, tehsil=None):
+    """The signals that fired for a pathway, with the value and the threshold that flagged it."""
+    meta = _signal_meta()
+    by = {x.get('id'): x for x in (r.signals or [])}
+    rows = []
+    order = sorted(pathway.get('signals_on') or [],
+                   key=lambda sid: (0 if (meta.get(sid) or {}).get('kind') == 'stress' else 1))
+    for sid in order:
+        if len(rows) >= max_n:
+            break
+        m, v = meta.get(sid) or {}, by.get(sid) or {}
+        if m.get('kind') == 'system':
+            continue
+        label = m.get('label') or sid
+        val = v.get('value')
+        unit = _var_meta(m['var'])[1] if m.get('var') else None
+        if val is None:
+            rows.append({'label': label, 'value': 'yes', 'signal': sid})
+            continue
+        thr, sev = v.get('threshold'), v.get('severe_threshold')
+        nums = [x for x in (val, thr, sev) if isinstance(x, (int, float))]
+        pct = all(abs(x) <= 1.5 for x in nums) if _is_share(unit) else None
+        shown = _fmt(val, unit, pct)
+        hint = None
+        if thr is not None:
+            basis = v.get('basis') or ''
+            side = 'below' if m.get('direction') == 'low' else 'above'
+            hint = f'flagged {side} {_fmt(thr, unit, pct)}'
+            if sev is not None and sev != thr:
+                hint += f', severe {side} {_fmt(sev, unit, pct)}'
+            if basis.startswith('pooled'):
+                hint += ' (' + basis.replace('pooled', 'percentiles of the pooled districts:').strip() + ')'
+        if recs and tehsil and m.get('var'):
+            xs = [float((rec.get('ind') or {}).get(m['var'])) for rec in recs
+                  if rec.get('tehsil') == tehsil
+                  and isinstance((rec.get('ind') or {}).get(m['var']), (int, float))
+                  and not isinstance((rec.get('ind') or {}).get(m['var']), bool)]
+            if xs:
+                mean = _fmt(sum(xs) / len(xs), unit, pct)
+                hint = f'{hint}; tehsil mean {mean}' if hint else f'tehsil mean {mean}'
+        row = {'label': label, 'value': shown, 'signal': sid, 'var': m.get('var')}
+        if hint:
+            row['hint'] = hint
+        rows.append(row)
+    return rows
+
+
+def _system_blocks(r, ch, pack, persona, mask, outline):
+    smaps = ch.get('system_maps') or {}
+    sstats = ch.get('system_stats') or {}
+    shares = (r.mix or {}).get('shares') or {}
+    labels = (r.mix or {}).get('labels') or {}
+    present = list((r.mix or {}).get('present') or [])
+    present.sort(key=lambda k: -(shares.get(k) or 0))
+    n = int(ch.get('max_systems') or 3)
+    max_stats = int(persona.get('max_stats') or 2)
+    blocks = []
+    for sid in present:
+        if len(blocks) >= n or sid not in smaps:
+            continue
+        lid = smaps[sid]
+        share = shares.get(sid)
+        share_txt = f"{round(100 * share)}%" if isinstance(share, (int, float)) else ''
+        m = _wms_map(pack, lid, r.district, r.tehsil, mask, None, outline=outline) if lid else None
+        if m and ch.get('system_caption'):
+            try:
+                m['caption'] = ch['system_caption'].format(share=share_txt, caption=m.get('caption') or '').strip()
+            except Exception:
+                pass
+        stats = [_stat('Share of this micro-watershed', share, 'share')]
+        stats.extend(_indicator_stats(r, sstats.get(sid), max_stats))
+        blocks.append({
+            'id': 'system.' + sid, 'title': labels.get(sid) or sid,
+            'prose': None, 'stats': [x for x in stats if x],
+            'map': m, 'maps': [m] if m else [],
+        })
+    return blocks
 
 
 def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
@@ -560,8 +752,13 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
         'title': 'How the land works',
         'prose': f"Mainly {mix_label}." if mix_label else None,
         'stats': [],
-        'map': _wms_map(pack, layer, r.district, r.tehsil, mask, cap, outline=outline) if layer else None,
+        'map': None,
+        'pathways': _system_blocks(r, ch, pack, persona, mask, outline),
     }
+    if not landscape['pathways'] and layer:
+        landscape['map'] = _wms_map(pack, layer, r.district, r.tehsil, mask, cap, outline=outline)
+    elif landscape['pathways']:
+        landscape['prose'] = ((landscape['prose'] or '') + ' ' + (cap or '')).strip()
     ctx = r.context or {}
     labels = ctx.get('labels') or {}
     for dim in ('rainfall', 'aquifer', 'terrain', 'gw_category'):
@@ -582,17 +779,17 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
     opps.sort(key=_rank)
 
     pw_by = {p.get('id'): p for p in (r.pathways or [])}
+    sig_on = {x.get('id') for x in (r.signals or []) if x.get('on')}
 
     def _one(n, kind, collapsed=False):
         o = by_id.get(n['id']) or {}
-        pairs = _pick_layers(ch, n['id'], o.get('positive'))
+        picks = _pick_maps(ch, n['id'], o.get('positive'), pw_by, sig_on)
         stats = []
         if o.get('intensity') is not None:
             stats.append(_stat('How strong this looks in the data', o['intensity'], None, '0–100'))
         sh = _tehsil_share(unit, n['id'])
         if sh:
             stats.append(sh)
-        stats.extend(_indicator_stats(r, (ch.get('stress_stats') or {}).get(n['id']), max_stats, recs, r.tehsil))
         extra = []
         fired = [pw_by[pid] for pid in (o.get('positive') or []) if pid in pw_by]
         if persona.get('show_signals') and fired:
@@ -603,18 +800,33 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
             prose = (prose + ' ' + ' '.join(extra)).strip()
         blocks = []
         pstats = ch.get('pathway_stats') or {}
-        for pid, lid in pairs:
+        for pid, lids, why in picks:
             p = pw_by.get(pid) or {'id': pid, 'label': pid}
             cap = (p.get('label') or pid)
+            bstats = _signal_stats(r, p, max_stats, recs, r.tehsil) if pid in pw_by else []
+            if len(bstats) < max_stats:
+                seen = {x.get('var') for x in bstats}
+                for vid in pstats.get(pid) or []:
+                    if vid in seen or len(bstats) >= max_stats:
+                        continue
+                    bstats.extend(_indicator_stats(r, [vid], 1, recs, r.tehsil))
+            maps = [m for m in (_wms_map(pack, lid, r.district, r.tehsil, mask, cap, outline=outline)
+                                for lid in lids) if m]
+            bprose = p.get('public_note') if persona.get('show_signals') else None
+            if why:
+                bprose = ((bprose or '') + ' ' + ' '.join(why)).strip()
             blocks.append({
                 'id': pid, 'title': p.get('label') or pid,
-                'prose': p.get('public_note') if persona.get('show_signals') else None,
-                'stats': _indicator_stats(r, pstats.get(pid), max_stats, recs, r.tehsil),
-                'map': _wms_map(pack, lid, r.district, r.tehsil, mask, cap, outline=outline) if lid else None,
+                'prose': bprose, 'stats': bstats,
+                'map': maps[0] if maps else None, 'maps': maps,
             })
-        # water security (and any stress with several fired pathways) keeps one map per pathway
+        if not any(b['stats'] for b in blocks):
+            stats.extend(_indicator_stats(r, (ch.get('stress_stats') or {}).get(n['id']), max_stats, recs, r.tehsil))
+        # Several fired pathways keep one block each; a single one folds into the chapter.
         split = len(blocks) > 1 or n['id'] == 'agriculture.water_security'
-        top_map = None if split else (blocks[0]['map'] if blocks else None)
+        top_maps = [] if split else (blocks[0]['maps'] if blocks else [])
+        if not split and blocks:
+            stats.extend(blocks[0]['stats'])
         if n['id'] == 'socio_economic.vulnerability':
             village_table = _villages_table(r, 'Census 2011, villages that overlap this micro-watershed. No map: composition and literacy are the briefing.')
         else:
@@ -622,7 +834,8 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline):
         return {
             'id': n['id'], 'kind': kind, 'title': n.get('label') or n['id'],
             'prose': prose, 'stats': stats[:max_stats + 2],
-            'map': top_map, 'pathways': blocks if split else [],
+            'map': top_maps[0] if top_maps else None, 'maps': top_maps,
+            'pathways': blocks if split else [],
             'villages_table': village_table,
             'collapsed': bool(collapsed),
         }
@@ -888,6 +1101,9 @@ dl.stats .hint {{ font-weight:400; color:var(--muted); font-size:12px; }}
 .map {{ border-radius:.5rem; overflow:hidden; background:#e7e5e4; position:relative; }}
 .map .frame {{ position:relative; background:#ddd6cc; }}
 .map img.wms {{ position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; border:0; }}
+.map img.context {{ filter:grayscale(1); opacity:.35; }}
+.map canvas.wms {{ position:absolute; inset:0; display:block; width:100%; height:100%; }}
+.measure {{ font:12px/1.4 system-ui,sans-serif; color:var(--muted); margin:.3rem 0 0; }}
 .map svg.overlay {{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }}
 .map .caption, .map .fail {{ font:12px/1.4 system-ui,sans-serif; color:var(--muted); padding:.4rem .6rem; }}
 .map .fail {{ position:absolute; inset:auto 0 0 0; background:#fff9; z-index:2; }}

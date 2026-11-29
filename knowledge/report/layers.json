@@ -1,5 +1,5 @@
 {
-  "_about": "GeoServer layer families for core-seft reports. Specs are the same in every tehsil; only {district} and {tehsil} (gs_slug) change. Layer names from get_generated_layer_urls; raster class colours from the Masalia STAC items (CorestackCatalogs_merged_collection, 2026-11-29). The STAC Browser URL is a SPA; JSON is at the S3 merged collection. Do not fetch STAC per tehsil at report time. WMS is https://geoserver.core-stack.org:8443/geoserver/{workspace}/wms with LAYERS={workspace}:{layer_name}. keep_values masks a classified raster to those class ids (other classes opacity 0).",
+  "_about": "GeoServer layer families for core-seft reports. Specs are the same in every tehsil; only {district} and {tehsil} (gs_slug) change. Layer names from get_generated_layer_urls; raster class colours from the Masalia STAC items (CorestackCatalogs_merged_collection, 2026-11-29). The STAC Browser URL is a SPA; JSON is at the S3 merged collection. Do not fetch STAC per tehsil at report time. WMS is https://geoserver.core-stack.org:8443/geoserver/{workspace}/wms with LAYERS={workspace}:{layer_name}. keep_values masks a classified raster to those class ids (other classes opacity 0). A layer with 'use' inherits another (chains allowed); 'keep_values' masks classes to opacity 0; 'intersect' lists mask layers: the layer is drawn only where every mask has a kept class (pixel intersection, done in the browser on a canvas); 'context' is drawn underneath in grey for orientation; 'overlays' are drawn on top and are not clipped.",
   "geoserver": "https://geoserver.core-stack.org:8443/geoserver",
   "layers": {
     "lulc": {
@@ -9,18 +9,66 @@
       "year_default": "23_24",
       "kind": "raster",
       "legend": [
-        {"value": 1, "color": "#ff0000", "label": "Built-up"},
-        {"value": 2, "color": "#74ccf4", "label": "Water in kharif"},
-        {"value": 3, "color": "#1ca3ec", "label": "Water into rabi"},
-        {"value": 4, "color": "#0f5e9c", "label": "Water into summer"},
-        {"value": 5, "color": "#f1c232", "label": "Crops"},
-        {"value": 6, "color": "#38761d", "label": "Trees"},
-        {"value": 7, "color": "#a9a9a9", "label": "Barren"},
-        {"value": 8, "color": "#bad93e", "label": "Single kharif"},
-        {"value": 9, "color": "#f59d22", "label": "Single non-kharif"},
-        {"value": 10, "color": "#ff9371", "label": "Double crop"},
-        {"value": 11, "color": "#b3561d", "label": "Triple / perennial"},
-        {"value": 12, "color": "#a9a9a9", "label": "Shrubs and scrubs"}
+        {
+          "value": 1,
+          "color": "#ff0000",
+          "label": "Built-up"
+        },
+        {
+          "value": 2,
+          "color": "#74ccf4",
+          "label": "Water in kharif"
+        },
+        {
+          "value": 3,
+          "color": "#1ca3ec",
+          "label": "Water into rabi"
+        },
+        {
+          "value": 4,
+          "color": "#0f5e9c",
+          "label": "Water into summer"
+        },
+        {
+          "value": 5,
+          "color": "#f1c232",
+          "label": "Crops"
+        },
+        {
+          "value": 6,
+          "color": "#38761d",
+          "label": "Trees"
+        },
+        {
+          "value": 7,
+          "color": "#a9a9a9",
+          "label": "Barren"
+        },
+        {
+          "value": 8,
+          "color": "#bad93e",
+          "label": "Single kharif"
+        },
+        {
+          "value": 9,
+          "color": "#f59d22",
+          "label": "Single non-kharif"
+        },
+        {
+          "value": 10,
+          "color": "#ff9371",
+          "label": "Double crop"
+        },
+        {
+          "value": 11,
+          "color": "#b3561d",
+          "label": "Triple / perennial"
+        },
+        {
+          "value": 12,
+          "color": "#a9a9a9",
+          "label": "Shrubs and scrubs"
+        }
       ]
     },
     "terrain": {
@@ -29,38 +77,99 @@
       "layer_name": "{district}_{tehsil}_terrain_raster",
       "kind": "raster",
       "legend": [
-        {"value": 1, "color": "#313695", "label": "V-shaped valleys / canyons"},
-        {"value": 2, "color": "#4575b4", "label": "Incised drainages in plains"},
-        {"value": 3, "color": "#a50026", "label": "Stream headwaters"},
-        {"value": 4, "color": "#e0f3f8", "label": "U-shaped valleys"},
-        {"value": 5, "color": "#fffc00", "label": "Broad flat areas"},
-        {"value": 6, "color": "#feb24c", "label": "Broad open slopes"},
-        {"value": 7, "color": "#f46d43", "label": "Mesa tops"},
-        {"value": 8, "color": "#d73027", "label": "Upper slopes"},
-        {"value": 9, "color": "#91bfdb", "label": "Local hilltops in valleys"},
-        {"value": 10, "color": "#800000", "label": "Ridges in plains"},
-        {"value": 11, "color": "#4d0000", "label": "Mountain tops / high ridges"}
+        {
+          "value": 1,
+          "color": "#313695",
+          "label": "V-shaped valleys / canyons"
+        },
+        {
+          "value": 2,
+          "color": "#4575b4",
+          "label": "Incised drainages in plains"
+        },
+        {
+          "value": 3,
+          "color": "#a50026",
+          "label": "Stream headwaters"
+        },
+        {
+          "value": 4,
+          "color": "#e0f3f8",
+          "label": "U-shaped valleys"
+        },
+        {
+          "value": 5,
+          "color": "#fffc00",
+          "label": "Broad flat areas"
+        },
+        {
+          "value": 6,
+          "color": "#feb24c",
+          "label": "Broad open slopes"
+        },
+        {
+          "value": 7,
+          "color": "#f46d43",
+          "label": "Mesa tops"
+        },
+        {
+          "value": 8,
+          "color": "#d73027",
+          "label": "Upper slopes"
+        },
+        {
+          "value": 9,
+          "color": "#91bfdb",
+          "label": "Local hilltops in valleys"
+        },
+        {
+          "value": 10,
+          "color": "#800000",
+          "label": "Ridges in plains"
+        },
+        {
+          "value": 11,
+          "color": "#4d0000",
+          "label": "Mountain tops / high ridges"
+        }
       ]
     },
     "delta_g": {
-      "label": "Groundwater change (\u0394G / well depth)",
+      "label": "Groundwater change (ΔG / well depth)",
       "workspace": "mws_layers",
       "layer_name": "deltaG_well_depth_{district}_{tehsil}",
       "kind": "vector",
       "frame": "tehsil",
-      "caption": "Each micro-watershed in {tehsil} is coloured by net \u0394G; this unit is outlined.",
+      "caption": "Each micro-watershed in {tehsil} is coloured by net ΔG; this unit is outlined.",
       "sld": {
         "property": "Net2020_25",
         "classes": [
-          {"max": -0.5, "color": "#b71c1c"},
-          {"max": 0.5, "color": "#f0e6b8"},
-          {"color": "#1b5e20"}
+          {
+            "max": -0.5,
+            "color": "#b71c1c"
+          },
+          {
+            "max": 0.5,
+            "color": "#f0e6b8"
+          },
+          {
+            "color": "#1b5e20"
+          }
         ]
       },
       "legend": [
-        {"color": "#b71c1c", "label": "Net loss (more extraction than recharge)"},
-        {"color": "#f0e6b8", "label": "Near balance"},
-        {"color": "#1b5e20", "label": "Net gain"}
+        {
+          "color": "#b71c1c",
+          "label": "Net loss (more extraction than recharge)"
+        },
+        {
+          "color": "#f0e6b8",
+          "label": "Near balance"
+        },
+        {
+          "color": "#1b5e20",
+          "label": "Net gain"
+        }
       ]
     },
     "soge": {
@@ -72,10 +181,22 @@
       "caption": "Block groundwater stage (one colour for the assessment unit). Prefer the number in the stats.",
       "sld_fill": "#f9a825",
       "legend": [
-        {"color": "#2e7d32", "label": "Safe"},
-        {"color": "#f9a825", "label": "Semi-critical"},
-        {"color": "#ef6c00", "label": "Critical"},
-        {"color": "#c62828", "label": "Over-exploited"}
+        {
+          "color": "#2e7d32",
+          "label": "Safe"
+        },
+        {
+          "color": "#f9a825",
+          "label": "Semi-critical"
+        },
+        {
+          "color": "#ef6c00",
+          "label": "Critical"
+        },
+        {
+          "color": "#c62828",
+          "label": "Over-exploited"
+        }
       ]
     },
     "drought": {
@@ -88,15 +209,32 @@
       "sld": {
         "property": "avg_dryspell",
         "classes": [
-          {"max": 1, "color": "#f3d39a"},
-          {"max": 3, "color": "#ffcc80"},
-          {"color": "#e65100"}
+          {
+            "max": 1,
+            "color": "#f3d39a"
+          },
+          {
+            "max": 3,
+            "color": "#ffcc80"
+          },
+          {
+            "color": "#e65100"
+          }
         ]
       },
       "legend": [
-        {"color": "#f3d39a", "label": "Few drought weeks"},
-        {"color": "#ffcc80", "label": "Moderate"},
-        {"color": "#e65100", "label": "Many drought weeks"}
+        {
+          "color": "#f3d39a",
+          "label": "Few drought weeks"
+        },
+        {
+          "color": "#ffcc80",
+          "label": "Moderate"
+        },
+        {
+          "color": "#e65100",
+          "label": "Many drought weeks"
+        }
       ]
     },
     "degradation": {
@@ -105,10 +243,26 @@
       "layer_name": "change_{district}_{tehsil}_Degradation",
       "kind": "raster",
       "legend": [
-        {"value": 1, "color": "#eee05d", "label": "Crops stayed crops"},
-        {"value": 2, "color": "#ff0000", "label": "Crops to built-up"},
-        {"value": 3, "color": "#a9a9a9", "label": "Crops to barren"},
-        {"value": 4, "color": "#eaa4f0", "label": "Crops to shrub"}
+        {
+          "value": 1,
+          "color": "#eee05d",
+          "label": "Crops stayed crops"
+        },
+        {
+          "value": 2,
+          "color": "#ff0000",
+          "label": "Crops to built-up"
+        },
+        {
+          "value": 3,
+          "color": "#a9a9a9",
+          "label": "Crops to barren"
+        },
+        {
+          "value": 4,
+          "color": "#eaa4f0",
+          "label": "Crops to shrub"
+        }
       ]
     },
     "tree_loss": {
@@ -117,11 +271,31 @@
       "layer_name": "change_{district}_{tehsil}_Deforestation",
       "kind": "raster",
       "legend": [
-        {"value": 1, "color": "#73bb53", "label": "Trees stayed trees"},
-        {"value": 2, "color": "#ff0000", "label": "Trees to built-up"},
-        {"value": 3, "color": "#eee05d", "label": "Trees to crops"},
-        {"value": 4, "color": "#a9a9a9", "label": "Trees to barren"},
-        {"value": 5, "color": "#eaa4f0", "label": "Trees to shrub"}
+        {
+          "value": 1,
+          "color": "#73bb53",
+          "label": "Trees stayed trees"
+        },
+        {
+          "value": 2,
+          "color": "#ff0000",
+          "label": "Trees to built-up"
+        },
+        {
+          "value": 3,
+          "color": "#eee05d",
+          "label": "Trees to crops"
+        },
+        {
+          "value": 4,
+          "color": "#a9a9a9",
+          "label": "Trees to barren"
+        },
+        {
+          "value": 5,
+          "color": "#eaa4f0",
+          "label": "Trees to shrub"
+        }
       ]
     },
     "tree_gain": {
@@ -130,10 +304,26 @@
       "layer_name": "change_{district}_{tehsil}_Afforestation",
       "kind": "raster",
       "legend": [
-        {"value": 2, "color": "#ff0000", "label": "Built-up to trees"},
-        {"value": 3, "color": "#eee05d", "label": "Crops to trees"},
-        {"value": 4, "color": "#a9a9a9", "label": "Barren to trees"},
-        {"value": 5, "color": "#eaa4f0", "label": "Shrub to trees"}
+        {
+          "value": 2,
+          "color": "#ff0000",
+          "label": "Built-up to trees"
+        },
+        {
+          "value": 3,
+          "color": "#eee05d",
+          "label": "Crops to trees"
+        },
+        {
+          "value": 4,
+          "color": "#a9a9a9",
+          "label": "Barren to trees"
+        },
+        {
+          "value": 5,
+          "color": "#eaa4f0",
+          "label": "Shrub to trees"
+        }
       ]
     },
     "urbanization": {
@@ -142,10 +332,26 @@
       "layer_name": "change_{district}_{tehsil}_Urbanization",
       "kind": "raster",
       "legend": [
-        {"value": 1, "color": "#ff0000", "label": "Built-up stayed built-up"},
-        {"value": 2, "color": "#1ca3ec", "label": "Water to built-up"},
-        {"value": 3, "color": "#73bb53", "label": "Trees or crops to built-up"},
-        {"value": 4, "color": "#a9a9a9", "label": "Barren or shrub to built-up"}
+        {
+          "value": 1,
+          "color": "#ff0000",
+          "label": "Built-up stayed built-up"
+        },
+        {
+          "value": 2,
+          "color": "#1ca3ec",
+          "label": "Water to built-up"
+        },
+        {
+          "value": 3,
+          "color": "#73bb53",
+          "label": "Trees or crops to built-up"
+        },
+        {
+          "value": 4,
+          "color": "#a9a9a9",
+          "label": "Barren or shrub to built-up"
+        }
       ]
     },
     "crop_intensity_change": {
@@ -154,12 +360,36 @@
       "layer_name": "change_{district}_{tehsil}_CropIntensity",
       "kind": "raster",
       "legend": [
-        {"value": 1, "color": "#ff6347", "label": "Double to single"},
-        {"value": 2, "color": "#ff4500", "label": "Triple to single"},
-        {"value": 3, "color": "#ff0000", "label": "Triple to double"},
-        {"value": 4, "color": "#00ff00", "label": "Single to double"},
-        {"value": 5, "color": "#32cd32", "label": "Single to triple"},
-        {"value": 6, "color": "#228b22", "label": "Double to triple"}
+        {
+          "value": 1,
+          "color": "#ff6347",
+          "label": "Double to single"
+        },
+        {
+          "value": 2,
+          "color": "#ff4500",
+          "label": "Triple to single"
+        },
+        {
+          "value": 3,
+          "color": "#ff0000",
+          "label": "Triple to double"
+        },
+        {
+          "value": 4,
+          "color": "#00ff00",
+          "label": "Single to double"
+        },
+        {
+          "value": 5,
+          "color": "#32cd32",
+          "label": "Single to triple"
+        },
+        {
+          "value": 6,
+          "color": "#228b22",
+          "label": "Double to triple"
+        }
       ]
     },
     "swb": {
@@ -170,7 +400,10 @@
       "cql_field": "wb_id",
       "sld_fill": "#1565c0",
       "legend": [
-        {"color": "#1565c0", "label": "Mapped waterbody"}
+        {
+          "color": "#1565c0",
+          "label": "Mapped waterbody"
+        }
       ]
     },
     "zoi": {
@@ -180,7 +413,10 @@
       "kind": "vector",
       "sld_fill": "#ffe082",
       "legend": [
-        {"color": "#ffe082", "label": "Zone of influence"}
+        {
+          "color": "#ffe082",
+          "label": "Zone of influence"
+        }
       ]
     },
     "canal": {
@@ -191,7 +427,10 @@
       "sld_stroke": "#0277bd",
       "sld_geom": "line",
       "legend": [
-        {"color": "#0277bd", "label": "Canal"}
+        {
+          "color": "#0277bd",
+          "label": "Canal"
+        }
       ]
     },
     "drainage": {
@@ -202,7 +441,10 @@
       "sld_stroke": "#1565c0",
       "sld_geom": "line",
       "legend": [
-        {"color": "#1565c0", "label": "Drainage"}
+        {
+          "color": "#1565c0",
+          "label": "Drainage"
+        }
       ]
     },
     "clart": {
@@ -211,11 +453,31 @@
       "layer_name": "{district}_{tehsil}_clart",
       "kind": "raster",
       "legend": [
-        {"value": 1, "color": "#4ee323", "label": "Good recharge"},
-        {"value": 2, "color": "#f3ff33", "label": "Moderate recharge"},
-        {"value": 3, "color": "#f21223", "label": "Surface water harvesting"},
-        {"value": 4, "color": "#b40f7d", "label": "Regeneration"},
-        {"value": 5, "color": "#1774de", "label": "High runoff"}
+        {
+          "value": 1,
+          "color": "#4ee323",
+          "label": "Good recharge"
+        },
+        {
+          "value": 2,
+          "color": "#f3ff33",
+          "label": "Moderate recharge"
+        },
+        {
+          "value": 3,
+          "color": "#f21223",
+          "label": "Surface water harvesting"
+        },
+        {
+          "value": 4,
+          "color": "#b40f7d",
+          "label": "Regeneration"
+        },
+        {
+          "value": 5,
+          "color": "#1774de",
+          "label": "High runoff"
+        }
       ]
     },
     "soil": {
@@ -224,9 +486,18 @@
       "layer_name": "{district}_{tehsil}_soil_health_raster",
       "kind": "raster",
       "legend": [
-        {"color": "#efebe9", "label": "Low"},
-        {"color": "#8d6e63", "label": "Medium"},
-        {"color": "#4e342e", "label": "High"}
+        {
+          "color": "#efebe9",
+          "label": "Low"
+        },
+        {
+          "color": "#8d6e63",
+          "label": "Medium"
+        },
+        {
+          "color": "#4e342e",
+          "label": "High"
+        }
       ]
     },
     "restoration": {
@@ -235,13 +506,21 @@
       "layer_name": "restoration_{district}_{tehsil}_raster",
       "kind": "raster",
       "legend": [
-        {"color": "#ffffff", "label": "Not flagged"},
-        {"color": "#33691e", "label": "Suited to restoration / trees"}
+        {
+          "color": "#ffffff",
+          "label": "Not flagged"
+        },
+        {
+          "color": "#33691e",
+          "label": "Suited to restoration / trees"
+        }
       ]
     },
     "lulc_swb": {
       "use": "lulc",
-      "overlays": ["swb"],
+      "overlays": [
+        "swb"
+      ],
       "label": "Seasonal water and mapped waterbodies",
       "caption": "Land use in and around this unit. Blues are seasonal water; outlined shapes are mapped waterbodies.",
       "workspace": "LULC_level_3",
@@ -251,7 +530,9 @@
     },
     "lulc_drainage": {
       "use": "lulc",
-      "overlays": ["drainage"],
+      "overlays": [
+        "drainage"
+      ],
       "label": "Land use and drainage",
       "caption": "Land use with drainage lines. Lows and channels are where flood and harvest sit.",
       "workspace": "LULC_level_3",
@@ -261,7 +542,9 @@
     },
     "lulc_canal": {
       "use": "lulc",
-      "overlays": ["canal"],
+      "overlays": [
+        "canal"
+      ],
       "label": "Land use and canals",
       "caption": "Land use with canal lines in this working landscape.",
       "workspace": "LULC_level_3",
@@ -271,7 +554,11 @@
     },
     "lulc_water": {
       "use": "lulc",
-      "keep_values": [2, 3, 4],
+      "keep_values": [
+        2,
+        3,
+        4
+      ],
       "label": "Seasonal water",
       "caption": "Only pixels that held water (kharif, into rabi, into summer). Other land-use classes are masked.",
       "workspace": "LULC_level_3",
@@ -281,9 +568,11 @@
     },
     "lulc_single_kharif": {
       "use": "lulc",
-      "keep_values": [8],
+      "keep_values": [
+        8
+      ],
       "label": "Single kharif (drought-vulnerable)",
-      "caption": "Single-kharif cropland \u2014 the area most exposed to recurrent kharif drought. Other classes are masked.",
+      "caption": "Single-kharif cropland — the area most exposed to recurrent kharif drought. Other classes are masked.",
       "workspace": "LULC_level_3",
       "layer_name": "LULC_{year}_{district}_{tehsil}_level_3",
       "year_default": "23_24",
@@ -291,13 +580,454 @@
     },
     "lulc_rabi": {
       "use": "lulc",
-      "keep_values": [9, 10],
+      "keep_values": [
+        9,
+        10
+      ],
       "label": "Rabi and double crop (irrigation-vulnerable)",
-      "caption": "Single non-kharif and double-cropped land \u2014 the area most exposed when rabi irrigation water falls short. Other classes are masked.",
+      "caption": "Single non-kharif and double-cropped land — the area most exposed when rabi irrigation water falls short. Other classes are masked.",
       "workspace": "LULC_level_3",
       "layer_name": "LULC_{year}_{district}_{tehsil}_level_3",
       "year_default": "23_24",
       "kind": "raster"
+    },
+    "terrain_upland": {
+      "use": "terrain",
+      "keep_values": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "label": "Uplands and slopes",
+      "about": "Terrain classes away from valley floors: headwaters, open and upper slopes, mesa and hill tops, ridges."
+    },
+    "terrain_steep": {
+      "use": "terrain",
+      "keep_values": [
+        1,
+        3,
+        8,
+        10,
+        11
+      ],
+      "label": "Steep land",
+      "about": "Canyons, stream headwaters, upper slopes, ridges and mountain tops."
+    },
+    "terrain_lowland": {
+      "use": "terrain",
+      "keep_values": [
+        2,
+        4,
+        5
+      ],
+      "label": "Valleys and flats",
+      "about": "Incised drainages, U-shaped valleys and broad flat areas: where water and silt collect."
+    },
+    "terrain_gentle": {
+      "use": "terrain",
+      "keep_values": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "label": "Flats and gentle slopes"
+    },
+    "lulc_crops": {
+      "use": "lulc",
+      "keep_values": [
+        5,
+        8,
+        9,
+        10,
+        11
+      ],
+      "label": "Cropland",
+      "caption": "All cropland, coloured by its seasons. Other classes are masked."
+    },
+    "lulc_irrigated": {
+      "use": "lulc",
+      "keep_values": [
+        9,
+        10,
+        11
+      ],
+      "label": "Cropland with a crop outside kharif",
+      "caption": "Cropland that carries a rabi or summer crop (single non-kharif, double, triple): the land that draws on stored water. Other classes are masked."
+    },
+    "lulc_double": {
+      "use": "lulc",
+      "keep_values": [
+        10,
+        11
+      ],
+      "label": "Double and triple cropping",
+      "caption": "Double- and triple-cropped land: the heaviest water use. Other classes are masked."
+    },
+    "lulc_trees": {
+      "use": "lulc",
+      "keep_values": [
+        6
+      ],
+      "label": "Tree cover"
+    },
+    "lulc_commons": {
+      "use": "lulc",
+      "keep_values": [
+        7,
+        12
+      ],
+      "label": "Open commons (scrub and barren)",
+      "caption": "Shrub, scrub and barren land: the grazing commons. Other classes are masked."
+    },
+    "lulc_built": {
+      "use": "lulc",
+      "keep_values": [
+        1
+      ],
+      "label": "Built-up"
+    },
+    "lulc_open": {
+      "use": "lulc",
+      "keep_values": [
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "label": "Open land (crops and commons)"
+    },
+    "lulc_exposed": {
+      "use": "lulc",
+      "keep_values": [
+        1,
+        5,
+        8,
+        9,
+        10,
+        11
+      ],
+      "label": "Cropland and settlements"
+    },
+    "lulc_water_kharif": {
+      "use": "lulc",
+      "keep_values": [
+        2
+      ],
+      "label": "Water only in kharif"
+    },
+    "lulc_water_lasting": {
+      "use": "lulc",
+      "keep_values": [
+        3,
+        4
+      ],
+      "overlays": [
+        "swb_outline"
+      ],
+      "label": "Water lasting into rabi or summer",
+      "caption": "Pixels that held water into rabi or summer, with mapped waterbodies outlined: where water stays long enough for fish or a second crop."
+    },
+    "water_swb": {
+      "use": "lulc",
+      "keep_values": [
+        2,
+        3,
+        4
+      ],
+      "overlays": [
+        "swb_outline"
+      ],
+      "label": "Seasonal water and mapped waterbodies",
+      "caption": "Water by how long it lasts (light: kharif only; dark: into summer), with mapped waterbodies outlined. Light blue inside an outline is a waterbody that now dries after the monsoon."
+    },
+    "water_kharif_built": {
+      "use": "lulc",
+      "keep_values": [
+        1,
+        2
+      ],
+      "label": "Settlements and water that dries after the monsoon",
+      "caption": "Built-up land and water seen only in kharif: settlements whose nearby water does not last into the dry season. Other classes are masked."
+    },
+    "commons_water": {
+      "use": "lulc",
+      "keep_values": [
+        2,
+        7,
+        12
+      ],
+      "label": "Commons and seasonal water",
+      "caption": "Grazing commons (scrub and barren) and water that dries after the monsoon: where herds lose drinking water in the dry season. Other classes are masked."
+    },
+    "lulc_rabi_swb": {
+      "use": "lulc",
+      "keep_values": [
+        9,
+        10
+      ],
+      "overlays": [
+        "swb_outline"
+      ],
+      "label": "Rabi cropping and the waterbodies that feed it",
+      "caption": "Single non-kharif and double-cropped land with mapped waterbodies outlined: the area exposed when tanks and ponds run dry before rabi. Other classes are masked."
+    },
+    "degradation_loss": {
+      "use": "degradation",
+      "keep_values": [
+        2,
+        3,
+        4
+      ],
+      "label": "Cropland lost (to built-up, barren or scrub)",
+      "caption": "Cropland that turned to built-up, barren or scrub between the first and last years. Cropland that stayed cropland is masked."
+    },
+    "farm_to_scrub": {
+      "use": "degradation",
+      "keep_values": [
+        3,
+        4
+      ],
+      "label": "Cropland turned to barren or scrub",
+      "caption": "Cropland that turned to barren or scrub: likely abandoned or degrading fields."
+    },
+    "tree_loss_any": {
+      "use": "tree_loss",
+      "keep_values": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "label": "Tree cover lost",
+      "caption": "Tree cover that turned to built-up, crops, barren or scrub. Trees that stayed trees are masked."
+    },
+    "trees_to_crops": {
+      "use": "tree_loss",
+      "keep_values": [
+        3
+      ],
+      "label": "Tree cover turned to crops",
+      "caption": "Tree cover cleared for cropping. Other changes are masked."
+    },
+    "trees_to_open": {
+      "use": "tree_loss",
+      "keep_values": [
+        4,
+        5
+      ],
+      "label": "Tree cover thinned to scrub or barren",
+      "caption": "Tree cover that thinned to scrub or barren: degradation of wooded commons and forest edges."
+    },
+    "ci_drop": {
+      "use": "crop_intensity_change",
+      "keep_values": [
+        1,
+        2,
+        3
+      ],
+      "label": "Cropping intensity fell",
+      "caption": "Fields that lost a season (double or triple to single, triple to double). Gains are masked."
+    },
+    "ci_gain": {
+      "use": "crop_intensity_change",
+      "keep_values": [
+        4,
+        5,
+        6
+      ],
+      "label": "Cropping intensity rose",
+      "caption": "Fields that gained a season (single to double or triple): new irrigation, often from wells. Losses are masked."
+    },
+    "urban_new": {
+      "use": "urbanization",
+      "keep_values": [
+        2,
+        3,
+        4
+      ],
+      "label": "New built-up land",
+      "caption": "Land built over since the first year (from water, trees, crops, barren or scrub). Built-up that was already there is masked."
+    },
+    "clart_recharge": {
+      "use": "clart",
+      "keep_values": [
+        1,
+        2
+      ],
+      "label": "Good and moderate recharge zones"
+    },
+    "clart_harvest": {
+      "use": "clart",
+      "keep_values": [
+        3,
+        5
+      ],
+      "label": "Surface water harvesting and high-runoff zones"
+    },
+    "sk_upland": {
+      "use": "lulc_single_kharif",
+      "intersect": [
+        "terrain_upland"
+      ],
+      "context": "terrain",
+      "label": "Single-kharif cropland on uplands and slopes",
+      "caption": "Single-kharif cropland on uplands and slopes, where soils are thin and rain runs off: the fields that fail first in a dry spell. Grey is the terrain around."
+    },
+    "sk_lowland": {
+      "use": "lulc_single_kharif",
+      "intersect": [
+        "terrain_lowland"
+      ],
+      "context": "terrain",
+      "label": "Single-kharif cropland in valleys and flats",
+      "caption": "Single-kharif cropland on valley floors and flats, where soil moisture lasts after the monsoon: lowland paddy, and fields that could carry a second crop on residual moisture. Grey is the terrain around."
+    },
+    "irrigated_lowland": {
+      "use": "lulc_irrigated",
+      "intersect": [
+        "terrain_lowland"
+      ],
+      "context": "terrain",
+      "label": "Rabi and summer cropping in valleys and flats",
+      "caption": "Cropland with a crop outside kharif on valley floors and flats, below tanks and ponds (outlined). Grey is the terrain around.",
+      "overlays": [
+        "swb_outline"
+      ]
+    },
+    "crops_steep": {
+      "use": "lulc_crops",
+      "intersect": [
+        "terrain_steep"
+      ],
+      "context": "terrain",
+      "label": "Cropland on steep land",
+      "caption": "Cropland on headwaters, upper slopes and ridges, where runoff carries topsoil away. Grey is the terrain around."
+    },
+    "crops_lowland_drain": {
+      "use": "lulc_crops",
+      "intersect": [
+        "terrain_lowland"
+      ],
+      "context": "terrain",
+      "label": "Cropland in valleys and flats, with drainage lines",
+      "caption": "Cropland on valley floors and flats, with drainage lines: where water collects and fields can waterlog. Grey is the terrain around.",
+      "overlays": [
+        "drainage"
+      ]
+    },
+    "exposed_lowland": {
+      "use": "lulc_exposed",
+      "intersect": [
+        "terrain_lowland"
+      ],
+      "context": "terrain",
+      "label": "Cropland and settlements in valleys and flats",
+      "caption": "Cropland and settlements on valley floors and flats, with drainage lines: what a flood reaches first. Grey is the terrain around.",
+      "overlays": [
+        "drainage"
+      ]
+    },
+    "trees_hill": {
+      "use": "lulc_trees",
+      "intersect": [
+        "terrain_upland"
+      ],
+      "context": "terrain",
+      "label": "Tree cover on uplands and slopes",
+      "caption": "Tree cover on hills, slopes and ridges: natural forest and its fringe. Grey is the terrain around."
+    },
+    "trees_plain": {
+      "use": "lulc_trees",
+      "intersect": [
+        "terrain_gentle"
+      ],
+      "context": "terrain",
+      "label": "Tree cover on flats and gentle slopes",
+      "caption": "Tree cover on flats and gentle slopes: orchards, plantations, farm trees and groves. Grey is the terrain around."
+    },
+    "commons_upland": {
+      "use": "lulc_commons",
+      "intersect": [
+        "terrain_upland"
+      ],
+      "context": "terrain",
+      "label": "Open commons on uplands and slopes",
+      "caption": "Scrub and barren commons on uplands and slopes: the grazing land most prone to erosion. Grey is the terrain around."
+    },
+    "soil_crops": {
+      "use": "soil",
+      "intersect": [
+        "lulc_crops"
+      ],
+      "context": "terrain",
+      "label": "Soil health on cropland",
+      "caption": "Soil health only where there is cropland. Grey is the terrain around."
+    },
+    "recharge_open": {
+      "use": "clart_recharge",
+      "intersect": [
+        "lulc_open"
+      ],
+      "context": "terrain",
+      "label": "Recharge zones on open land",
+      "caption": "Good and moderate recharge zones (CLART) on cropland and commons, where recharge structures can be sited. Built-up, water and trees are masked. Grey is the terrain around."
+    },
+    "harvest_open": {
+      "use": "clart_harvest",
+      "intersect": [
+        "lulc_open"
+      ],
+      "context": "terrain",
+      "label": "Water harvesting zones on open land",
+      "caption": "Surface water harvesting and high-runoff zones (CLART) on cropland and commons: sites for ponds and check dams. Grey is the terrain around."
+    },
+    "restoration_crops": {
+      "use": "restoration",
+      "intersect": [
+        "lulc_crops"
+      ],
+      "context": "terrain",
+      "label": "Restoration opportunity on cropland",
+      "caption": "Restoration opportunity on cropland: where trees can be brought onto farms. Grey is the terrain around."
+    },
+    "urban_on_land": {
+      "use": "urban_new",
+      "intersect": [
+        "lulc_built"
+      ],
+      "context": "terrain",
+      "label": "New built-up land",
+      "caption": "Land built over since the first year (from water, trees, crops, barren or scrub), as built-up now. Grey is the terrain around."
+    },
+    "lulc_canal_irrigated": {
+      "use": "lulc_irrigated",
+      "overlays": [
+        "canal"
+      ],
+      "context": "terrain",
+      "label": "Rabi and summer cropping along canals",
+      "caption": "Cropland with a crop outside kharif, with canals: the command the canal waters. Grey is the terrain around."
+    },
+    "swb_outline": {
+      "use": "swb",
+      "label": "Mapped waterbodies (outline)",
+      "sld_fill": null,
+      "sld_stroke": "#0d47a1",
+      "sld_geom": "line",
+      "legend": [
+        {
+          "color": "#0d47a1",
+          "label": "Mapped waterbody (outline)"
+        }
+      ]
     }
   }
 }

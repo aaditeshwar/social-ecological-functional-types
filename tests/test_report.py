@@ -20,11 +20,55 @@ class ReportKnowledgeTests(unittest.TestCase):
         self.assertTrue(pack['personas']['personas']['facilitator'].get('collapse_rest'))
         self.assertIn('agriculture.water_security', pack['chapters']['mws']['stress_maps'])
         pmaps = pack['chapters']['mws']['pathway_maps']
-        self.assertEqual(pmaps['groundwater.over_extraction'], 'delta_g')
-        self.assertEqual(pmaps['drought.kharif_drought'], 'lulc_single_kharif')
-        self.assertEqual(pmaps['irrigation.rabi_water_shortfall'], 'lulc_rabi')
-        self.assertEqual(pmaps['drinking_water.scarcity'], 'lulc_water')
-        self.assertEqual(pack['chapters']['mws']['stress_maps']['agriculture.waterbody'], 'lulc_water')
+        from core_seft.report import _rule_maps, _pick_maps, _layer_spec, _wms_map
+        # rules: first match per slot, unconditional default last; tehsil context in slot 1
+        self.assertEqual(_rule_maps(pmaps['groundwater.over_extraction'], {'s_soge_stage'})[0],
+                         ['lulc_irrigated', 'delta_g'])
+        self.assertEqual(_rule_maps(pmaps['groundwater.over_extraction'], {'ctx_hard_rock', 's_wl_fall'})[0],
+                         ['irrigated_lowland', 'delta_g'])
+        self.assertEqual(_rule_maps(pmaps['groundwater.over_extraction'], {'ctx_hard_rock', 'ctx_flat'})[0],
+                         ['lulc_irrigated'])
+        self.assertEqual(_rule_maps(pmaps['drought.kharif_drought'], {'ctx_runoff_loss'})[0], ['sk_upland'])
+        self.assertEqual(_rule_maps(pmaps['drought.kharif_drought'], {'ctx_runoff_loss', 'ctx_flat', 's_drought_years'})[0],
+                         ['lulc_single_kharif', 'drought'])
+        self.assertEqual(_rule_maps(pmaps['forest.tree_cover_loss'], {'s_forest_to_farm'})[0], ['trees_to_crops'])
+        self.assertEqual(_rule_maps(pmaps['forest.tree_cover_loss'], set())[0], ['tree_loss_any'])
+        self.assertEqual(_rule_maps('lulc', set())[0], ['lulc'])
+        picks = _pick_maps(pack['chapters']['mws'], 'agriculture.water_security',
+                           ['groundwater.over_extraction', 'groundwater.water_balance_deficit'],
+                           {}, {'s_soge_stage'})
+        # delta_g is not repeated for the second pathway
+        self.assertEqual([l for _, l, _ in picks], [['lulc_irrigated', 'delta_g'], ['lulc_double']])
+        lay = pack['layers']['layers']
+        self.assertEqual(lay['sk_upland'].get('intersect'), ['terrain_upland'])
+        sk, _ = _layer_spec(pack, 'sk_upland')
+        self.assertEqual(sk.get('keep_values'), [8])           # inherited through lulc_single_kharif
+        self.assertEqual(sk.get('workspace'), 'LULC_level_3')  # chained 'use'
+        m = _wms_map(pack, 'sk_upland', 'Godda', 'Basantrai')
+        self.assertEqual(len(m['clip']), 1)
+        self.assertIn('terrain', m['clip'][0]['layers'])
+        self.assertIn('opacity="0"', m['clip'][0]['sld'])
+        self.assertIn('terrain', m['context']['layers'])
+        lo = _wms_map(pack, 'irrigated_lowland', 'Godda', 'Basantrai')
+        self.assertNotIn('surface_waterbodies', lo['layers'])     # overlay kept out of the clipped image
+        self.assertIn('surface_waterbodies', lo['overlays'][0]['layers'])
+        plain = _wms_map(pack, 'lulc', 'Godda', 'Basantrai')
+        self.assertIn('ColorMap', plain.get('sld') or '')          # legend colours, not GeoServer's default
+        self.assertNotIn('opacity="0"', plain.get('sld') or '')
+        self.assertIsNone(plain.get('clip'))
+        sm = pack['chapters']['mws']['system_maps']
+        self.assertEqual(sm['rainfed_dryland'], 'sk_upland')
+        self.assertEqual(sm['forest_fringe'], 'trees_hill')
+        self.assertEqual(sm['tree_crops'], 'trees_plain')
+        from core_seft.report import _signal_meta
+        sig = _signal_meta()
+        for pid, rules in pmaps.items():
+            if isinstance(rules, str):
+                continue
+            for rule in rules:
+                for x in (rule.get('when') or []) + (rule.get('unless') or []):
+                    self.assertIn(x, sig, f'{pid}: unknown signal {x}')
+        self.assertEqual(pack['chapters']['mws']['stress_maps']['agriculture.waterbody'], 'water_swb')
         self.assertEqual(pack['layers']['layers']['delta_g'].get('frame'), 'tehsil')
         self.assertEqual(pack['layers']['layers']['lulc_swb'].get('use'), 'lulc')
         self.assertEqual(pack['layers']['layers']['lulc_water'].get('keep_values'), [2, 3, 4])
@@ -40,22 +84,25 @@ class ReportKnowledgeTests(unittest.TestCase):
         self.assertTrue(all(it.get('value') in (2, 3, 4) for it in water['legend'] if 'value' in it))
         pairs = _pick_layers(pack['chapters']['mws'], 'agriculture.water_security',
                              ['groundwater.over_extraction', 'drought.kharif_drought'])
-        self.assertEqual([lid for _, lid in pairs], ['delta_g', 'lulc_single_kharif'])
+        self.assertEqual([lid for _, lid in pairs], ['lulc_irrigated', 'lulc_single_kharif'])
         ids = set()
         def _take(d):
             for v in (d or {}).values():
-                if v:
+                if isinstance(v, str):
                     ids.add(v)
+                for rule in (v if isinstance(v, list) else []):
+                    ids.update(rule.get('maps') or [])
         _take(pack['chapters']['mws'].get('pathway_maps'))
         _take(pack['chapters']['mws'].get('stress_maps'))
         _take(pack['chapters']['mws'].get('landscape_by_mix'))
+        _take(pack['chapters']['mws'].get('system_maps'))
         _take(pack['chapters']['waterbody'].get('rule_maps'))
         for key in ('landscape_layer', 'hold_layer', 'zoi_layer'):
             v = pack['chapters']['waterbody'].get(key)
             if v:
                 ids.add(v)
         raw = pack['layers']['layers']
-        missing = [lid for lid in sorted(ids) if not (raw.get(lid) or {}).get('layer_name')]
+        missing = [lid for lid in sorted(ids) if not (_layer_spec(pack, lid)[0] or {}).get('layer_name')]
         self.assertEqual(missing, [])
         for lid in sorted(ids):
             spec, _ = _layer_spec(pack, lid)

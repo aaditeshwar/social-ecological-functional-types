@@ -138,6 +138,69 @@
     return base + (base.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
   }
 
+  /* Pixel intersection in the browser: the layer is kept only where every clip layer has a kept
+     (opaque) class, then measured against the unit polygon. Needs CORS on GeoServer; falls back to
+     the unclipped image. */
+  function loadImg(src) {
+    return new Promise(function (res, rej) {
+      var i = new Image();
+      i.crossOrigin = 'anonymous';
+      i.referrerPolicy = 'no-referrer';
+      i.onload = function () { res(i); };
+      i.onerror = function () { rej(new Error('load')); };
+      i.src = src;
+    });
+  }
+
+  function polyCanvas(feat, bbox, w, h) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    g.fillStyle = '#000';
+    geomPaths(feat.geometry, bbox, w, h).forEach(function (d) {
+      g.fill(new Path2D(d), 'evenodd');
+    });
+    return c;
+  }
+
+  function composite(target, map, bbox, w, h, box, fail, addWms) {
+    var canvas = el('canvas', { class: 'wms' });
+    canvas.width = w; canvas.height = h;
+    target.appendChild(canvas);
+    var srcs = [wmsGetMap(map, bbox, w, h)].concat((map.clip || []).map(function (c) {
+      return wmsGetMap(c, bbox, w, h);
+    }));
+    Promise.all(srcs.map(loadImg)).then(function (imgs) {
+      var g = canvas.getContext('2d');
+      g.drawImage(imgs[0], 0, 0, w, h);
+      g.globalCompositeOperation = 'destination-in';
+      for (var k = 1; k < imgs.length; k++) g.drawImage(imgs[k], 0, 0, w, h);
+      g.globalCompositeOperation = 'source-over';
+      if (!map.measure || !map.mask || !map.mask.geometry) return;
+      var unit = polyCanvas(map.mask, bbox, w, h).getContext('2d').getImageData(0, 0, w, h).data;
+      var lay = g.getImageData(0, 0, w, h).data;
+      var inU = 0, hit = 0;
+      for (var p = 3; p < unit.length; p += 4) {
+        if (unit[p] > 0) { inU++; if (lay[p] > 8) hit++; }
+      }
+      if (inU > 50) {
+        var pct = Math.round(1000 * hit / inU) / 10;
+        box.appendChild(el('div', { class: 'measure' }, [
+          'Mapped: ' + pct + '% of this unit (' + (map.title || 'highlighted land') + ', counted on the map image).'
+        ]));
+      }
+    }).catch(function () {
+      canvas.remove();
+      addWms(map);
+      if (map.clip && map.clip.length) {
+        box.appendChild(el('div', { class: 'measure' }, [
+          'Could not combine the layers in this browser, so ' + (map.title || 'the layer') +
+          ' is shown without the ' + (map.clip_labels || []).join(' / ') + ' filter.'
+        ]));
+      }
+    });
+  }
+
   function drawMap(node, map) {
     if (!map) return;
     var box = el('div', { class: 'map' });
@@ -179,7 +242,18 @@
       target.appendChild(img);
     }
     if (map.kind === 'wms') {
-      addWms(map);
+      if (map.context) {
+        var cimg = el('img', { class: 'wms context', alt: '' });
+        cimg.width = w; cimg.height = h;
+        cimg.referrerPolicy = 'no-referrer';
+        cimg.src = wmsGetMap(map.context, bbox, w, h);
+        target.appendChild(cimg);
+      }
+      if ((map.clip && map.clip.length) || map.measure) {
+        composite(target, map, bbox, w, h, box, fail, addWms);
+      } else {
+        addWms(map);
+      }
       (map.overlays || []).forEach(addWms);
     }
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -286,14 +360,16 @@
       var c = chart(ch.chart);
       if (c) sec.appendChild(c);
     }
-    if (ch.map) drawMap(sec, ch.map);
+    if (ch.maps && ch.maps.length) ch.maps.forEach(function (m) { drawMap(sec, m); });
+    else if (ch.map) drawMap(sec, ch.map);
     (ch.pathways || []).forEach(function (pw) {
       var box = el('div', { class: 'pathway' });
       box.appendChild(el('h3', {}, [pw.title || pw.id || '']));
       if (pw.prose) box.appendChild(el('p', { class: 'prose' }, [pw.prose]));
       var ps = stats(pw.stats);
       if (ps) box.appendChild(ps);
-      if (pw.map) drawMap(box, pw.map);
+      if (pw.maps && pw.maps.length) pw.maps.forEach(function (m) { drawMap(box, m); });
+      else if (pw.map) drawMap(box, pw.map);
       sec.appendChild(box);
     });
     if (ch.items && ch.items.length) {
