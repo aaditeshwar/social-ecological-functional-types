@@ -302,6 +302,9 @@
     return { bbox: [minx, miny, maxx, maxy], h: h };
   }
 
+  // Boundary of the unit: magenta with a white casing; no land-use, terrain or change class uses it.
+  var UNIT_COLOR = '#d81b60';
+
   function drawMap(node, map) {
     if (!map) return;
     var box = el('div', { class: 'map' });
@@ -371,20 +374,29 @@
     svg.setAttribute('class', 'overlay');
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     svg.setAttribute('preserveAspectRatio', 'none');
-    function addFeat(feat, stroke, fill, width) {
+    function addFeat(feat, stroke, fill, width, casing) {
       if (!feat) return;
       geomPaths(feat.geometry, bbox, w, h).forEach(function (d) {
+        // A white casing under the line keeps a boundary visible over any land-use or terrain colour.
+        if (casing) {
+          var c = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          c.setAttribute('d', d); c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#ffffff');
+          c.setAttribute('stroke-width', String(width + casing)); c.setAttribute('stroke-linejoin', 'round');
+          c.setAttribute('stroke-opacity', '0.95');
+          svg.appendChild(c);
+        }
         var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         p.setAttribute('d', d);
         p.setAttribute('fill', fill);
         p.setAttribute('stroke', stroke);
         p.setAttribute('stroke-width', String(width));
+        p.setAttribute('stroke-linejoin', 'round');
         svg.appendChild(p);
       });
     }
-    if (map.kind !== 'wms' || map.frame === 'tehsil') addFeat(map.outline, '#90a4ae', 'none', 1.2);
-    addFeat(map.halo, '#c17a4a', 'none', 2);
-    addFeat(map.mask, '#0b6e4f', 'none', map.frame === 'tehsil' ? 3 : 2.5);
+    if (map.kind !== 'wms' || map.frame === 'tehsil') addFeat(map.outline, '#78909c', 'none', 1.2);
+    addFeat(map.halo, '#e65100', 'none', 2.2, 2.5);
+    addFeat(map.mask, UNIT_COLOR, 'none', map.frame === 'tehsil' ? 3 : 2.8, 3);
     (map.markers || []).forEach(function (mk) {
       var dx = bbox[2] - bbox[0] || 1, dy = bbox[3] - bbox[1] || 1;
       var x = (mk.lon - bbox[0]) / dx * w, y = (1 - (mk.lat - bbox[1]) / dy) * h;

@@ -78,3 +78,29 @@ class Suitability(unittest.TestCase):
         self.assertEqual(r['farm_pond']['verdict'], 'suitable')
         self.assertEqual(r['check_dam']['verdict'], 'not suitable')       # catchment 3 ha is too small for a check dam
         self.assertEqual(suitability(I, {}, ['farm_pond'])[0]['verdict'], 'unknown')
+
+
+ROOT = __import__('pathlib').Path(__file__).resolve().parents[1]
+
+
+class PredictNotes(unittest.TestCase):
+    def test_suitability_note(self):
+        from core_seft import Session
+        s = Session(data_dir=ROOT / 'data', knowledge_dir=ROOT / 'knowledge', log=lambda *a, **k: None)
+        r = s.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "drainage_distance_m": 100})
+        self.assertIsInstance(r, list)                       # unchanged shape
+        self.assertIn('structures with siting rules', r.note)
+        self.assertIn('land use', r.note)                    # missing inputs named in words
+        self.assertTrue(all(x.get('note') for x in r))
+        self.assertEqual(r.to_dict()['note'], r.note)
+
+    def test_note_templates(self):
+        from core_seft.predict import note_new_pond, note_desilting
+        res = {'type': 'village_pond', 'mws': '1_1', 'predicted': 2.9, 'group': {'fifth': 1, 'n': 126, 'p10_p90': [-17.1, 23.5]},
+               'all_assessed': {'n': 627, 'mean': 7.2}, 'notes': ['area_ha not given: 1.0 ha assumed']}
+        t = note_new_pond(res)
+        self.assertIn('+2.9 points', t); self.assertIn('exploratory', t); self.assertIn('a size of 1.0 ha', t)
+        d = note_desilting({'type': 'village_pond', 'inputs': {'volume_m3': 5000, 'depth_m': 0.5}, 'predicted': 1.2,
+                            'range95_mean': [-1, 3], 'range95_single': [-10, 12], 'model': {'r2': 0.02},
+                            'all_assessed': {'n': 372, 'mean': 1.1}})
+        self.assertIn('5,000 m³', d); self.assertIn('R² 0.02', d)

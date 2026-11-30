@@ -358,11 +358,11 @@ def _wms_map(pack, layer_id, district, tehsil, mask=None, caption=None, cql=None
     mixed = len(stack) > 1
     styled = any((s.get('kind') != 'raster') or s.get('keep_values') or _classed(s) for s, _ in stack)
     if frame == 'tehsil':
-        legend = list(legend) + [{'color': '#0b6e4f', 'label': 'This unit (outline)'}]
+        legend = list(legend) + [{'color': '#d81b60', 'label': 'This unit (outline)'}]
     if halo:
         legend = list(legend) + [
-            {'color': '#c17a4a', 'label': 'Zone of influence (outline)'},
-            {'color': '#0b6e4f', 'label': 'This waterbody'},
+            {'color': '#e65100', 'label': 'Zone of influence (outline)'},
+            {'color': '#d81b60', 'label': 'This waterbody'},
         ]
     kind_mask = ((mask or {}).get('properties') or {}).get('kind')
     min_span = 0.025 if kind_mask == 'waterbody' and frame != 'tehsil' and not halo else None
@@ -401,7 +401,7 @@ def _vector_map(mask, outline, caption, title='Location'):
         'mask': mask,
         'outline': outline,
         'legend': [
-            {'color': '#0b6e4f', 'label': 'This unit'},
+            {'color': '#d81b60', 'label': 'This unit'},
             {'color': '#90a4ae', 'label': 'Tehsil'},
         ],
     })

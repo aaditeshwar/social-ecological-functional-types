@@ -1,6 +1,6 @@
 {
  "_about": "Rules that write the public note for an intervention's impact, and the fixed text of the impact panels. For each note kind (`waterbody`, `unit` for desilting; `fp_waterbody`, `fp_unit`, `fp_old`, `fp_none` for new ponds and tanks, older structures and waterbodies that cannot be assessed) the first rule whose `when` holds gives the main sentence; every `add` rule whose `when` holds appends its sentence. Placeholders in braces are filled from the record (seft/impact/notes.py lists them). Expressions use the same syntax as the other knowledge files. `panel` and `fp_panel` hold the labels, headings and explanations around the notes in the atlas panels; its placeholders are listed in `panel._placeholders`.",
- "version": "0.7.0",
+ "version": "0.8.0",
  "waterbody": {
   "main": [
    {
@@ -367,5 +367,98 @@
    }
   ],
   "add": []
+ },
+ "predict_new_pond": {
+  "_about": "Summary note returned by predict_impact('new_pond', ...) (core_seft/predict.py note_new_pond). Placeholders: type_label, type_label_plural, place, predicted_signed, fifth_text, group_n, p10_signed, p90_signed, all_n, all_mean_signed, assumed_text, similar_n, similar_districts. Fields for when: predicted (points), exploratory, n_assumed, all_n.",
+  "main": [
+   {
+    "when": "abs(predicted) < 1",
+    "text": "A new {type_label} {place} is predicted to leave cropping intensity in its zone of influence about where it is ({predicted_signed} points in the first years). Assessed {type_label_plural} with sites like this one (the {fifth_text} of predictions, {group_n} structures) ranged from {p10_signed} to {p90_signed} points."
+   },
+   {
+    "when": "true",
+    "text": "A new {type_label} {place} is predicted to change cropping intensity in its zone of influence by about {predicted_signed} points in its first years. Assessed {type_label_plural} with sites like this one (the {fifth_text} of predictions, {group_n} structures) ranged from {p10_signed} to {p90_signed} points (10th to 90th percentile)."
+   }
+  ],
+  "add": [
+   {
+    "when": "true",
+    "text": "Across all {all_n} assessed {type_label_plural} the average was {all_mean_signed} points."
+   },
+   {
+    "when": "exploratory",
+    "text": "For {type_label_plural} this is exploratory: much of their benefit can lie downstream or in uses other than crops, which cropping around them does not show."
+   },
+   {
+    "when": "n_assumed > 0",
+    "text": "Not given, so filled in: {assumed_text}."
+   },
+   {
+    "when": "true",
+    "text": "One structure varies a lot from year to year, so the range matters more than the single number; the features are associations, not causes."
+   }
+  ]
+ },
+ "predict_desilting": {
+  "_about": "Summary note returned by predict_impact('desilting', ...) (note_desilting). Placeholders: type_label, volume_text, depth_text, predicted_signed, lo_single, hi_single, lo_mean, hi_mean, r2, all_n, all_mean_signed, reference_type_label. Fields for when: predicted (weeks), r2, reference (true when the type was not in the model).",
+  "main": [
+   {
+    "when": "true",
+    "text": "Desilting this {type_label} by removing {volume_text}{depth_text} is predicted to change the weeks it holds water each year by {predicted_signed} against similar untreated waterbodies (average works like it: {lo_mean} to {hi_mean} weeks; a single work: {lo_single} to {hi_single})."
+   }
+  ],
+  "add": [
+   {
+    "when": "r2 < 0.1",
+    "text": "The site features explain little of the difference between works (R² {r2}), so this is close to the average of the {all_n} assessed works ({all_mean_signed} weeks)."
+   },
+   {
+    "when": "reference",
+    "text": "No desilted {type_label} was in the assessment, so it was predicted as a {reference_type_label}."
+   }
+  ]
+ },
+ "site_suitability": {
+  "_about": "Summary note returned by site_suitability (note_suitability). Placeholders: n, n_suit, suit_list, n_given, given_list, n_partial, partial_list, n_not, not_list, missing_list, n_unknown, best_name, best_predicted_signed, best_range. Fields for when: n_suit, n_given, n_partial, n_not, n_missing, n_unknown, has_prediction.",
+  "main": [
+   {
+    "when": "n_suit + n_given == 0 and n_partial == 0",
+    "text": "None of the {n} structures with siting rules fits this site on the values given."
+   },
+   {
+    "when": "n_suit > 0",
+    "text": "Of {n} structures with siting rules, {n_suit} suit this site: {suit_list}."
+   },
+   {
+    "when": "n_given > 0",
+    "text": "Of {n} structures with siting rules, {n_given} suit this site on the values given: {given_list}."
+   },
+   {
+    "when": "true",
+    "text": "Of {n} structures with siting rules, none fully suits this site."
+   }
+  ],
+  "add": [
+   {
+    "when": "n_suit > 0 and n_given > 0",
+    "text": "On the values given, {given_list} also fit."
+   },
+   {
+    "when": "n_partial > 0",
+    "text": "Partly suitable: {partial_list}."
+   },
+   {
+    "when": "n_not > 0",
+    "text": "Not suitable: {not_list}."
+   },
+   {
+    "when": "n_missing > 0",
+    "text": "Not checked for lack of {missing_list}; adding them would firm up the verdicts."
+   },
+   {
+    "when": "has_prediction",
+    "text": "Of the suitable structures the impact model covers, {best_name} is predicted to change cropping intensity in its zone of influence by about {best_predicted_signed} points ({best_range} for similar sites)."
+   }
+  ]
  }
 }

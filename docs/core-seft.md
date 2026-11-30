@@ -169,6 +169,7 @@ s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "
   works; it explains little of the variation (R² is reported), so the prediction stays close to the average and
   `range95_single` is wide.
 * **`site_suitability(values, ...)`**: runs `slope_pct`, `stream_order`, `catchment_ha`, `drainage_distance_m`,
+* **Summary notes.** Both calls also return a template-driven note, like the entity summaries: `predict_impact(...)["note"]` (templates `predict_new_pond` and `predict_desilting` in `knowledge/impact/notes.json`), and `site_suitability(...)` returns the same list of structures as before, each with a one-line `note`, plus the whole-site summary as `.note` (`.to_dict()` gives `{"note", "structures"}`; template `site_suitability`).
   `land_use` (single kharif, single non-kharif, double, triple, croplands, barren, shrub/scrub, trees/forest,
   built-up, water) and `soil_group` (A-D) against the site rules of the 19 structures in
   `knowledge/interventions.json`. Each structure gets suitable / suitable on the values given / partly suitable /

@@ -586,7 +586,10 @@ class Session:
                                                       tehsil=tehsil, area_ha=area_ha, fetch=fetch, k=5)
                 except Exception as e:
                     r['impact'] = {'error': str(e)}
-        return res
+        from .predict import note_suitability, structure_note, SuitabilityResult
+        for r in res:
+            r['note'] = structure_note(r)
+        return SuitabilityResult(res, note_suitability(res))
 
     def _registries(self):
         """Registries from <data_dir>/registries and the repository's data/registries (same id: data_dir wins)."""

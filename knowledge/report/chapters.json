@@ -601,7 +601,7 @@
     "hold_caption": null,
     "hold_prose": "Share of the mapped extent that held water each year (kharif, into rabi, into summer). The waterbody is one polygon, so this series is the briefing; land around it is in the next section.",
     "zoi_layer": "lulc",
-    "zoi_caption": "Land use in this waterbody's zone of influence (amber outline). The pond itself is outlined in green.",
+    "zoi_caption": "Land use in this waterbody's zone of influence (orange outline). The waterbody itself is outlined in magenta.",
     "rule_maps": {
       "wb.inflow_shortfall": "water_swb",
       "wb.poor_retention": "water_swb",

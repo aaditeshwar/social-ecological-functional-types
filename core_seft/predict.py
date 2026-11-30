@@ -144,7 +144,7 @@ class Predictor:
         p = float(predict_forest(T['trees'], [x])[0])
         g = int(np.searchsorted(T['cuts'], p)); G = T['groups'][g]
         nb = _neighbours(T['table'], x, T['scale'], list(range(len(x))), district, k, head=5)
-        return {
+        out = {
             'intervention': 'new_pond', 'type': type, 'state': state, 'district': district, 'mws': mws, 'waterbody': waterbody,
             'inputs': {'area_ha': area_ha, 'zoi_area_ha': zoi_area_ha, 'catchment_ha': catchment_ha, 'stream_order': stream_order,
                        'lining': cls, 'mws_ci_mean': ci, 'mws_drought_weeks': dw, 'ctx': ctx, 'shares': shares},
@@ -158,6 +158,8 @@ class Predictor:
             'notes': notes + ([f'{type} results are exploratory: much of the benefit can lie downstream or in uses other than crops']
                               if type in ('onstream_tank', 'village_pond') else []),
             'caution': 'The prediction says how much structures like this one gained on average; one structure varies by about 20 points from year to year, so the range of similar structures (p10_p90) matters more than the point value. Features are associations, not causes.'}
+        out['note'] = note_new_pond(out)
+        return out
 
     def _desilting(self, state, district, waterbody, tehsil, volume_m3, fetch, k):
         if waterbody is None: raise UnknownEntity('desilting needs waterbody=')
@@ -172,7 +174,7 @@ class Predictor:
         p = float(x @ beta); se = float(math.sqrt(max(x @ V @ x, 0))); sd = math.sqrt(se ** 2 + Mdl['resid_sd'] ** 2)
         nb = _neighbours(Mdl['table'], x, np.std(np.array([r[5:] for r in Mdl['table']], float), 0), list(range(1, len(x))), district, k, head=5)
         notes = [] if b.get('type') in Mdl['types'] else [f'no desilted {b.get("type")} in the model: predicted as the reference type {Mdl["types"][0]}']
-        return {'intervention': 'desilting', 'state': state, 'district': district, 'waterbody': waterbody, 'type': b.get('type'),
+        out = {'intervention': 'desilting', 'state': state, 'district': district, 'waterbody': waterbody, 'type': b.get('type'),
                 'inputs': {'area_ha': b.get('area_ha'), 'volume_m3': volume_m3, 'depth_m': round(volume_m3 / (b['area_ha'] * 1e4), 2) if b.get('area_ha') else None,
                            'catchment_ha': b.get('catchment_ha'), 'stream_order': b.get('stream_order'), 'rainfall': rain},
                 'outcome': 'change in weeks of water a year against similar untreated waterbodies',
@@ -182,6 +184,8 @@ class Predictor:
                 'similar': [{'district': n[0], 'waterbody': n[1], 'type': n[2], 'year': n[3], 'effect_weeks': n[4]} for n in nb],
                 'model': {'name': 'desilting', 'version': Mdl.get('version'), 'n': Mdl['n'], 'r2': Mdl['r2']},
                 'notes': notes, 'caution': f'The features explain little of the variation between works (R² {Mdl["r2"]}): the prediction is close to the average of assessed works, and a single work can differ by many weeks (range95_single).'}
+        out['note'] = note_desilting(out, None if b.get('type') in Mdl['types'] else Mdl['types'][0])
+        return out
 
 def _pct(v):
     return None if v is None else round(100 * v, 1)
@@ -260,3 +264,126 @@ def suitability(I, values, structures=None):
     order = {'suitable': 0, 'suitable on the values given': 1, 'partly suitable': 2, 'unknown': 3, 'not suitable': 4}
     out.sort(key=lambda r: (order[r['verdict']], r['structure']))
     return out
+
+
+# ------------------------------------------------------------------ template-driven summary notes
+FIFTHS = ['lowest fifth', 'second fifth', 'middle fifth', 'fourth fifth', 'top fifth']
+PARAM_LABEL = {'slope_pct': 'slope', 'stream_order': 'stream order', 'catchment_ha': 'catchment area',
+               'drainage_distance_m': 'distance to a drainage line', 'land_use': 'land use', 'soil_group': 'soil group'}
+
+
+def _signed(x, n=1):
+    if x is None:
+        return '–'
+    return f'+{x:.{n}f}' if x > 0 else f'{x:.{n}f}'.replace('-', '−')
+
+
+def _type_labels(t):
+    from seft.util import load_json, knowledge_dir
+    from seft.impact.farmpond import plural
+    try:
+        T = {x['id']: x for x in load_json(knowledge_dir() / 'waterbody' / 'types.json')['types']}
+    except Exception:
+        T = {}
+    lab = ((T.get(t) or {}).get('label') or (t or 'structure').replace('_', ' ')).split(' (')[0]
+    lab = lab[0].lower() + lab[1:] if lab else lab
+    return lab, plural(lab)
+
+
+def _join(xs):
+    xs = [x for x in xs if x]
+    return xs[0] if len(xs) == 1 else (', '.join(xs[:-1]) + ' and ' + xs[-1]) if xs else ''
+
+
+def note_new_pond(res):
+    from seft.impact.notes import render
+    t = res.get('type')
+    lab, pl = _type_labels(t)
+    place = (f"at waterbody {res['waterbody']}" if res.get('waterbody') is not None else
+             f"in micro-watershed {res['mws']}" if res.get('mws') else 'here')
+    g, a = res.get('group') or {}, res.get('all_assessed') or {}
+    p10, p90 = (g.get('p10_p90') or [None, None])
+    assumed = []
+    for n in res.get('notes') or []:
+        m = re.match(r'area_ha not given: ([0-9.]+) ha assumed', n)
+        if m:
+            assumed.append(f'a size of {m.group(1)} ha')
+            continue
+        m = re.match(r'zoi_area_ha not given: ([0-9.]+) x area', n)
+        if m:
+            assumed.append(f'a zone of influence {float(m.group(1)):.0f} times its area (as for the median assessed {lab})')
+            continue
+        if n.startswith('not known, set to the median'):
+            feats = n.split(':', 1)[1].replace('log1p ', '').replace('_ha', '').replace('_', ' ')
+            assumed.append(f'{feats.strip()} of the median assessed {lab}')
+    env = {'type_label': lab, 'type_label_plural': pl, 'place': place,
+           'predicted': res.get('predicted') or 0, 'predicted_signed': _signed(res.get('predicted')),
+           'fifth_text': FIFTHS[(g.get('fifth') or 3) - 1], 'group_n': g.get('n'),
+           'p10_signed': _signed(p10), 'p90_signed': _signed(p90), 'all_n': a.get('n'),
+           'all_mean_signed': _signed(a.get('mean')), 'exploratory': t in ('onstream_tank', 'village_pond'),
+           'n_assumed': len(assumed), 'assumed_text': '; '.join(assumed)}
+    return render('predict_new_pond', env)
+
+
+def note_desilting(res, reference_type=None):
+    from seft.impact.notes import render
+    lab, _ = _type_labels(res.get('type'))
+    i, a = res.get('inputs') or {}, res.get('all_assessed') or {}
+    lm, hm = res.get('range95_mean') or [None, None]
+    ls, hs = res.get('range95_single') or [None, None]
+    vol = i.get('volume_m3')
+    env = {'type_label': lab, 'volume_text': f'{vol:,.0f} m³ of silt' if vol else 'silt',
+           'depth_text': f" (about {i['depth_m']} m deep over the waterbody)" if i.get('depth_m') else '',
+           'predicted': res.get('predicted') or 0, 'predicted_signed': _signed(res.get('predicted')),
+           'lo_mean': _signed(lm), 'hi_mean': _signed(hm), 'lo_single': _signed(ls), 'hi_single': _signed(hs),
+           'r2': (res.get('model') or {}).get('r2'), 'all_n': a.get('n'), 'all_mean_signed': _signed(a.get('mean')),
+           'reference': bool(reference_type), 'reference_type_label': _type_labels(reference_type)[0] if reference_type else ''}
+    return render('predict_desilting', env)
+
+
+def note_suitability(rows):
+    from seft.impact.notes import render
+    by = lambda v: [r['name'] for r in rows if r['verdict'] == v]
+    suit, given, part, no = by('suitable'), by('suitable on the values given'), by('partly suitable'), by('not suitable')
+    missing = sorted({m for r in rows for m in r.get('missing') or []})
+    best = None
+    for r in rows:
+        imp = r.get('impact') or {}
+        if r['verdict'] in ('suitable', 'suitable on the values given') and imp.get('predicted') is not None:
+            if best is None or imp['predicted'] > best[1]['predicted']:
+                best = (r, imp)
+    env = {'n': len(rows), 'n_suit': len(suit), 'suit_list': _join(suit), 'n_given': len(given), 'given_list': _join(given),
+           'n_partial': len(part), 'partial_list': _join(part), 'n_not': len(no), 'not_list': _join(no),
+           'n_missing': len(missing), 'missing_list': _join([PARAM_LABEL.get(m, m) for m in missing]),
+           'n_unknown': len(by('unknown')), 'has_prediction': best is not None,
+           'best_name': best[0]['name'] if best else '', 'best_predicted_signed': _signed(best[1]['predicted']) if best else '',
+           'best_range': ('{} to {}'.format(*[_signed(x) for x in (best[1].get('group') or {}).get('p10_p90') or [None, None]]))
+           if best else ''}
+    return render('site_suitability', env)
+
+
+def structure_note(r):
+    """One line per structure: its verdict and the rules that decided it."""
+    bad = [x for x in r.get('rules') or [] if x['result'] in ('not_accepted', 'partial')]
+    v = r['verdict']
+    if v == 'not suitable':
+        why = _join([f"{x['parameter'].lower()} {x['value']} (needs {x.get('accepted') or 'other values'})"
+                     for x in bad if x['result'] == 'not_accepted'])
+        return f"{r['name']}: not suitable here, because of {why}."
+    if v == 'partly suitable':
+        why = _join([f"{x['parameter'].lower()} {x['value']}" for x in bad])
+        return f"{r['name']}: partly suitable ({why} only partly within the rules)."
+    if v == 'unknown':
+        return f"{r['name']}: cannot be judged without " + _join([PARAM_LABEL.get(m, m) for m in r.get('missing') or []]) + '.'
+    extra = (' Not checked: ' + _join([PARAM_LABEL.get(m, m) for m in r.get('missing') or []]) + '.') if r.get('missing') else ''
+    return f"{r['name']}: {v}.{extra}"
+
+
+class SuitabilityResult(list):
+    """The list of structures (as before), with the summary note as .note; to_dict() gives both."""
+    def __init__(self, rows, note):
+        super().__init__(rows)
+        self.note = note
+
+    def to_dict(self):
+        return {'note': self.note, 'structures': list(self)}
