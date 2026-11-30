@@ -125,7 +125,7 @@ bundle.save("kapeta_officer/")           # index.html + mws_<uid>.html, linked
 ```
 
 The atlas carries the selection in its address: `?atlas=vl&district=Godda&tehsil=Basantrai&village=357120` (and `?atlas=ws&district=…&mws=…`, `?atlas=wb&district=…&wb=…`). In a claude.ai artifact, where only an anchor reaches the page, the same selection is written as `#v-godda-357120`, `#m-godda-12-313813` or `#w-godda-<waterbody>`.
-- Build the atlas data with `python -m seft.cli village-fetch` (outlines and, where missing, intersections; needs the API key) and `python -m seft.cli village-web` (`web/data/v_<district>.json`).
+- Data: the village datasets come with `python -m seft.cli fetch` as before; `fetch` now also caches the village outlines per tehsil (`data/raw/<state>/<district>/<tehsil>/village_geometries.json.gz`). Without them `analyse("village")` still works but returns no `outline`, and the report map has no village boundary. `run` writes the Village Atlas bundles (`web/data/v_<district>.json`) next to the district bundles.
 - Parcels without a census code (detached *kita*, *arazi*, *chak* parts) have no census or intersection data and are not listed.
 
 ## Report

@@ -89,6 +89,7 @@ def fetch_tehsil(state, district, tehsil, force=False, log=print):
 
 
 def fetch_all(cfg=None, force=False, log=print):
+    """Village outlines for every tehsil of the worklist (called by `python -m seft.cli fetch`)."""
     done, failed = 0, []
     for state, district, tehsil in iter_locations(cfg):
         try:
@@ -138,7 +139,7 @@ def village_mws(inter, min_share):
     return out
 
 
-def write_web(cfg=None, outdir=None, log=print):
+def write_web(cfg=None, outdir=None, log=print, prune=False):
     """web/data/v_<district>.json (+ .js for file://): for each village with a census code, its outline, the
     MWS it lists (rule above) with share and hectares, and its tehsil; plus the rule and note spec."""
     from pathlib import Path
@@ -189,6 +190,11 @@ def write_web(cfg=None, outdir=None, log=print):
             f.write(';\n')
         written.append(name)
         log(f'  {district}: {len(rows)} villages, {(outdir / (name + ".json")).stat().st_size // 1024} KB')
+    if prune:   # as for the district bundles: drop village bundles of districts no longer in the worklist
+        keep = set(written)
+        for f in list(outdir.glob('v_*.json')) + list(outdir.glob('v_*.js')):
+            if f.stem not in keep:
+                f.unlink()
     return written
 
 
