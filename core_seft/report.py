@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from seft.util import gs_slug, geom_path, load_json, knowledge_dir, raw_dir
+from seft.util import gs_slug, geom_path, load_geometry, load_json, knowledge_dir, raw_dir
 from seft.geo import to_shape
 
 from .errors import UnknownEntity
@@ -53,10 +53,9 @@ def _shape_geojson(encoded):
 
 
 def _mws_mask(district, tehsil, uid):
-    p = geom_path()
-    if not p.exists() or not tehsil:
+    geo = load_geometry() if tehsil else None
+    if not geo:
         return None, None
-    geo = load_json(p)
     block = geo.get(f'{gs_slug(district)}/{gs_slug(tehsil)}') or {}
     mask = _shape_geojson((block.get('mws') or {}).get(str(uid)))
     outline = _shape_geojson(block.get('teh'))
@@ -86,9 +85,8 @@ def _wb_mask(state, district, tehsil, uid):
         mask = {'type': 'Feature', 'properties': {'uid': want, 'kind': 'waterbody'},
                 'geometry': {'type': geom.get('type') or 'Polygon', 'coordinates': geom['coordinates']}}
     outline = None
-    pgeo = geom_path()
-    if pgeo.exists() and tehsil:
-        block = load_json(pgeo).get(f'{gs_slug(district)}/{gs_slug(tehsil)}') or {}
+    if tehsil:
+        block = load_geometry().get(f'{gs_slug(district)}/{gs_slug(tehsil)}') or {}
         outline = _shape_geojson(block.get('teh'))
         if outline:
             outline['properties'] = {'kind': 'tehsil', 'name': tehsil}

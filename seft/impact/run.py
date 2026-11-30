@@ -11,7 +11,7 @@ from pathlib import Path
 import warnings
 import numpy as np
 warnings.filterwarnings("ignore", category=RuntimeWarning, module=__name__)
-from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir
+from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir, load_locations
 from . import registry as REG
 from .notes import rules as load_notes
 from .pool import Pool, pool_years, mws_years, bundle_ctx, CTX_KEYS
@@ -28,7 +28,7 @@ def type_labels():
 def build_pool(districts, wcfg=None, log=print):
     """Pool over every cached tehsil of the given (state, district) pairs in the waterbody locations file."""
     from ..wb.build import build_tehsil
-    wcfg = wcfg or load_json(ROOT / 'config' / 'waterbody' / 'locations.json')
+    wcfg = wcfg or load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
     types = load_json(knowledge_dir() / 'waterbody' / 'types.json')
     scope = {t['id'] for t in types['types'] if t['in_scope']}
     bodies, ms, ctx, tehs = [], {}, {}, []
@@ -160,8 +160,8 @@ def main(registry_ids=None, cfg_path=None, out=None, web=True, link=True, log=pr
     paths = [REG.REG_DIR / f'{r}.json' for r in registry_ids] if registry_ids else None
     regs = REG.load_all(paths)
     if not regs: raise SystemExit('No registry in data/registries/. Build one with impact-build-registry.')
-    icfg = load_json(cfg_path or REG.IMPACT_CFG / 'locations.json')
-    wcfg = load_json(ROOT / 'config' / 'waterbody' / 'locations.json')
+    icfg = load_locations(cfg_path or REG.IMPACT_CFG / 'locations.json')
+    wcfg = load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
     if link:
         for doc in regs:
             REG.link(doc, wcfg, log=log); REG.save(doc, REG.REG_DIR / f'{doc["registry"]["id"]}.json')

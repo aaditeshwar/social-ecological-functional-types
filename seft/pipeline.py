@@ -3,7 +3,7 @@ import math
 from collections import defaultdict
 import numpy as np
 from pathlib import Path
-from .util import ROOT, load_json, knowledge_dir as default_knowledge_dir
+from .util import ROOT, load_json, knowledge_dir as default_knowledge_dir, load_locations
 from .load import load_district
 from .indicators import load_variables, compute
 from .context import load_contexts, assign, rain_factors
@@ -29,7 +29,7 @@ def run(locations=None, knowledge_dir=None, log=print, answers=None, pools=None,
     (the 'pools' districts of the locations file); the others are scored with the same thresholds."""
     answers = answers or {}
     kd = Path(knowledge_dir) if knowledge_dir is not None else default_knowledge_dir()
-    cfg = locations or load_json(ROOT / 'config' / 'locations.json')
+    cfg = locations or load_locations(ROOT / 'config' / 'locations.json')
     V = load_variables(kd / 'variables.json'); C = load_contexts(kd / 'contexts.json')
     A = load_archetypes(kd / 'archetypes.json'); G = load_graph(kd / 'causal_graph.json'); SC = load_schemes(kd / 'schemes.json')
     Q = load_questions(kd / 'questions.json')

@@ -3396,7 +3396,7 @@ window.addEventListener("popstate",()=>{applySel(parseSel());});
   renderTabs(); $("#main").innerHTML=`<div class="loading">Loading the atlas…</div>`;
   try{ [IDX,CCD]=await Promise.all([loadData("index"),loadData("commons_connect").catch(()=>null)]); K=IDX.knowledge; indexKnowledge(); applyViews();
     if(!(await applySel(parseSel()).catch(()=>false))) render(); }
-  catch(e){ $("#main").innerHTML=`<div class="loading"><p><b>The atlas data did not load.</b></p><p>The page looks for <code>data/index.json</code> (or <code>data/index.js</code> when opened directly from disk) in the folder that holds this page. Build it with <code>python -m seft.cli run</code> followed by <code>python -m seft.webdata</code>, or serve the folder with <code>python -m http.server -d web 8000</code> and open http://localhost:8000.</p><p class="note">${esc(e.message||e)}</p></div>`; }
+  catch(e){ $("#main").innerHTML=`<div class="loading"><p><b>The atlas data did not load.</b></p><p>The page looks for <code>data/index.json</code> (or <code>data/index.js</code> when opened directly from disk) in the folder that holds this page. The atlas data are built locally and are not kept in git. In a fresh clone, <code>python -m seft.cli examples</code> builds the atlas for the example tehsils shipped with the repository (no API key needed); <code>fetch</code> then <code>run</code> add more districts (see the README, \u201cData and commands\u201d).</p><p class="note">${esc(e.message||e)}</p></div>`; }
 })();
 </script>
 

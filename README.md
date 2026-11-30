@@ -9,51 +9,166 @@ This repository turns CoRE Stack micro-watershed (MWS) and village data into:
 5. **Matching central and state schemes**, and village clusters (each village goes to the MWS it overlaps most).
 
 All logic and metadata sit in `knowledge/*.json`, so domain experts can review and edit them without touching code.
-The repository ships with results for eight test districts, so the atlas opens straight away.
+The repository keeps code, knowledge and configuration, plus the raw data of seven example tehsils, so a fresh
+clone builds a working atlas in about half a minute without an API key (`python -m seft.cli examples`). The data of
+every other tehsil, and every output, is built locally (see [Data and commands](#data-and-commands)).
 
 ## Documentation in this repo
 
 * [knowledge/README.md](knowledge/README.md) — how to edit watershed indicators, contexts, archetypes, signals, rules, schemes and community questions.
 * [knowledge/waterbody/README.md](knowledge/waterbody/README.md) — the same for the waterbody atlas (types, variables, signals, roles, rules).
-* [config/README.md](config/README.md) — `locations.json`, `datasets.json` and `counts.json`.
+* [config/README.md](config/README.md) — `locations.json` and the other locations files, `examples.json`, `datasets.json` and `counts.json`.
 * [config/groundtruth/](config/groundtruth/) — labelled MWS (`final_ground_truth.json`), pathway map (`pathways.json`), [changes made](config/groundtruth/changes.md) and [pathway-by-pathway notes](config/groundtruth/suggestions.md).
 * [docs/core_stack_api_issues.md](docs/core_stack_api_issues.md) — CoRE Stack API caveats (CS-01 …) that affect watershed results.
 * [docs/core_stack_waterbody_api_issues.md](docs/core_stack_waterbody_api_issues.md) — waterbody GeoServer layers (WB-01 …).
 * [docs/waterbody_census_comparison.md](docs/waterbody_census_comparison.md) — how the Water Body Census fields were compared with the rules (they are never inputs).
+* [docs/results/](docs/results/) — the impact reviews of the full sample (desilting, new farm ponds), kept here because `out/` is built locally.
 * [docs/core-seft-plan.md](docs/core-seft-plan.md) — plan for the `core-seft` library (analyse district / tehsil / MWS / waterbody).
 * [docs/core-seft.md](docs/core-seft.md) — user README for the `core-seft` library (install, `analyse`, knowledge packs, notebooks).
 
-## Quick start: open the atlas
+## Data and commands
 
-Open `web/index.html` in a browser. It works directly from disk, or you can serve it with
-`python -m http.server -d web 8000` and open http://localhost:8000.
+This section is the one place that explains what data the repository holds, which command builds what, and what
+each option does. The per-command sections further down list the files each command reads and writes.
 
-The atlas covers Pune, Amaravati, Ananthapur, Srikakulam, Godda, Koraput, Udaipur and Ballia:
-73 tehsils and 4,598 MWS. The same results are in `out/csv/` as tables.
+### What is in git, and what is built locally
 
-## Running for new locations
+| Kept in git (inputs) | Built locally, gitignored (outputs and caches) |
+|---|---|
+| Code (`seft/`, `core_seft/`, `web/index.html`, `tools/`, `tests/`, `notebooks/`) | `data/raw/` for every tehsil except the examples (about 2 MB per tehsil) |
+| `knowledge/`, including the published pools `knowledge/pools.json` | `data/geo/geometry_raw.json` (geometry cache written by `fetch`) |
+| `config/`: the locations files with their roles, `examples.json`, `datasets.json` | `web/data/` (atlas bundles; only the Commons Connect forms are kept) |
+| `data/registries/` (intervention registries), `core_seft/models/` (prediction models) | `out/csv`, `out/web`, `out/waterbody` (except `census/`), `out/impact`, `out/priority` |
+| `data/geo/`: `india_states.json`, `geoserver_backfill.json`, `geometry_examples.json` | |
+| `data/raw/` of the **example tehsils** (about 26 MB) | |
+| Evaluation reports: `out/groundtruth/`, `out/waterbody/census/`, `docs/results/` | |
+
+Everything in the right-hand column is rebuilt from the left-hand column by the commands below, so git never has
+to carry a second copy of the CoRE Stack data. The full atlas (40 districts, 227 tehsils) is shared as a published
+page rather than through git.
+
+### The example tehsils
+
+`config/examples.json` lists them, and `.gitignore` whitelists their raw cache (keep the two in step):
+
+| District | Tehsil | Why it is there |
+|---|---|---|
+| Pune (Maharashtra) | Bhor | Western Ghats forest fringe |
+| | Baramati | rainfed dryland with groundwater and canal irrigation; 11 assessed desilting works |
+| | Daund | groundwater- and canal-irrigated; desilting works with likely gains; used by the `core_seft` impact and prediction examples |
+| Godda (Jharkhand) | Basantrai, Mahagama, Pathargama | rainfed rice on the sub-humid eastern plateau (kharif drought, rabi shortfall); the tests and most notebooks use Basantrai |
+| | Sundarpahari | forest (Paharia uplands) |
+
+The two districts overlap the three samples the method draws on: both are in the **watershed pools** and the
+**waterbody pools** (`pools` role in `config/locations.json` and `config/waterbody/locations.json`), and Pune is in
+the **impact** sample (`config/impact/locations.json`, role `test`, with ATECF desilting works). Together they
+show forest and farm systems, groundwater, canal and tank irrigation, desilting and new farm ponds, and stresses
+from groundwater over-extraction to forest degradation. To ship another example (Amaravati would add Melghat forest
+and the cotton belt), add its tehsils to `config/examples.json` and to the whitelist in `.gitignore`, and add
+their geometry to `data/geo/geometry_examples.json`.
+
+Results built from the examples alone differ from the full atlas wherever they depend on tehsils that are not
+there: district summaries and `analyse("district", ...)` (which needs every tehsil of the district), and impact
+estimates, whose controls are untreated waterbodies within 20 km among the cached tehsils. MWS and waterbody
+scores are the same, because both use the published pools.
+
+### First steps after cloning
 
 ```bash
 python -m pip install -r requirements.txt
-export CORE_STACK_API_KEY=...            # your CoRE Stack key; never commit it
-export CORE_STACK_API_VERSION=v2          # optional; v2 is the default and serves every dataset
-
-# 1. say where (names exactly as the CoRE Stack API lists them) and what for (--role, below)
-python -m seft.cli add --state Maharashtra --district Yavatmal --tehsils "Darwha,Pusad,Arni,Digras" --role coverage
-
-# 2. download, check, analyse
-python -m seft.cli fetch                 # API data + GeoServer geometry; cached datasets are skipped
-python -m seft.cli audit                 # lists anything missing or incomplete
-python -m seft.cli run                   # writes out/csv, out/web and web/data (the atlas data)
-# or all three at once:  python -m seft.cli all
+python -m seft.cli examples        # about 30 s, no API key: web/data and out/ for the example tehsils
+python -m pytest -q                # the tests read the example tehsils
 ```
+
+Then open `web/index.html` (directly from disk, or `python -m http.server -d web 8000` and http://localhost:8000).
+`examples` is `run`, `wb-run`, `impact-run` and `impact-farmpond`, each with `--examples`; it replaces what is in
+`web/data/` and `out/`. The notebooks in `notebooks/` also run on the example tehsils.
 
 On Windows, use `python -m pip` rather than `pip`. Windows Application Control often blocks `.venv\Scripts\pip.exe`. After `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1`, run `python -m pip install -r requirements.txt`. If `python` is not on PATH in that shell, use `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. Set the API key in PowerShell with `$env:CORE_STACK_API_KEY = "..."` and, if needed, `$env:CORE_STACK_API_VERSION = "v2"`. These last only for that session.
 
-Open `web/index.html` again: new districts appear on the India map and in the district list.
-No HTML changes are needed.
+### Modules, locations files and commands
 
-### Location roles
+There are three modules. Each has its own locations file (the worklist of districts and tehsils, with roles), a
+command that downloads data and commands that build outputs. Every command is `python -m seft.cli <name>`.
+
+| Module | Locations file | Download | Build | Writes |
+|---|---|---|---|---|
+| Watersheds and villages | `config/locations.json` | `fetch` | `run` | `web/data/index`, `d_<district>`, `v_<district>`; `out/csv/` |
+| Waterbodies | `config/waterbody/locations.json` | `wb-fetch` | `wb-run` | `web/data/waterbody/index`, `w_<district>`; `out/waterbody/` |
+| Impact (desilting, new farm ponds) | `config/impact/locations.json` and `data/registries/` | `wb-fetch` | `impact-link`, `impact-run`, `impact-farmpond` | `web/data/waterbody/impact`, `imp_<district>`, `fp`, `fp_<district>`; `out/impact/` |
+
+The modules build on each other: a waterbody page needs its district's watershed bundle (MWS context), and the
+impact module needs the waterbody layers. So for any district the order is `fetch`, `run`, `wb-fetch`, `wb-run`,
+then `impact-run` and `impact-farmpond`. Adding a location to a module also adds it, as `coverage`, to the
+modules it depends on (`config/README.md`).
+
+* **`fetch` / `wb-fetch`** download into `data/raw/<state>/<district>/<tehsil>/` (and geometry into
+  `data/geo/geometry_raw.json`). They need `CORE_STACK_API_KEY`; `wb-fetch` and `impact-build-registry` also need
+  GeoServer on port 8443. Cached files are skipped, so re-running only fills gaps. `audit` / `wb-audit` list what
+  is missing; they read the cache and write nothing.
+* **`run` / `wb-run` / `impact-run` / `impact-farmpond`** read only the cache, `knowledge/` and `config/`, never the
+  network. `run` refuses to start if a tehsil of its locations file is not cached, and names the command to fix
+  it. `all` is `fetch`, `validate` and `run`; `wb-all` is `wb-fetch`, `wb-validate` and `wb-run`.
+* **`add` / `wb-add`** write a district and its tehsils, with `--role`, into a locations file (names exactly as
+  CoRE Stack's `get_active_locations` spells them).
+* **`examples`** builds every module from the example tehsils (above).
+
+### Options
+
+| Option | Commands | What it does |
+|---|---|---|
+| `--locations FILE` | `add`, `fetch`, `audit`, `run`, `all`, and the `wb-` equivalents | The worklist to use instead of the module's default locations file. Use a small file of your own to fetch and build only some districts. |
+| `--examples` | `fetch`, `audit`, `run`, `all`, `wb-fetch`, `wb-audit`, `wb-run`, `wb-all`, `impact-link`, `impact-run`, `impact-farmpond` | Only the example tehsils of `config/examples.json` (every locations file is cut down to them). `impact-farmpond --examples` does not replace the published prediction model. |
+| `--merge` | `run`, `all`, `wb-run`, `wb-all` | Keep the atlas districts that this run does not cover. **Without it, the run's districts replace the atlas**: bundles and CSV tables of any other district are deleted from `web/data/`. Use it whenever the locations file is smaller than the atlas you have, e.g. when adding a district from its own file. `mws_all.csv` and `villages_all.csv` are rebuilt over every district in the atlas. |
+| `--update-pools` | `run`, `all`, `wb-run`, `wb-all` | Recompute the percentile pools over the `pools` districts of the locations file (all must be cached), write them with their provenance to `knowledge/pools.json`, and score the run with them. Without it (the default) every run scores with the published pools, whatever districts it covers. Refused with `--examples`. |
+| `--force` | `fetch`, `wb-fetch`, `all`, `wb-all`, `groundtruth` | Download again what is already cached. |
+| `--only NAMES` | `fetch` | Only these datasets (comma-separated names from `config/datasets.json`; village outlines only if `village_geometries` is named). |
+| `--answers FILE` | `run`, `all`; `wb-assess` | Re-assess with community answers saved from the atlas. |
+| `--no-web` | `run`, `wb-run`, `impact-run`, `impact-farmpond` | Write the tables in `out/` only, not the atlas bundles in `web/data/`. |
+| `--knowledge DIR`, `--out DIR` | `run`, `all` (`--out` also for `wb-run`) | Other knowledge or output folders (defaults `knowledge/`, `out/`). |
+| `--registry IDS`, `--no-link`, `--finalize-only` | `impact-run` | Only these registries; use the links already in the registries; rebuild verdicts, notes and averages from `out/impact/records.json` without re-estimating. |
+| `--partial` | `impact-model` | Fit the desilting model even if some impact districts have no bundle (otherwise refused, so a partial build never replaces the published model). |
+
+### Recipes
+
+**Add a district of your own** (scored with the published pools, like any `coverage` district). Keep it in its own
+locations file, so that `fetch` does not try to download the whole atlas:
+
+```bash
+export CORE_STACK_API_KEY=...       # never commit it
+python -m seft.cli add   --locations config/yavatmal.json --state Maharashtra --district Yavatmal --tehsils "Darwha,Pusad,Arni,Digras"
+python -m seft.cli fetch --locations config/yavatmal.json
+python -m seft.cli run   --locations config/yavatmal.json --merge      # --merge keeps the districts already built
+# its waterbodies too:
+python -m seft.cli wb-fetch --locations config/yavatmal.json
+python -m seft.cli wb-run   --locations config/yavatmal.json --merge
+```
+
+**Build the full atlas** (every district of the default locations files; hours, and GeoServer on port 8443):
+
+```bash
+python -m seft.cli fetch && python -m seft.cli run
+python -m seft.cli wb-fetch && python -m seft.cli wb-run
+python -m seft.cli impact-link && python -m seft.cli impact-run && python -m seft.cli impact-farmpond
+python -m seft.cli impact-model     # desilting prediction model, after impact-run
+```
+
+**Change the pools sample** (thresholds change for every district):
+
+```bash
+python -m seft.cli add --state ... --district ... --tehsils "..." --role pools   # or remove a district's pools role
+python -m seft.cli fetch
+python -m seft.cli run --update-pools        # the default locations file, no --merge, so no district keeps old thresholds
+python -m seft.cli wb-run --update-pools     # the waterbody pools are separate
+```
+
+Bump `knowledge/manifest.json` before releasing a knowledge pack with new pools.
+
+**After editing `knowledge/`**: `validate` (and `wb-validate`), then `run` / `wb-run` with the locations you have
+built (`--examples` in a fresh clone). Text-only changes to interventions: `refresh-knowledge`. Without any raw
+cache, `python -m seft.rescore` re-scores the atlas already in `web/data/` from its stored indicators.
+
+### Location roles and the pools
 
 Every district in a locations file carries `roles`, which say what it is for:
 
@@ -61,12 +176,9 @@ Every district in a locations file carries `roles`, which say what it is for:
 |---|---|---|
 | `pools` | The sample for the percentile pools: the thresholds of every pooled signal are percentiles over these MWS (watersheds) or waterbodies (waterbodies). | The eight original districts (Pune, Amaravati, Ananthapur, Srikakulam, Godda, Koraput, Udaipur, Ballia), in both `config/locations.json` and `config/waterbody/locations.json`. |
 | `groundtruth` | Compared with independent labels. Watersheds: the tehsils of `final_ground_truth.json`, in `config/groundtruth/locations.json` (rebuilt by `groundtruth`). Waterbodies: the Water Body Census fields matched by CoRE Stack (`wb-census`). | 29 ground-truth districts (watersheds); the eight original districts for the census comparison (run on 22 Nov 2026). |
-| `coverage` | Extra districts fetched to extend the atlas, or cached on demand by `core_seft` (listed in `data/index.json`). Scored with the published pools; never used to compute them. | Chittoor, Hazaribagh. |
+| `coverage` | Extra districts fetched to extend the atlas, or cached on demand by `core_seft` (listed in `data/index.json`). Scored with the published pools; never used to compute them. | The other 32 districts. |
 
-`knowledge/pools.json` records under `provenance` which districts its MWS and waterbody pools were computed
-over. **The published pools (24 Nov 2026) were computed over all ten districts**, because the run that added
-Chittoor and Hazaribagh pooled over every district before roles existed. `run --update-pools` (and
-`wb-run --update-pools`) recompute them over the eight `pools` districts only.
+`config/impact/locations.json` has its own roles (`reference`, `test`, `coverage`; `config/README.md`).
 
 ```bash
 python -m seft.cli add --state ... --district ... --tehsils "..." --role coverage      # default
@@ -76,44 +188,45 @@ python -m seft.cli wb-add --state ... --district ... --tehsils "..." --role pool
 ```
 
 Adding a role to a district already listed keeps its other roles (a `coverage` district given `pools` becomes
-`pools` only).
+`pools` only). Tehsils added to a pools district by another module are listed under `coverage_tehsils` and left
+out of its sample (Velhe in Pune's watershed entry).
 
-Which thresholds a run uses:
+The pools are computed separately for the three samples:
 
-* **By default `run` and `wb-run` score with the published pools** in `knowledge/pools.json`, whichever districts
-  are in the run. A new `coverage` district therefore gets exactly the thresholds of the atlas:
-  ```bash
-  python -m seft.cli add --locations config/yavatmal.json --state Maharashtra --district Yavatmal --tehsils "..."
-  python -m seft.cli all --locations config/yavatmal.json --merge
-  ```
-  `--merge` keeps the districts already in `web/data/`, and `mws_all.csv` and `villages_all.csv` are rebuilt to
-  include every district.
-* **`--update-pools`** recomputes the pools over the `pools` districts of the locations file (their raw data
-  must be cached), writes them and their provenance to `knowledge/pools.json`, and scores every district of the
-  run with them. Use it after adding or removing a `pools` district, with a locations file that holds every
-  district (`python -m seft.cli run --update-pools`), so that no district keeps the old thresholds. With
-  `--merge`, districts kept from the atlas were scored with the previous pools; the command says so. Bump
-  `knowledge/manifest.json` before releasing a knowledge pack with new pools.
-* If `knowledge/pools.json` has no pools yet, the first run computes them over the `pools` districts.
+* **Watershed pools** (`run --update-pools`) and **waterbody pools** (`wb-run --update-pools`) are percentile
+  thresholds over the `pools` districts of each locations file, published in `knowledge/pools.json`.
+* **Impact** has no percentile pools. Each desilting work is compared with untreated waterbodies of the same type
+  within 20 km among the cached tehsils, and averages are taken over the works the run covers. The full-sample
+  results are the prediction models in `core_seft/models/` (built from every impact district; `impact-model`
+  refuses a partial sample) and the reviews in `docs/results/`.
 
-The same flow, with the files each step writes:
+Because the pools are published, nobody needs the pools districts' data to score a district: a fresh clone, a
+`coverage` district and the example tehsils all use `knowledge/pools.json`. Its `provenance` records, for each
+of `mws` and `waterbody`, what went into the pools: the `districts`, the exact `tehsils` of each, the number of
+MWS or waterbodies, when they were computed, and `fetched`, the dates the CoRE Stack data behind them was
+downloaded (CoRE Stack regenerates layers; the waterbodies were renumbered in late November 2026, for example).
+The published pools were computed on 25 Nov 2026 over the eight `pools` districts: 4,598 MWS in 73 tehsils
+(fetched 21 Nov) and 66,052 waterbodies in 74 tehsils (fetched 22 Nov; Velhe is in the waterbody sample only).
+To reproduce them, fetch those tehsils (`fetch`, `wb-fetch` on the default locations files) and run with
+`--update-pools`; the example tehsils are part of both samples.
+
+The flow, with the files each step writes:
 
 ```mermaid
 flowchart LR
-  add["add"] --> loc["config/locations.json"]
-  loc --> fetch["fetch"]
+  ex["config/examples.json"] -.-> loc
+  add["add / wb-add"] --> loc["config/*locations.json"]
+  loc --> fetch["fetch / wb-fetch"]
   fetch --> raw["data/raw/ + data/geo/geometry_raw.json"]
-  loc --> run["run"]
+  loc --> run["run / wb-run / impact-*"]
   raw --> run
-  kn["knowledge/*.json"] --> run
-  run --> csv["out/csv/"]
+  kn["knowledge/*.json + pools.json"] --> run
+  run --> out["out/"]
   run --> webd["web/data/"]
   webd --> atlas["web/index.html"]
-  kn --> gt["groundtruth"]
-  raw --> gt
-  webd --> gt
-  gt --> gto["out/groundtruth/"]
+  run -. "--update-pools" .-> kn
 ```
+
 
 ## What the commands do
 
@@ -141,7 +254,7 @@ Downloads CoRE Stack data for every tehsil in the locations file. Cached complet
   * `data/geo/geometry_raw.json` — MWS polygons, village points and tehsil outlines, keyed `district_slug/tehsil_slug`. The MWS count is the expected row count for MWS-level datasets. `run` later copies these polygons into the atlas bundles.
   * `data/raw/<state>/<district>/<tehsil>/_response.json.gz` — the tehsil's full API response (presigned S3 links stripped). A dataset added to `config/datasets.json` later is extracted from this file with no new API call.
   * `data/raw/<state>/<district>/<tehsil>/<dataset>.json` — one cache file per dataset, with `rows`, `complete`, `n_rows` and `expected_mws`. These are the only raw inputs `run` needs.
-* **Used by:** `load.py` during `run` and `groundtruth`; `audit` to list gaps. `data/raw/` is gitignored and not shipped; without it, use `python -m seft.rescore` on the existing atlas bundles.
+* **Used by:** `load.py` during `run` and `groundtruth`; `audit` to list gaps. Only the example tehsils' cache is in git (see Data and commands); without a cache, `python -m seft.rescore` re-scores the atlas already in `web/data/`.
 
 What it does, in order:
 
@@ -242,7 +355,7 @@ Steps:
 ## Waterbody atlas
 
 The waterbody atlas uses the same operations as the watershed atlas, on its own locations file
-(`config/waterbody/locations.json`, by default the 73 tehsils of the eight original districts). Each waterbody is
+(`config/waterbody/locations.json`; the same 40 districts as the watershed atlas). Options and the order of commands are in [Data and commands](#data-and-commands). Each waterbody is
 the unit; its landscape context comes from the watershed pipeline through the MWS it lies in, and its villages
 are the villages intersecting that MWS.
 
@@ -433,7 +546,9 @@ the home-MWS values the rules read (`mws_ids`). Add `?atlas=wb` to open it direc
 
 ```
 config/
-  locations.json      districts and tehsils to analyse (edit, or use `seft.cli add`)
+  locations.json      districts and tehsils to analyse, with roles (edit, or use `seft.cli add`)
+  examples.json       the example tehsils whose raw data are kept in git (--examples)
+  waterbody/, impact/ the locations files of the waterbody and impact modules
   datasets.json       get_tehsil_data datasets and whether they are MWS- or village-level
   counts.json         MWS and village counts of the test tehsils (reference)
   groundtruth/        labelled MWS, pathway map, location resolution (see groundtruth command)
@@ -441,18 +556,22 @@ knowledge/            all logic and metadata, editable by experts (see knowledge
 seft/                 Python package (walkthrough below)
 tools/                sheet-rule compiler and ground-truth what-if
 data/
-  geo/                MWS, village and tehsil geometry, India state outlines, GeoServer back-fill of the test districts
-  raw/                downloaded API data (created by fetch; not shipped)
-out/csv/              result tables (mws_<district>.csv, villages_<district>.csv, *_all.csv)
-out/groundtruth/      confusion matrices and detail from the groundtruth command
-out/priority/         must-ask scores per MWS and question (priority command)
-out/WaterStructure_Suitability_Rules_v2.xlsx   site rules in the workbook layout (rules-xlsx command)
-out/web/              atlas bundles before they are copied to web/data (gitignored)
+  geo/                India state outlines, GeoServer back-fill of the test districts, geometry of the example
+                      tehsils (geometry_examples.json); geometry_raw.json is the local cache written by fetch
+  raw/                API data per tehsil: the example tehsils in git, the rest created by fetch (gitignored)
+  registries/         intervention registries (impact module)
+out/                  built locally (gitignored), except the evaluation reports:
+  csv/                result tables (mws_<district>.csv, villages_<district>.csv, *_all.csv)
+  groundtruth/        confusion matrices and detail from the groundtruth command (in git)
+  waterbody/census/   Water Body Census comparison (in git)
+  priority/           must-ask scores per MWS and question (priority command)
+  web/                atlas bundles before they are copied to web/data
 web/
   index.html          the atlas
-  data/               atlas data: index + one bundle per district, as .json and .js, and the CSV tables
-docs/                 CoRE Stack API issues log (CS-01 to CS-73)
-tests/test_offline.py add -> fetch -> audit -> validate -> run against a mock CoRE Stack server
+  data/               atlas data, built locally: index + one bundle per district, as .json and .js, and the CSV tables
+docs/                 CoRE Stack API issues logs, results snapshots (docs/results/), core-seft docs
+tests/                pytest suite (reads the example tehsils); test_offline.py runs add -> fetch -> audit -> validate -> run
+                      against a mock CoRE Stack server
 ```
 
 ## Code walkthrough
@@ -538,7 +657,7 @@ Starts a mock API and GeoServer serving a synthetic district built on Basantrai 
 with the key in the `X-API-Key` header, read from `CORE_STACK_API_KEY`. Both versions work; the loader reads
 either response format (`seft/schema.py`). Direct calls return complete data. The MCP server cuts responses at
 180,000 characters (CS-84), so use it only for small checks; `python -m seft.ingest` can parse saved MCP
-responses if needed. Without network access, `python -m seft.rescore` re-scores the shipped atlas.
+responses if needed. Without network access, `python -m seft.cli examples` builds the atlas from the example tehsils, and `python -m seft.rescore` re-scores an atlas already in `web/data/`.
 
 ## Editing the knowledge
 
@@ -546,11 +665,12 @@ See `knowledge/README.md`. Run `python -m seft.cli validate` after every edit, t
 atlases are in `knowledge/interventions.json` (supply and demand side, with site rules, landscape fit, schemes,
 civil-society practice and sources); after editing only their text, `python -m seft.cli refresh-knowledge` updates the
 page without re-scoring.
-Without the raw API cache, `python -m seft.rescore` re-scores the shipped atlas from its stored indicators
-(refreshed 16 Nov 2026). A variable added after that stays missing until the locations are fetched again.
+Without the raw API cache, `python -m seft.rescore` re-scores the atlas in `web/data/` from its stored
+indicators. A variable added after the bundles were built stays missing until the locations are run again.
 
 ## Testing
 
+`python -m pytest -q` runs the test suite on the example tehsils kept in git (no key or network).
 `python tests/test_offline.py` starts a mock API and GeoServer serving a synthetic district. It runs the
 full new-location workflow on a temporary copy of the repository, including a cut-off `lulc_vector`
 response that must be back-filled, and checks that the district is merged into the atlas. No key or

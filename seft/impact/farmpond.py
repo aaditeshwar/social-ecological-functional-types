@@ -23,7 +23,7 @@ import collections, json, math
 from pathlib import Path
 import warnings
 import numpy as np
-from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir
+from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir, load_locations
 from .notes import render as _render, signed, years_text, rules as note_rules
 
 def render(kind, env, R=None):
@@ -505,9 +505,11 @@ def _unit_label(kind, v):
     return {'district': f'{v} district', 'tehsil': f'{v.split("/")[-1]} tehsil', 'mws': f'micro-watershed {v}'}[kind]
 
 # ------------------------------------------------------------------ main
-def main(wcfg_path=None, out=None, web=True, log=print, seed=7):
+def main(wcfg_path=None, out=None, web=True, log=print, seed=7, model=True):
+    """model=False skips writing the prediction model (core_seft/models/farmpond.json.gz): with --examples the
+    sample is too small to replace the published one."""
     S = settings()
-    wcfg = load_json(wcfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
+    wcfg = load_locations(wcfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
     import os, pickle
     cache = os.environ.get('SEFT_FP_CACHE')       # optional: reuse the loaded panel between runs (a pickle path)
     if cache and Path(cache).exists():
@@ -515,9 +517,9 @@ def main(wcfg_path=None, out=None, web=True, log=print, seed=7):
     else:
         B, MWS = load_panel(wcfg, S['years']['series'], log)
         if cache: pickle.dump((B, MWS), open(cache, 'wb'))
-    return run_panel(B, MWS, S, out, web, log, seed)
+    return run_panel(B, MWS, S, out, web, log, seed, model=model)
 
-def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7):
+def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, model=True):
     """Everything after loading: units, estimates, records, averages, notes and bundles (used by main and tests)."""
     warnings.filterwarnings('ignore')
     S = S or settings(); R = note_rules(); rng = np.random.default_rng(seed)
@@ -622,8 +624,10 @@ def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7):
                    'cls': u.get('cls'), 'sig': u.get('sig'), 'verdict': 'not_assessable', 'reason': reason, 'effects': None, 'flags': []}
             rec['note'] = render('fp_waterbody', {**wb_env({**rec, 'effects': {o: {'main': None, 'early': None} for o in OUTS}}, S, labels), 'reason': reason}, R)
             records[str(u['id'])] = rec
-    model = build_farmpond_model(model_rows, S['heterogeneity'], S.get('version', ''), Y, log)
-    save_model(model, 'farmpond', Path(out or OUT), log)
+    if model:
+        save_model(build_farmpond_model(model_rows, S['heterogeneity'], S.get('version', ''), Y, log), 'farmpond', Path(out or OUT), log)
+    else:
+        log('  prediction model not written (--examples): core_seft/models/farmpond.json.gz keeps the published model')
     na = S.get('not_assessed', {})
     per_old, eff, premium = effectiveness(U, S, in_scope - set(na), log)
     status = statuses(B, U, records, per_old, S, in_scope, na)

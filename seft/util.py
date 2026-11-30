@@ -15,7 +15,16 @@ def knowledge_dir():
     return Path(p) if p is not None else ROOT / 'knowledge'
 
 def geom_path():
+    """The geometry cache fetch writes (gitignored)."""
     return data_root() / 'geo' / 'geometry_raw.json'
+
+def load_geometry():
+    """MWS, village and tehsil geometry keyed 'district/tehsil': the example tehsils kept in git
+    (data/geo/geometry_examples.json) overlaid by the local cache that fetch writes (data/geo/geometry_raw.json)."""
+    geo = {}
+    for p in (data_root() / 'geo' / 'geometry_examples.json', geom_path()):
+        if p.exists(): geo.update(load_json(p))
+    return geo
 
 def set_data_root(p):
     """Point the raw cache and geometry at a folder (library use). None restores the repo default."""
@@ -157,8 +166,64 @@ def write_pools(part, pools, provenance):
     p.write_text(json.dumps(d, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
     return p
 
+# ------------------------------------------------------------------ example tehsils
+# config/examples.json lists the tehsils whose raw cache and atlas files are kept in git, so that a fresh clone
+# can open the atlas, run the tests and notebooks, and rebuild the examples with `--examples`. Everything else
+# (other tehsils' raw cache, web/data bundles, out/) is built locally by fetch and run and is not tracked.
+EXAMPLES_PATH = ROOT / 'config' / 'examples.json'
+_examples: ContextVar = ContextVar('seft_examples', default=False)
+
+def examples():
+    """{(state, district): [tehsils]} of config/examples.json."""
+    d = load_json(EXAMPLES_PATH)
+    return {(x['state'], x['district']): list(x['tehsils']) for x in d['districts']}
+
+def set_examples(on=True):
+    """Restrict every locations file read through load_locations to the example tehsils (the CLI's --examples)."""
+    return _examples.set(bool(on))
+
+def examples_only():
+    return _examples.get()
+
+def restrict(cfg, keep):
+    """A locations document cut down to the tehsils in keep ({(state, district): [tehsils]}); roles and
+    coverage_tehsils are kept for the remaining tehsils."""
+    out = []
+    for d in cfg['districts']:
+        ts = set(keep.get((d['state'], d['district']), []))
+        if not ts: continue
+        e = {**d, 'tehsils': [t for t in d['tehsils'] if t in ts]}
+        if d.get('coverage_tehsils'): e['coverage_tehsils'] = [t for t in d['coverage_tehsils'] if t in ts]
+        if e['tehsils']: out.append(e)
+    return {**{k: v for k, v in cfg.items() if k != 'districts'}, 'districts': out}
+
+def load_locations(p):
+    """Read a locations file; with --examples (set_examples), only its example tehsils."""
+    cfg = load_json(p)
+    return restrict(cfg, examples()) if examples_only() else cfg
+
+def pool_provenance(tehsils, part):
+    """What went into a pool: {'tehsils': {district: [tehsils]}, 'fetched': {district: [first, last]}} for the
+    (state, district, tehsil) triples of the pools sample. 'fetched' is the range of fetch dates of the cached
+    data (lulc_vector.json for 'mws', swb_layers.json.gz for 'waterbody'), so the CoRE Stack data version behind
+    the thresholds stays known when the raw cache is not shared."""
+    import gzip
+    teh, fet = {}, {}
+    for s, d, t in sorted(tehsils):
+        teh.setdefault(d, []).append(t)
+        f = raw_dir(s, d, t) / ('lulc_vector.json' if part == 'mws' else 'swb_layers.json.gz')
+        if not f.exists(): continue
+        try:
+            doc = json.load(gzip.open(f, 'rt', encoding='utf-8')) if f.suffix == '.gz' else load_json(f)
+            day = str(doc.get('fetched') or '')[:10]
+        except Exception:
+            day = ''
+        if day:
+            lo, hi = fet.get(d, [day, day]); fet[d] = [min(lo, day), max(hi, day)]
+    return {'tehsils': teh, 'fetched': fet}
+
 def iter_locations(cfg=None):
-    cfg = cfg or load_json(ROOT / 'config' / 'locations.json')
+    cfg = cfg or load_locations(ROOT / 'config' / 'locations.json')
     for d in cfg['districts']:
         for t in d['tehsils']:
             yield d['state'], d['district'], t

@@ -189,13 +189,7 @@ There is no separate pack-source tree. Author the rules in `knowledge/`.
 
 * Watershed: `variables.json`, `contexts.json`, `archetypes.json`, `signals.json`, `taxonomy.json`, `causal_graph.json`, `schemes.json`, `questions.json`, `interventions.json`, `sources.json`, `commons_connect.json`.
 * Waterbody: `knowledge/waterbody/{types,variables,signals,roles,rules,schemes,questions,sources}.json`.
-* `knowledge/pools.json` — **do not hand-edit**. After a `run` / `wb-run` whose thresholds should become the published pools, regenerate it from the atlas indexes:
-
-  ```bash
-  python -c "from core_seft.knowledge import dump_pools_from_atlas; print(dump_pools_from_atlas())"
-  ```
-
-  That overwrites `knowledge/pools.json` from `web/data/index.json` and `web/data/waterbody/index.json`. Skip this for a wording-only patch.
+* `knowledge/pools.json` — **do not hand-edit**. `run --update-pools` and `wb-run --update-pools` (over the full default locations files, not `--examples`) write it with its provenance (districts, tehsils, counts, compute and fetch dates); see the README, "Data and commands". `core_seft.knowledge.dump_pools_from_atlas` (copies the pools from a full atlas's `web/data` indexes, keeping the provenance) is only for older builds. Skip this for a wording-only patch.
 
 **Leave out of the pack** (do not zip): `knowledge/README.md`, `knowledge/waterbody/README.md`, `__init__.py`, `__pycache__`. `sheet_rules.json` is for the atlas ground-truth CLI, not `analyse`; including it in the zip is harmless because install copies every `*.json`.
 
@@ -204,11 +198,13 @@ Check expressions and ids, then (if scoring changed) rebuild atlas outputs so po
 ```bash
 python -m seft.cli validate
 python -m seft.cli wb-validate
-# if signals, rules, variables or pools changed:
-python -m seft.cli run --merge
-python -m seft.cli wb-run --merge
-# then dump_pools_from_atlas as above
+# if signals, rules or variables changed (over the full locations files; --examples in a clone without them):
+python -m seft.cli run
+python -m seft.cli wb-run
+# if the pools sample changed: run --update-pools and wb-run --update-pools instead
 ```
+
+Commands, options (`--merge`, `--update-pools`, `--examples`) and what is kept in git are explained in one place in the README, "Data and commands".
 
 Commit the JSON (including `manifest.json` and `pools.json` if regenerated) on `main` as usual.
 

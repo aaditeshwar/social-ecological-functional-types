@@ -1,14 +1,47 @@
 __pycache__/
 .venv/
 *.egg-info/
-data/raw/
-data/responses/
-out/web/
 *.pyc
-out/waterbody/web/
-out/priority/
-
-out/impact/web/
-out/impact/farmpond/web/
-out/impact/farmpond/records.json
+data/responses/
 notebooks/reports/
+
+# ---------------------------------------------------------------------------------------------------------------
+# Data. Git holds the inputs (code, knowledge, config, registries, models) and the raw cache of the example
+# tehsils in config/examples.json. Everything fetch, run and the other commands build is local:
+#   python -m seft.cli examples        builds the atlas from the example tehsils (no API key)
+#   python -m seft.cli fetch / run     add more districts (README, "Data and commands")
+# Keep the example whitelist below in step with config/examples.json.
+
+# raw cache: only the example tehsils
+data/raw/*
+!data/raw/jharkhand/
+data/raw/jharkhand/*
+!data/raw/jharkhand/godda/
+data/raw/jharkhand/godda/*
+!data/raw/jharkhand/godda/basantrai/
+!data/raw/jharkhand/godda/mahagama/
+!data/raw/jharkhand/godda/pathargama/
+!data/raw/jharkhand/godda/sundarpahari/
+!data/raw/maharashtra/
+data/raw/maharashtra/*
+!data/raw/maharashtra/pune/
+data/raw/maharashtra/pune/*
+!data/raw/maharashtra/pune/baramati/
+!data/raw/maharashtra/pune/bhor/
+!data/raw/maharashtra/pune/daund/
+
+# geometry cache written by fetch (the example tehsils' geometry is data/geo/geometry_examples.json)
+data/geo/geometry_raw.json
+
+# atlas data: built by run, wb-run, impact-run and impact-farmpond (or `examples`); only the Commons Connect
+# forms, which refresh-knowledge writes from knowledge/commons_connect.json, are kept
+web/data/*
+!web/data/commons_connect.json
+!web/data/commons_connect.js
+
+# outputs: built locally, except the evaluation reports of groundtruth and wb-census
+out/*
+!out/groundtruth/
+!out/waterbody/
+out/waterbody/*
+!out/waterbody/census/

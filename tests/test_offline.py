@@ -24,7 +24,7 @@ YEARS = [str(y) for y in range(2017, 2025)]
 rnd = random.Random(1)
 
 def build_world():
-    G = json.loads((REPO / 'data' / 'geo' / 'geometry_raw.json').read_text())['godda/basantrai']
+    G = json.loads((REPO / 'data' / 'geo' / 'geometry_examples.json').read_text())['godda/basantrai']
     mws = {}
     for uid, enc in G['mws'].items():
         rings = decode(enc)

@@ -16,7 +16,7 @@ Steps per tehsil:
 5. Home MWS: the MWS listed most often by the fragments (ties: the largest fragment's first MWS).
 """
 import collections, gzip, json, math
-from ..util import ROOT, load_json, raw_dir, iter_locations
+from ..util import ROOT, load_json, raw_dir, iter_locations, load_locations
 from ..expr import evaluate
 from .layers import LAYERS_FILE
 
@@ -173,7 +173,7 @@ def build_tehsil(state, district, tehsil, types, log=print):
     return bodies, stats
 
 def build_all(cfg=None, kdir=None, log=print):
-    cfg = cfg or load_json(ROOT / 'config' / 'waterbody' / 'locations.json')
+    cfg = cfg or load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
     from ..util import knowledge_dir
     types = load_json((kdir or knowledge_dir() / 'waterbody') / 'types.json')
     out, stats = [], {}

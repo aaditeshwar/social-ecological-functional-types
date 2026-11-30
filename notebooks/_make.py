@@ -123,16 +123,20 @@ except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
 ])
 
 write('03_district_and_tehsil.ipynb', [
-    md('# District then tehsil\n\nNo community answers. Tehsil rows on the district result are a drill-down list. Both kinds have an `intro_note` (size, mix, common stresses).'),
-    code(SETUP + '''
+    md('# District then tehsil\n\nNo community answers. Tehsil rows on the district result are a drill-down list. Both kinds have an `intro_note` (size, mix, common stresses).\n\nA district needs every one of its tehsils. The repository ships four of Godda\'s nine (the example tehsils in `config/examples.json`), so with `FETCH = False` the district cell reports the miss; set `FETCH = True` with `CORE_STACK_API_KEY` set to download the other five (or run `python -m seft.cli fetch`).'),
+    code(SETUP + '''from core_seft import CacheMiss
+FETCH = False
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
-d = s.analyse("district", state="Jharkhand", district="Godda", fetch=False)
-print(d.identity)
-print("intro_note:", d.intro_note)
-print("mix", d.mix)
-print("context", d.context)
-print("top interventions", d.interventions[:8])
-print("tehsils", d.tehsils)
+try:
+    d = s.analyse("district", state="Jharkhand", district="Godda", fetch=FETCH)
+    print(d.identity)
+    print("intro_note:", d.intro_note)
+    print("mix", d.mix)
+    print("context", d.context)
+    print("top interventions", d.interventions[:8])
+    print("tehsils", d.tehsils)
+except CacheMiss as e:
+    print("district skipped:", e)
 t = s.analyse("tehsil", state="Jharkhand", district="Godda", tehsil="Basantrai", fetch=False)
 print("tehsil intro_note:", t.intro_note)
 print("tehsil mix", t.mix["dominant"], "n_mws", t.identity["n_mws"])
@@ -161,7 +165,7 @@ print("intro_note:", r.intro_note)
 ])
 
 write('05_impact_and_predict.ipynb', [
-    md('# Predict impact and site suitability\n\n`site_suitability` only needs a dict of site values (no cache). `predict_impact` looks up the micro-watershed (or waterbody) in `data_dir` — Pune/Daund if that cache is present, otherwise the cell prints the miss.\n\n`kind="waterbody-impact"` on `analyse` is the **observed** effect of a recorded work. `predict_impact` is the **expected** effect of a proposed pond or desilting, from the models in `core_seft/models`.'),
+    md('# Predict impact and site suitability\n\n`site_suitability` only needs a dict of site values (no cache). `predict_impact` looks up the micro-watershed (or waterbody) in `data_dir`: Daund (Pune), one of the example tehsils kept in git, otherwise the cell prints the miss.\n\n`kind="waterbody-impact"` on `analyse` is the **observed** effect of a recorded work. `predict_impact` is the **expected** effect of a proposed pond or desilting, from the models in `core_seft/models`.'),
     code(SETUP + '''from core_seft import CacheMiss, CoreSeftError
 
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
@@ -173,9 +177,9 @@ rows = s.site_suitability({
 })
 print([(x["structure"], x["verdict"]) for x in rows[:8]])
 print("n structures", len(rows))'''),
-    code('''# Predicted cropping-intensity gain of a new lined farm pond. Needs a cached MWS (Pune here).
+    code('''# Predicted cropping-intensity gain of a new lined farm pond. Needs a cached MWS (Daund, Pune: an example tehsil).
 try:
-    p = s.predict_impact("new_pond", state="Maharashtra", district="Pune", mws="25_14510",
+    p = s.predict_impact("new_pond", state="Maharashtra", district="Pune", mws="18_63286",
                          type="farm_pond", area_ha=0.3, lined=True, fetch=False)
     print("predicted pp", p["predicted"])
     print("group", p["group"])
@@ -186,7 +190,7 @@ except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
     code('''# Desilting: needs an existing waterbody and volume_m3.
 try:
     d = s.predict_impact("desilting", state="Maharashtra", district="Pune",
-                         waterbody=7809068, volume_m3=5000, fetch=False)
+                         waterbody=7806220, volume_m3=5000, fetch=False)
     print("predicted weeks", d["predicted"], "range95_single", d.get("range95_single"))
 except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError, TypeError) as e:
     print("predict desilting skipped:", type(e).__name__, e)'''),
@@ -203,7 +207,7 @@ try:
     both = s.site_suitability(
         {"slope_pct": 3, "stream_order": 2, "catchment_ha": 4,
          "drainage_distance_m": 100, "land_use": "single kharif", "soil_group": "C"},
-        state="Maharashtra", district="Pune", mws="25_14510", area_ha=0.3, fetch=False,
+        state="Maharashtra", district="Pune", mws="18_63286", area_ha=0.3, fetch=False,
     )
     with_pred = [x for x in both if x.get("impact")]
     print("with predicted impact", [(x["structure"], x["verdict"], (x.get("impact") or {}).get("predicted")) for x in with_pred[:5]])
@@ -305,8 +309,8 @@ for g in ft["groups"]:
 WB = [
     ("9611481", "village pond: siltation, fishery"),
     ("9595704", "canal-fed: siltation / fishery"),
-    ("9585505", "canal tail shortfall"),
-    ("9664717", "river dry-season loss"),
+    ("9633707", "canal tail shortfall"),
+    ("9628042", "river dry-season loss"),
 ]
 written = []
 for uid, teh, why in MWS:

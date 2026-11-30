@@ -16,7 +16,7 @@ from collections import defaultdict
 
 from .fetch import API_BASE, API_VERSION, _get, _key
 from .geo import encode_geom
-from .util import raw_dir, load_json, knowledge_dir, iter_locations
+from .util import raw_dir, load_json, knowledge_dir, iter_locations, load_locations
 
 FILE = 'village_geometries.json.gz'
 SIMPLIFY = 0.0001   # degrees (about 10 m)
@@ -144,7 +144,7 @@ def write_web(cfg=None, outdir=None, log=print, prune=False):
     MWS it lists (rule above) with share and hectares, and its tehsil; plus the rule and note spec."""
     from pathlib import Path
     from .util import ROOT, slug, dump_json
-    cfg = cfg or load_json(ROOT / 'config' / 'locations.json')
+    cfg = cfg or load_locations(ROOT / 'config' / 'locations.json')
     outdir = Path(outdir or ROOT / 'web' / 'data')
     S = settings()
     kd = knowledge_dir()

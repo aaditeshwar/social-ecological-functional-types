@@ -57,10 +57,10 @@ class Predictor:
         """MWS (and tehsil) holding a point, from the cached geometry."""
         from shapely.geometry import Point
         from seft.geo import to_shape
-        from seft.util import geom_path, load_json, gs_slug
-        p = geom_path()
-        if not p.exists(): raise CoreSeftError('no cached geometry: fetch the district first (fetch_district)')
-        geo = load_json(p); pt = Point(lon, lat); pre = gs_slug(district) + '/'
+        from seft.util import load_geometry, gs_slug
+        geo = load_geometry()
+        if not geo: raise CoreSeftError('no cached geometry: fetch the district first (fetch_district)')
+        pt = Point(lon, lat); pre = gs_slug(district) + '/'
         for key, g in geo.items():
             if not key.startswith(pre): continue
             for uid, enc in (g.get('mws') or {}).items():

@@ -87,7 +87,8 @@ def _r(x, n=3):
 def write_web(records, villages, clusters, meta, K, cfg, outdir, geom_path=None):
     """index.json (knowledge, India map, district summaries) and one bundle per district."""
     outdir = Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
-    geo = load_json(geom_path or ROOT / 'data' / 'geo' / 'geometry_raw.json')
+    from .util import load_geometry
+    geo = load_json(geom_path) if geom_path else load_geometry()
     states = load_json(ROOT / 'data' / 'geo' / 'india_states.json')
     var_ids = [v['id'] for v in K['variables']['variables'] if not v.get('series')] + ['rain_norm']
     var_ids = list(dict.fromkeys(var_ids))

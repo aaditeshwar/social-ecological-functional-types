@@ -11,7 +11,7 @@ are kept), as `run` does with out/web and out/csv for watersheds.
 """
 import collections, csv, json, math, re, shutil
 from pathlib import Path
-from ..util import ROOT, load_json, slug, iter_locations, raw_dir
+from ..util import ROOT, load_json, slug, iter_locations, raw_dir, load_locations
 from .build import build_all
 from .context import mws_context, attach
 from .villages import build_profiles
@@ -83,11 +83,10 @@ def tehsil_shapes(B, geo=None):
     """{district: {tehsil: prepared polygon}} for every fetched tehsil of the districts in B (data/geo/geometry_raw.json)."""
     from shapely.prepared import prep
     from ..geo import to_shape
-    from ..util import geom_path, gs_slug
+    from ..util import load_geometry, gs_slug
     if geo is None:
-        p = geom_path()
-        if not p.exists(): return {}
-        geo = load_json(p)
+        geo = load_geometry()
+        if not geo: return {}
     names = collections.defaultdict(set)
     for b in B: names[b['district']].add(b['tehsil'])
     out = {}
@@ -289,13 +288,16 @@ def main(cfg_path=None, out=None, merge=False, web=True, update_pools=False, log
     in this run) and write them to knowledge/pools.json; otherwise score with the published pools."""
     from ..util import with_role, pools_doc, write_pools, district_roles
     import datetime
-    cfg = load_json(cfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
+    cfg = load_locations(cfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
     missing = [(d, t) for s, d, t in iter_locations(cfg) if not (raw_dir(s, d, t) / 'swb_layers.json.gz').exists()]
     if missing:
         names = ', '.join(f'{d}/{t}' for d, t in missing[:8]) + (' ...' if len(missing) > 8 else '')
         raise SystemExit(f'No waterbody layers for {len(missing)} tehsil(s): {names}\nRun `python -m seft.cli wb-fetch` first.')
     pub = pools_doc().get('waterbody')
     pool_d = [d['district'] for d in with_role(cfg, 'pools')['districts']]
+    from ..util import examples_only, pool_provenance
+    if update_pools and examples_only():
+        raise SystemExit('--update-pools needs every pools district; it cannot be used with --examples.')
     if update_pools or not pub:
         if not pool_d: raise SystemExit("No district in the locations file has the 'pools' role.")
         log(f"  pooling waterbody thresholds over the 'pools' districts: {', '.join(pool_d)}")
@@ -304,7 +306,8 @@ def main(cfg_path=None, out=None, merge=False, web=True, update_pools=False, log
         B, stats, types, K, pools = score_all(cfg, log=log, pool_districts=set(pool_d), pool_tehsils=pool_t)
         write_pools('waterbody', {k: {t: [_num(a), _num(c)] for t, (a, c) in v.items()} for k, v in pools.items()},
                     {'districts': pool_d, 'computed': f'{datetime.date.today()}, wb-run --update-pools',
-                     'n_waterbodies': sum(1 for b in B if (b['district'], b['tehsil']) in pool_t)})
+                     'n_waterbodies': sum(1 for b in B if (b['district'], b['tehsil']) in pool_t),
+                     **pool_provenance(role_tehsils(cfg, 'pools'), 'waterbody')})
         log('  wrote the waterbody pools to knowledge/pools.json (bump knowledge/manifest.json before releasing a pack)')
     else:
         log('  scoring with the published waterbody pools (knowledge/pools.json); --update-pools to recompute')

@@ -24,7 +24,7 @@ export CORE_STACK_API_KEY=...                 # bash
 $env:CORE_STACK_API_KEY = "..."               # PowerShell
 ```
 
-Choose a cache folder. The default is `~/core-seft-data`. Against this repo’s sample districts, point at the repo `data/` folder:
+Choose a cache folder. The default is `~/core-seft-data`. Against the example tehsils kept in this repository (README, "Data and commands"), point at the repo `data/` folder:
 
 ```python
 from core_seft import Session
@@ -125,7 +125,7 @@ bundle.save("kapeta_officer/")           # index.html + mws_<uid>.html, linked
 ```
 
 The atlas carries the selection in its address: `?atlas=vl&district=Godda&tehsil=Basantrai&village=357120` (and `?atlas=ws&district=…&mws=…`, `?atlas=wb&district=…&wb=…`). In a claude.ai artifact, where only an anchor reaches the page, the same selection is written as `#v-godda-357120`, `#m-godda-12-313813` or `#w-godda-<waterbody>`.
-- Data: the village datasets come with `python -m seft.cli fetch` as before; `fetch` now also caches the village outlines per tehsil (`data/raw/<state>/<district>/<tehsil>/village_geometries.json.gz`). Without them `analyse("village")` still works but returns no `outline`, and the report map has no village boundary. `run` writes the Village Atlas bundles (`web/data/v_<district>.json`) next to the district bundles.
+- Data: the village datasets come with `python -m seft.cli fetch` as before (README, "Data and commands"); `fetch` now also caches the village outlines per tehsil (`data/raw/<state>/<district>/<tehsil>/village_geometries.json.gz`). Without them `analyse("village")` still works but returns no `outline`, and the report map has no village boundary. `run` writes the Village Atlas bundles (`web/data/v_<district>.json`) next to the district bundles.
 - Parcels without a census code (detached *kita*, *arazi*, *chak* parts) have no census or intersection data and are not listed.
 
 ## Report
@@ -166,19 +166,19 @@ Waterbody reports follow the same personas: plain notes and Commons Connect step
 import core_seft as cs
 
 # a proposed farm pond in a micro-watershed (or lat=/lon=, or waterbody= for an existing one)
-p = cs.predict_impact("new_pond", state="Maharashtra", district="Pune", mws="25_14510",
+p = cs.predict_impact("new_pond", state="Maharashtra", district="Pune", mws="18_63286",
                       type="farm_pond", area_ha=0.3, lined=True)
 p["predicted"]            # cropping intensity around the pond, percentage points
 p["group"], p["similar"]  # the fifth of assessed ponds it falls in (mean, 95% range, p10-p90) and the most similar ponds
 
 # desilting an existing waterbody
-d = cs.predict_impact("desilting", state="Maharashtra", district="Pune", waterbody=7809068, volume_m3=5000)
+d = cs.predict_impact("desilting", state="Maharashtra", district="Pune", waterbody=7806220, volume_m3=5000)
 d["predicted"], d["range95_single"]   # weeks of water a year
 
 # which structures suit a site, with predicted impact where the model covers the structure
 s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "drainage_distance_m": 100,
                          "land_use": "single kharif", "soil_group": "C"},
-                        state="Maharashtra", district="Pune", mws="25_14510", area_ha=0.3)
+                        state="Maharashtra", district="Pune", mws="18_63286", area_ha=0.3)
 [(x["structure"], x["verdict"]) for x in s]
 ```
 
@@ -219,7 +219,7 @@ The forest settings (trees, leaf size, folds) are `heterogeneity` in `knowledge/
 
 ## Knowledge packs
 
-Tehsils fetched on demand are listed in `data_dir/index.json` under their district with the role `coverage`: they are scored with the published pools in the knowledge pack (`pools.json`, whose `provenance` names the districts the pools were computed over) and never change them. The atlas's own location roles (`pools`, `groundtruth`, `coverage`) are described in the README (Location roles).
+Tehsils fetched on demand are listed in `data_dir/index.json` under their district with the role `coverage`: they are scored with the published pools in the knowledge pack (`pools.json`, whose `provenance` names the districts and tehsils the pools were computed over and when their data were fetched) and never change them. The atlas's own location roles (`pools`, `groundtruth`, `coverage`), the example tehsils kept in git and the `fetch` / `run` commands and their options are described in one place in the README, "Data and commands".
 
 `s.knowledge_version` and `s.library_version` are stamped on every result. `s.refresh_knowledge()` copies the bundled pack into `data_dir/knowledge/`. `s.refresh_knowledge("1.4.0")` tries the matching GitHub Release zip.
 
@@ -242,7 +242,7 @@ Under `notebooks/` (repo only, not required on `pip install`):
 5. `05_impact_and_predict.ipynb` — `predict_impact`, `site_suitability`
 6. `06_report.ipynb` — `report()` HTML briefing
 
-They use a cached district (Godda in this repo; Pune for impact/predict when that cache is present). Keep `CORE_STACK_API_KEY` in the environment, never in the notebook file.
+They use the example tehsils kept in git (`config/examples.json`): Basantrai, Mahagama, Pathargama and Sundarpahari in Godda; Bhor, Baramati and Daund in Pune for impact and prediction. `analyse("district", ...)` needs every tehsil of the district, so notebook 03 reports the miss unless `FETCH = True`. Keep `CORE_STACK_API_KEY` in the environment, never in the notebook file.
 
 Use the same interpreter you installed into (the repo `.venv`). After `pip install -U core-seft` or `pip install -e .`, **restart the notebook kernel** — Python keeps the old `core_seft` in memory, and pack 0.3.0 will refuse library 0.1.x.
 

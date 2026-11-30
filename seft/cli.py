@@ -12,6 +12,7 @@
     python -m seft.cli priority [--district pune]  # must-ask scores of the community questions -> out/priority
     python -m seft.cli run             # indicators, systems, stresses, schemes -> out/csv, out/web and web/data
     python -m seft.cli all             # fetch, validate and run in one go
+    python -m seft.cli examples        # build every atlas from the example tehsils kept in git (no API key)
     python -m seft.cli groundtruth --truth FILE
                                        # fetch ground-truth tehsils, score atlas and sheet rules, write
                                        # confusion matrices to out/groundtruth/
@@ -41,7 +42,8 @@ Waterbody impact (config/impact/locations.json, registries in data/registries/):
     python -m seft.cli impact-model    # desilting prediction model from the published desilting bundles
                                        # -> core_seft/models/desilting.json.gz (run after impact-run)
 
-Common options: --locations FILE (default config/locations.json). For run and wb-run: --answers FILE
+Common options: --locations FILE (default config/locations.json); --examples (only the tehsils of
+config/examples.json, on fetch, audit, run, all and the wb- and impact- data commands). For run and wb-run: --answers FILE
 (community answers saved from the atlas), --merge (keep districts already in the atlas that this run does not
 cover), --update-pools (recompute the percentile pools over the 'pools' districts; otherwise the published
 pools in knowledge/pools.json are used).
@@ -54,7 +56,7 @@ Location roles (each district in a locations file has 'roles'):
 """
 import argparse, sys
 from pathlib import Path
-from .util import ROOT, load_json, dump_json, raw_dir, iter_locations
+from .util import ROOT, load_json, dump_json, raw_dir, iter_locations, load_locations
 
 DEFAULT_LOC = str(ROOT / 'config' / 'locations.json')
 WB_LOC = str(ROOT / 'config' / 'waterbody' / 'locations.json')
@@ -93,10 +95,17 @@ def cmd_impact_farmpond(a):
     from .impact.farmpond import main as fmain
     from .util import set_data_root
     if a.data_root: set_data_root(a.data_root)
-    fmain(web=not a.no_web)
+    fmain(web=not a.no_web, model=not a.examples)
 
 def cmd_impact_model(a):
     from .impact.model import build_desilting_model, save
+    from .util import slug
+    have = {f.stem[4:] for f in (ROOT / 'web' / 'data' / 'waterbody').glob('imp_*.json')}
+    want = {slug(d['district']) for d in load_json(ROOT / 'config' / 'impact' / 'locations.json')['districts']}
+    if want - have and not a.partial:
+        raise SystemExit(f'{len(want - have)} of {len(want)} impact districts have no impact bundle in web/data/waterbody, so '
+                         f'the model would be fitted on part of the sample and replace the published one. Run impact-run over '
+                         f'every impact district first, or pass --partial.')
     from . import __version__ as v
     m = build_desilting_model(version=v)
     if m: save(m, 'desilting', ROOT / 'out' / 'impact')
@@ -137,7 +146,7 @@ def cmd_add(a):
 def cmd_fetch(a):
     from .fetch import fetch_all
     only = a.only.split(',') if a.only else None
-    cfg = load_json(a.locations)
+    cfg = load_locations(a.locations)
     fetch_all(cfg, force=a.force, only=only)
     if not only or 'village_geometries' in only:
         # village outlines (get_village_geometries) for the Village Atlas and analyse/report kind='village';
@@ -148,14 +157,14 @@ def cmd_fetch(a):
 
 def cmd_audit(a):
     from .audit import report
-    report(load_json(a.locations))
+    report(load_locations(a.locations))
 
 def cmd_validate(a):
     from .validate import validate
     return validate(Path(a.knowledge))
 
 def cmd_run(a):
-    cfg = load_json(a.locations); kd = Path(a.knowledge)
+    cfg = load_locations(a.locations); kd = Path(a.knowledge)
     missing = [(s, d, t) for s, d, t in iter_locations(cfg) if not (raw_dir(s, d, t) / 'lulc_vector.json').exists()]
     if missing:
         names = ', '.join(f'{d}/{t}' for _, d, t in missing[:8]) + (' ...' if len(missing) > 8 else '')
@@ -170,13 +179,16 @@ def cmd_run(a):
     pub = pools_doc().get('mws')
     pool_d = {(d['state'], d['district']) for d in with_role(cfg, 'pools')['districts']}
     pool_t = role_tehsils(cfg, 'pools')          # coverage_tehsils of a pools district stay out of the sample
+    if a.update_pools and getattr(a, 'examples', False):
+        raise SystemExit('--update-pools needs every pools district; it cannot be used with --examples.')
     if a.update_pools or not pub:
         if not pool_d: raise SystemExit("No district in the locations file has the 'pools' role.")
         print(f"pooling the signal thresholds over the 'pools' districts: {', '.join(d for _, d in sorted(pool_d))}")
         recs, vill, cl, meta = run(cfg, kd, answers=answers, pool_filter=lambda r: (r['state'], r['district'], r['tehsil']) in pool_t)
+        from .util import pool_provenance
         write_pools('mws', meta['pools'], {'districts': [d for _, d in sorted(pool_d)],
                     'n_mws': sum(1 for r in recs if (r['state'], r['district'], r['tehsil']) in pool_t),
-                    'computed': f'{datetime.date.today()}, run --update-pools'})
+                    'computed': f'{datetime.date.today()}, run --update-pools', **pool_provenance(pool_t, 'mws')})
         print('wrote the MWS pools to knowledge/pools.json (bump knowledge/manifest.json before releasing a pack)')
         if a.merge: print('Note: districts kept from the atlas by --merge were scored with the previous pools; '
                           'run them again (or run every district without --merge) so that all use the new pools.')
@@ -196,17 +208,35 @@ def cmd_run(a):
         from .villages import write_web as write_village_web
         write_village_web(cfg, ROOT / 'web' / 'data', prune=not a.merge)
 
+def cmd_examples(a):
+    """Build every atlas from the example tehsils kept in git (config/examples.json): the watershed and village
+    atlas (run), the waterbody atlas (wb-run), desilting impact (impact-run) and new farm ponds (impact-farmpond).
+    Scores with the published pools; needs no API key. Replaces what is in web/data and out/."""
+    from argparse import Namespace
+    from .util import set_examples
+    set_examples(True)
+    print('== watersheds and villages (run --examples)')
+    cmd_run(Namespace(locations=DEFAULT_LOC, knowledge=str(ROOT / 'knowledge'), out=str(ROOT / 'out'), answers=None,
+                      merge=False, update_pools=False, no_web=False, examples=True))
+    print('== waterbodies (wb-run --examples)')
+    cmd_wb_run(Namespace(locations=WB_LOC, out=str(ROOT / 'out' / 'waterbody'), merge=False, no_web=False, update_pools=False))
+    print('== desilting impact (impact-run --examples)')
+    cmd_impact_run(Namespace(registry=None, no_link=False, no_web=False, finalize_only=False))
+    print('== new farm ponds (impact-farmpond --examples)')
+    cmd_impact_farmpond(Namespace(data_root=None, no_web=False, examples=True))
+    print(f'done: open {ROOT / "web" / "index.html"}')
+
 def cmd_wb_fetch(a):
     from .wb.layers import fetch_all_layers
     from .util import sync_dependencies
     sync_dependencies('waterbody')                # the tehsils fetched here are also in the watershed locations
-    fetch_all_layers(load_json(a.locations), force=a.force)
+    fetch_all_layers(load_locations(a.locations), force=a.force)
     _bundle_check()
 
 def _bundle_check():
     """Waterbody districts whose watershed bundle (web/data/d_<district>.json) is missing: the atlas needs both."""
     from .util import slug
-    wcfg = load_json(ROOT / 'config' / 'waterbody' / 'locations.json')
+    wcfg = load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
     miss = [d['district'] for d in wcfg['districts'] if not (ROOT / 'web' / 'data' / f"d_{slug(d['district'])}.json").exists()]
     if miss:
         print(f"{len(miss)} waterbody district(s) have no watershed bundle yet ({', '.join(miss[:8])}{' ...' if len(miss) > 8 else ''}): "
@@ -214,7 +244,7 @@ def _bundle_check():
 
 def cmd_wb_audit(a):
     from .wb.audit import report
-    report(load_json(a.locations))
+    report(load_locations(a.locations))
 
 def cmd_wb_validate(a):
     from .wb.validate import validate
@@ -246,19 +276,21 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog='python -m seft.cli', description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
     def loc(p): p.add_argument('--locations', default=DEFAULT_LOC, help='locations JSON (default config/locations.json)')
+    def ex(p): p.add_argument('--examples', action='store_true',
+                              help='only the example tehsils listed in config/examples.json (the data kept in git)')
     ROLE_HELP = ("what the district is for: pools (sample for the percentile pools), groundtruth (compared with labels: "
                  "final_ground_truth.json for watersheds, the Water Body Census for waterbodies), coverage (extra districts, "
                  "scored with the published pools; the default). Comma-separated for several.")
     p = sub.add_parser('add', help='add a district and its tehsils to a locations file'); loc(p)
     p.add_argument('--state', required=True); p.add_argument('--district', required=True); p.add_argument('--tehsils')
     p.add_argument('--role', help=ROLE_HELP + ' --role groundtruth alone writes to config/groundtruth/locations.json.')
-    p = sub.add_parser('fetch', help='download API data and geometry'); loc(p)
+    p = sub.add_parser('fetch', help='download API data and geometry'); loc(p); ex(p)
     p.add_argument('--force', action='store_true', help='re-download datasets already cached')
     p.add_argument('--only', help='comma-separated dataset names to fetch')
-    p = sub.add_parser('audit', help='list missing or incomplete datasets'); loc(p)
+    p = sub.add_parser('audit', help='list missing or incomplete datasets'); loc(p); ex(p)
     p = sub.add_parser('validate', help='check knowledge JSONs'); p.add_argument('--knowledge', default=str(ROOT / 'knowledge'))
     for name in ('run', 'all'):
-        p = sub.add_parser(name, help='run the analysis' if name == 'run' else 'fetch + validate + run'); loc(p)
+        p = sub.add_parser(name, help='run the analysis' if name == 'run' else 'fetch + validate + run'); loc(p); ex(p)
         p.add_argument('--knowledge', default=str(ROOT / 'knowledge')); p.add_argument('--out', default=str(ROOT / 'out'))
         p.add_argument('--answers', help='community answers JSON saved from the atlas')
         p.add_argument('--merge', action='store_true', help='keep atlas districts that this run does not cover')
@@ -273,13 +305,13 @@ def main(argv=None):
     p = sub.add_parser('wb-add', help='add a district and its tehsils to the waterbody locations'); wloc(p)
     p.add_argument('--state', required=True); p.add_argument('--district', required=True); p.add_argument('--tehsils')
     p.add_argument('--role', help=ROLE_HELP)
-    p = sub.add_parser('wb-fetch', help='download API data and the GeoServer waterbody layers'); wloc(p)
+    p = sub.add_parser('wb-fetch', help='download API data and the GeoServer waterbody layers'); wloc(p); ex(p)
     p.add_argument('--force', action='store_true', help='re-download what is already cached')
-    p = sub.add_parser('wb-audit', help='list missing layers and datasets for the waterbody atlas'); wloc(p)
+    p = sub.add_parser('wb-audit', help='list missing layers and datasets for the waterbody atlas'); wloc(p); ex(p)
     p = sub.add_parser('wb-validate', help='check the waterbody knowledge JSONs')
     for name in ('wb-run', 'wb-all'):
         p = sub.add_parser(name, help='waterbody atlas: build, score -> out/waterbody and web/data/waterbody' if name == 'wb-run'
-                           else 'wb-fetch + wb-validate + wb-run'); wloc(p)
+                           else 'wb-fetch + wb-validate + wb-run'); wloc(p); ex(p)
         p.add_argument('--out', default=str(ROOT / 'out' / 'waterbody'))
         p.add_argument('--merge', action='store_true', help='keep atlas districts that this run does not cover')
         p.add_argument('--update-pools', action='store_true',
@@ -296,6 +328,8 @@ def main(argv=None):
     p.add_argument('--out', default=str(ROOT / 'out' / 'WaterStructure_Suitability_Rules_v2.xlsx'))
     p = sub.add_parser('priority', help='must-ask scores of the atlas and Commons Connect questions, by MWS -> out/priority')
     p.add_argument('--district', action='append', help='district slug (repeatable); default all in web/data')
+    sub.add_parser('examples', help='build all atlases from the example tehsils kept in git (run, wb-run, impact-run, '
+                   'impact-farmpond with --examples); no API key needed')
     sub.add_parser('refresh-knowledge', help='put the current knowledge files (e.g. interventions) into web/data without re-scoring')
     p = sub.add_parser('wb-assess', help='re-assess waterbodies with community answers saved from the page -> out/waterbody/answers'); wloc(p)
     p.add_argument('--answers', required=True, help='community answers JSON saved from the waterbody atlas')
@@ -318,19 +352,24 @@ def main(argv=None):
     p.add_argument('--scope', choices=['tehsil', 'district'], default='tehsil', help='add the tehsils with records (default) or whole districts')
     p.add_argument('--refresh-locations', action='store_true', help='re-download get_active_locations before resolving names')
     p.add_argument('--no-locations', action='store_true', help='do not add tehsils to the locations files')
-    p = sub.add_parser('impact-link', help='link registry records to atlas waterbodies (after wb-fetch)')
+    p = sub.add_parser('impact-link', help='link registry records to atlas waterbodies (after wb-fetch)'); ex(p)
     p.add_argument('--registry', help='comma-separated registry ids (default: all in data/registries)')
-    p = sub.add_parser('impact-run', help='impact of every registered intervention -> out/impact, web/data/waterbody')
+    p = sub.add_parser('impact-run', help='impact of every registered intervention -> out/impact, web/data/waterbody'); ex(p)
     p.add_argument('--registry', help='comma-separated registry ids (default: all in data/registries)')
     p.add_argument('--no-link', action='store_true', help='use the links already in the registries')
     p.add_argument('--no-web', action='store_true', help='do not copy bundles to web/data/waterbody')
     p.add_argument('--finalize-only', action='store_true', help='rebuild verdicts, notes and averages from out/impact/records.json without re-estimating')
     sub.add_parser('impact-validate', help='check knowledge/impact, config/impact and the registries')
-    sub.add_parser('impact-model', help='desilting prediction model from the published impact bundles -> core_seft/models/desilting.json.gz')
-    p = sub.add_parser('impact-farmpond', help='effect of new farm ponds on cropping around them -> out/impact/farmpond, web/data/waterbody')
+    p = sub.add_parser('impact-model', help='desilting prediction model from the published impact bundles -> core_seft/models/desilting.json.gz')
+    p.add_argument('--partial', action='store_true', help='fit even when some impact districts have no bundle')
+    p = sub.add_parser('impact-farmpond', help='effect of new farm ponds on cropping around them -> out/impact/farmpond, web/data/waterbody'); ex(p)
     p.add_argument('--data-root', help='folder holding raw/ and geo/ (default: data/)')
     p.add_argument('--no-web', action='store_true', help='do not copy bundles to web/data/waterbody')
     a = ap.parse_args(argv)
+    if getattr(a, 'examples', False):
+        from .util import set_examples, EXAMPLES_PATH
+        set_examples(True)
+        print(f'--examples: only the example tehsils of {EXAMPLES_PATH.relative_to(ROOT)}')
     if a.cmd == 'add': cmd_add(a)
     elif a.cmd == 'fetch': cmd_fetch(a)
     elif a.cmd == 'audit': cmd_audit(a)
@@ -345,6 +384,7 @@ def main(argv=None):
     elif a.cmd == 'wb-census': cmd_wb_census(a)
     elif a.cmd == 'wb-assess': cmd_wb_assess(a)
     elif a.cmd == 'refresh-knowledge': cmd_refresh_knowledge(a)
+    elif a.cmd == 'examples': cmd_examples(a)
     elif a.cmd == 'impact-build-registry': cmd_impact_build(a)
     elif a.cmd == 'impact-link': cmd_impact_link(a)
     elif a.cmd == 'impact-run': cmd_impact_run(a)
