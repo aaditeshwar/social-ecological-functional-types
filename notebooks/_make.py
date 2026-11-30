@@ -319,6 +319,17 @@ for p in written:
     html = Path(p).read_text(encoding="utf-8")
     assert "CORE_STACK_API_KEY" not in html
 print(len(written), "pages in", OUT)"""),
+    md("## A village and its micro-watersheds\n\n`analyse(\"village\", ...)` lists the micro-watersheds that hold at least 10% of the village (and always the largest) with their summaries; `report(\"village\", ...)` writes a village page plus one report per micro-watershed, linked to one another."),
+    code("""v = s.analyse("village", state="Jharkhand", district="Godda", uid=357120, fetch=FETCH)
+print(v.intro_note)
+for m in v.mws:
+    print(f"  {m['uid']}  {round(100 * m['share'])}% of the village  {m['area_ha']:.0f} ha  largest={m['largest']}")
+    print("     ", (m.get("intro_note") or "")[:160], "...")"""),
+    code("""for persona in ("facilitator", "expert", "officer"):
+    bundle = s.report("village", state="Jharkhand", district="Godda", uid=357120, persona=persona,
+                      fetch=FETCH, embed_maps=EMBED, map_timeout=20)
+    files = bundle.save(OUT / f"village_357120_{persona}", embed=False)
+    print(persona, "->", [f.name for f in files])"""),
     md("## Answers rebuild the page\n\nAnswers from the village go through `analyse`, so the page is rebuilt (not patched)."),
     code("""a = s.report("mws", persona="expert", **ARGS)
 b = s.report("mws", persona="expert", answers={"sys_rabi_source": "bore"}, **ARGS)

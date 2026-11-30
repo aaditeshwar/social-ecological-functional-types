@@ -323,7 +323,7 @@
       } else if (map.kind === 'vector') {
         bbox = padBbox(mergeBbox(featBbox(map.mask), featBbox(map.outline)));
       } else {
-        bbox = padBbox(featBbox(map.halo) || featBbox(map.mask) || featBbox(map.outline), 0.08, map.min_span);
+        bbox = padBbox(featBbox(map.extent) || featBbox(map.halo) || featBbox(map.mask) || featBbox(map.outline), 0.08, map.min_span);
       }
       if (bbox) {
         var fit = fitAspect(bbox, w);
@@ -396,6 +396,35 @@
     }
     if (map.kind !== 'wms' || map.frame === 'tehsil') addFeat(map.outline, '#78909c', 'none', 1.2);
     addFeat(map.halo, '#e65100', 'none', 2.2, 2.5);
+    (map.features || []).forEach(function (f, k) {
+      // Linked polygons (e.g. the micro-watersheds a village spans): outlined, labelled, clickable.
+      var col = f.color || '#1565c0';
+      geomPaths(f.geometry, bbox, w, h).forEach(function (d) {
+        var NS = 'http://www.w3.org/2000/svg';
+        var c = document.createElementNS(NS, 'path');
+        c.setAttribute('d', d); c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#ffffff'); c.setAttribute('stroke-width', '4.5');
+        svg.appendChild(c);
+        var p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', d); p.setAttribute('fill', col); p.setAttribute('fill-opacity', '0.12');
+        p.setAttribute('stroke', col); p.setAttribute('stroke-width', '2');
+        if (f.href) {
+          p.style.cursor = 'pointer'; p.style.pointerEvents = 'all';
+          var t = document.createElementNS(NS, 'title'); t.textContent = (f.label || '') + ' — open'; p.appendChild(t);
+          p.addEventListener('click', function () { window.open(f.href, f.href.indexOf('#') === 0 ? '_self' : '_blank'); });
+        }
+        svg.appendChild(p);
+      });
+      if (f.label && f.at) {
+        var x = (f.at[0] - bbox[0]) / (bbox[2] - bbox[0]) * w, y = (1 - (f.at[1] - bbox[1]) / (bbox[3] - bbox[1])) * h;
+        var NS2 = 'http://www.w3.org/2000/svg';
+        var tx = document.createElementNS(NS2, 'text');
+        tx.setAttribute('x', x.toFixed(1)); tx.setAttribute('y', y.toFixed(1)); tx.setAttribute('text-anchor', 'middle');
+        tx.setAttribute('font-size', '12'); tx.setAttribute('font-weight', '700'); tx.setAttribute('font-family', 'system-ui,sans-serif');
+        tx.setAttribute('fill', col); tx.setAttribute('stroke', '#ffffff'); tx.setAttribute('stroke-width', '3'); tx.setAttribute('paint-order', 'stroke');
+        tx.textContent = f.label;
+        svg.appendChild(tx);
+      }
+    });
     addFeat(map.mask, UNIT_COLOR, 'none', map.frame === 'tehsil' ? 3 : 2.8, 3);
     (map.markers || []).forEach(function (mk) {
       var dx = bbox[2] - bbox[0] || 1, dy = bbox[3] - bbox[1] || 1;
@@ -466,7 +495,7 @@
         }
         seg('st', v.st_pct); seg('sc', v.sc_pct); seg('ot', v.other_pct);
         tb.appendChild(el('tr', {}, [
-          el('td', {}, [v.name || '']),
+          el('td', {}, [v.href ? el('a', { href: v.href, target: v.href.charAt(0) === '#' || /^[a-z_0-9-]+\.html$/i.test(v.href) ? '_self' : '_blank', rel: 'noopener' }, [v.name || '']) : (v.name || '')]),
           el('td', { class: 'num' }, [v.population != null ? String(v.population) : '—']),
           el('td', {}, [bar]),
           el('td', { class: 'num' }, [litStr(v.literacy)]),
@@ -494,7 +523,7 @@
     var ul = el('ul', { class: 'items' });
     items.forEach(function (it) {
       var t = (it.name || it.id || '') + (it.fit ? ' (' + it.fit + ')' : '');
-      var li = el('li', {}, [el('strong', {}, [t])]);
+      var li = el('li', {}, [el('strong', {}, [it.href ? el('a', { href: it.href, target: /^https?:/.test(it.href) ? '_blank' : '_self', rel: 'noopener' }, [t]) : t])]);
       if (it.what) li.appendChild(document.createTextNode(' — ' + it.what));
       if (it.where) li.appendChild(el('div', { class: 'hint' }, [it.where]));
       (it.extra || []).forEach(function (x) { li.appendChild(el('div', { class: 'hint' }, [x])); });
@@ -596,6 +625,11 @@
     rootEl.innerHTML = '';
     var h = el('header');
     h.appendChild(el('div', { class: 'place' }, [spec.place || '']));
+    if (spec.links && spec.links.length) {
+      h.appendChild(el('nav', { class: 'links' }, spec.links.map(function (l) {
+        return el('a', { href: l.href, target: l.target || '_self', rel: 'noopener' }, [l.label]);
+      })));
+    }
     h.appendChild(el('h1', {}, [spec.title || 'Report']));
     if (spec.persona_label) h.appendChild(el('div', { class: 'persona' }, [spec.persona_label]));
     rootEl.appendChild(h);

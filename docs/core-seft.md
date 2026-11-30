@@ -50,6 +50,12 @@ r = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", ui
               answers={"sys_irrigated_share": "low"})
 print(r.mix["dominant"], [i["name"] for i in r.interventions[:5]])
 
+# a village: the micro-watersheds it falls in, with their summaries
+r = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)   # census village code; tehsil optional
+print(r.intro_note)
+for m in r.mws:          # uid, tehsil, share (of the village), area_ha, largest, intro_note, observed_stresses, atlas
+    print(m["uid"], m["share"], m["observed_stresses"])
+
 # impact of an intervention on a waterbody (registry record, or the intervention passed here)
 r = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="7806220")
 r = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="7805722",
@@ -100,6 +106,16 @@ Must-ask scores use the same rules as `seft.priority` and the Explore / Commons 
 The notes come from the rules in `knowledge/notes.json` (MWS, tehsil, district) and `knowledge/waterbody/notes.json` (waterbody, and the waterbodies of an MWS, tehsil or district), rendered by `seft/intro_notes.py`, which mirrors the atlas page: the same data and answers give the same note. For farm and headwater ponds the waterbody note also says whether the pond's water looks lined or unlined and whether it is a new pond (first wet from 2019), from `seft.impact.farmpond.note_fields` and the thresholds in `knowledge/impact/farmponds.json`; the effect of new ponds on cropping is computed by `impact-farmpond` and shown in the atlas, not by `analyse`. A tehsil query fetches only that tehsil's layers, so its waterbodies are those whose centre lies inside the tehsil boundary (`seft/wb/run.py` `dedupe`); a waterbody listed only in a neighbouring tehsil's layer is counted in the atlas but not here.
 
 `r.to_dict()` is JSON-safe. `detail="full"` adds not-applicable rules and every indicator.
+
+## Villages
+
+A village lists every micro-watershed that holds at least 10% of its area, and always the one that holds the most (`knowledge/villages.json`: `min_share`). The village's area is the sum of its intersections with the district's micro-watersheds (CoRE Stack `mws_intersect_villages`); outlines come from the `get_village_geometries` API.
+
+- `analyse("village", state, district, uid=<census code>)` returns `intro_note` (template `note` in `knowledge/villages.json`), `identity` (name, tehsil, area, atlas link, the rule), `villages` (the village's census, livestock, Mission Antyodaya and facilities profile), `mws` (each listed micro-watershed with its share, hectares, whether it is the largest, its own intro note and flagged stresses, and its atlas link) and `outline`.
+- `report("village", ...)` returns a `ReportBundle`: `index.html`, the village (its note, a map of the village over land use with its micro-watersheds, each clickable, and who lives there), plus one report per micro-watershed (`mws_<uid>.html`) for the chosen persona. The pages link to one another; the village rows of each micro-watershed report link back to the village page or to the atlas. `bundle.save("kapeta/")` writes them (maps embedded unless `embed=False`).
+- Village names in any micro-watershed report link to the village's page in the atlas (`#v-<district>-<code>`).
+- Build the atlas data with `python -m seft.cli village-fetch` (outlines and, where missing, intersections; needs the API key) and `python -m seft.cli village-web` (`web/data/v_<district>.json`).
+- Parcels without a census code (detached *kita*, *arazi*, *chak* parts) have no census or intersection data and are not listed.
 
 ## Report
 

@@ -39,6 +39,8 @@ Waterbody impact (config/impact/locations.json, registries in data/registries/):
                                        # -> out/impact/farmpond and web/data/waterbody (fp.json, fp_<district>.json),
                                        # and the prediction model core_seft/models/farmpond.json.gz
     python -m seft.cli impact-model    # desilting prediction model from the published desilting bundles
+    python -m seft.cli village-fetch [--force]   # village outlines (get_village_geometries) for every tehsil
+    python -m seft.cli village-web     # web/data/v_<district>.json: villages, outlines and the MWS each lists
                                        # -> core_seft/models/desilting.json.gz (run after impact-run)
 
 Common options: --locations FILE (default config/locations.json). For run and wb-run: --answers FILE
@@ -316,6 +318,9 @@ def main(argv=None):
     p.add_argument('--finalize-only', action='store_true', help='rebuild verdicts, notes and averages from out/impact/records.json without re-estimating')
     sub.add_parser('impact-validate', help='check knowledge/impact, config/impact and the registries')
     sub.add_parser('impact-model', help='desilting prediction model from the published impact bundles -> core_seft/models/desilting.json.gz')
+    p = sub.add_parser('village-fetch', help='village outlines from the CoRE Stack API for every tehsil (needs the API key)')
+    p.add_argument('--force', action='store_true')
+    sub.add_parser('village-web', help='village bundles for the atlas -> web/data/v_<district>.json')
     p = sub.add_parser('impact-farmpond', help='effect of new farm ponds on cropping around them -> out/impact/farmpond, web/data/waterbody')
     p.add_argument('--data-root', help='folder holding raw/ and geo/ (default: data/)')
     p.add_argument('--no-web', action='store_true', help='do not copy bundles to web/data/waterbody')
@@ -339,6 +344,10 @@ def main(argv=None):
     elif a.cmd == 'impact-run': cmd_impact_run(a)
     elif a.cmd == 'impact-farmpond': cmd_impact_farmpond(a)
     elif a.cmd == 'impact-model': cmd_impact_model(a)
+    elif a.cmd == 'village-fetch':
+        from .villages import fetch_all as vf, fetch_all_pairs as vp; vf(force=a.force); vp(force=a.force)
+    elif a.cmd == 'village-web':
+        from .villages import write_web as vw; vw()
     elif a.cmd == 'impact-validate':
         from .impact.validate import main as iv; sys.exit(0 if iv() else 1)
     elif a.cmd == 'cc-build':

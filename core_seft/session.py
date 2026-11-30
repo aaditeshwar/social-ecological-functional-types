@@ -19,7 +19,7 @@ from .present import present_mws, present_waterbody, rollup, mws_diff
 from .report import REPORT_KINDS, build as build_report
 
 _DEFAULT = None
-KINDS = ('district', 'tehsil', 'mws', 'waterbody', 'waterbody-impact')
+KINDS = ('district', 'tehsil', 'mws', 'waterbody', 'waterbody-impact', 'village')
 LAYERS_FILE = 'swb_layers.json.gz'
 
 
@@ -465,6 +465,13 @@ class Session:
             raise UnknownEntity('analyse requires state= and district=')
         if kind == 'tehsil' and not tehsil:
             raise UnknownEntity('kind="tehsil" requires tehsil=')
+        if kind == 'village':
+            if not uid:
+                raise UnknownEntity('kind="village" requires uid= (the census village code)')
+            self._activate()
+            from .village import analyse_village
+            return analyse_village(self, state, district, uid, tehsil=tehsil, answers=answers, fetch=fetch,
+                                   detail=detail)
         if kind in ('mws', 'waterbody') and not uid:
             raise UnknownEntity(f'kind="{kind}" requires uid=')
         self._activate()

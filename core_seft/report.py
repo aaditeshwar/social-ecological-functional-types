@@ -9,7 +9,7 @@ from .errors import UnknownEntity
 from .types import ReportResult
 from .present import jsonable
 
-REPORT_KINDS = ('mws', 'waterbody')
+REPORT_KINDS = ('mws', 'waterbody', 'village')
 GEOSERVER = 'https://geoserver.core-stack.org:8443/geoserver'
 _JS = Path(__file__).resolve().parent / 'static' / 'report.js'
 
@@ -543,7 +543,7 @@ def _village_row(v):
     if st_pct is not None and sc_pct is not None:
         other = max(0.0, round(100.0 - st_pct - sc_pct, 1))
     return {
-        'name': v.get('name'), 'population': pop,
+        'id': v.get('id'), 'name': v.get('name'), 'population': pop,
         'st': st, 'sc': sc, 'st_pct': st_pct, 'sc_pct': sc_pct, 'other_pct': other,
         'literacy': jsonable(v.get('literacy_rate')),
         'livestock': v.get('livestock_total'),
@@ -577,6 +577,13 @@ def _village_profile(v):
 
 def _villages_table(r, note):
     vrows = _people(r)
+    try:
+        from .village import atlas_link
+        for v in vrows:
+            if v.get('id') is not None:
+                v['href'] = atlas_link('village', r.district, v['id'])
+    except Exception:
+        pass
     tot = _village_totals(vrows)
     profile = _village_profile(vrows[0]) if len(vrows) == 1 else None
     return {'rows': vrows, 'totals': tot, 'profile': profile, 'note': note}
@@ -1081,6 +1088,11 @@ def build(session, kind, *, state, district, tehsil=None, uid=None, persona=None
           answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30):
     if kind not in REPORT_KINDS:
         raise UnknownEntity(f'report kind must be one of {REPORT_KINDS}, not {kind!r}')
+    if kind == 'village':
+        from .village import build_village_report
+        return build_village_report(session, state=state, district=district, tehsil=tehsil, uid=uid,
+                                    persona=persona, answers=answers, fetch=fetch, embed_maps=embed_maps,
+                                    map_timeout=map_timeout)
     pack = load_report_knowledge(session.knowledge_dir)
     persona_id, pconf = _persona(pack, persona)
     det = detail if detail is not None else pconf.get('detail') or 'summary'
@@ -1211,7 +1223,8 @@ def map_frame(m):
     if m.get('frame') == 'tehsil':
         bbox = _pad_bbox(_feat_bbox(m.get('outline')) or _feat_bbox(m.get('mask')), 0.04)
     else:
-        bbox = _pad_bbox(_feat_bbox(m.get('halo')) or _feat_bbox(m.get('mask')) or _feat_bbox(m.get('outline')),
+        bbox = _pad_bbox(_feat_bbox(m.get('extent')) or _feat_bbox(m.get('halo')) or _feat_bbox(m.get('mask'))
+                         or _feat_bbox(m.get('outline')),
                          0.08, m.get('min_span'))
     if not bbox:
         return None, MAP_W, 360
@@ -1312,6 +1325,8 @@ dl.stats dt {{ color:var(--muted); }}
 dl.stats dd {{ margin:0; text-align:right; font-weight:600; }}
 dl.stats .patchlist {{ margin:.2rem 0 0; padding-left:1.1rem; font:13px/1.5 system-ui,sans-serif; columns:2; }}
 .patchlist a {{ color:var(--accent); font-variant-numeric:tabular-nums; }}
+.links {{ display:flex; flex-wrap:wrap; gap:.4rem .9rem; margin:.35rem 0 0; font:13px system-ui,sans-serif; }}
+.links a {{ color:var(--accent); }}
 .hint {{ font-weight:400; color:var(--muted); font-size:12px; }}
 .map {{ border-radius:.5rem; overflow:hidden; background:#e7e5e4; position:relative; }}
 .map .frame {{ position:relative; background:#ddd6cc; width:100%; }}

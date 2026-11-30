@@ -43,6 +43,9 @@ class AnalyseResult:
     # district / tehsil
     tehsils: list = field(default_factory=list)
     waterbodies: Optional[dict] = None
+    # village: the micro-watersheds it falls in, with their summaries; its outline (seft.geo encoding)
+    mws: list = field(default_factory=list)
+    outline: Optional[str] = None
 
     def to_dict(self):
         keep_empty = {
@@ -86,3 +89,42 @@ class ReportResult:
         from pathlib import Path
         Path(path).write_text(self.to_html(embed=embed, timeout=timeout), encoding='utf-8')
         return path
+
+
+@dataclass
+class ReportBundle:
+    """Several linked report pages (a village cover page, index.html, and one page per micro-watershed)."""
+    kind: str
+    persona: str
+    state: str
+    district: str
+    pages: dict = field(default_factory=dict)      # file name -> page spec
+    tehsil: Optional[str] = None
+    uid: Optional[str] = None
+
+    def to_dict(self):
+        return {'kind': self.kind, 'persona': self.persona, 'uid': self.uid, 'pages': self.pages}
+
+    def html(self, name='index.html'):
+        from .report import html as render_html
+        return render_html(self.pages[name])
+
+    def save(self, folder, embed=None, timeout=30):
+        """Write every page into folder (index.html is the village). Maps are embedded unless embed=False
+        (already embedded when the report was made with report(..., embed_maps=True))."""
+        from pathlib import Path
+        from .report import html as render_html, embed_images
+        import copy
+        folder = Path(folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        embed = True if embed is None else embed
+        out = []
+        for name, spec in self.pages.items():
+            if embed and not spec.get('embedded'):
+                spec = copy.deepcopy(spec)
+                ok, bad = embed_images(spec, timeout=timeout)
+                spec['embed_stats'] = {'fetched': ok, 'failed': bad}
+            p = folder / name
+            p.write_text(render_html(spec), encoding='utf-8')
+            out.append(p)
+        return out

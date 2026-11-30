@@ -181,7 +181,7 @@ let IDX=null, K=null;
 const BUNDLES={};
 const S={tab:"explore", level:"india", district:null, tehsil:null, mws:null, mode:"dominant", modeArg:null, showVillages:true};
 try{const t=localStorage.getItem("wsa_tab"); if(t) S.tab=t;}catch(e){}
-S.atlas="ws"; try{const a=localStorage.getItem("atlas"); if(a==="wb"||a==="ws"||a==="cc") S.atlas=a; const u=location.href.match(/[?#&]atlas=(wb|ws|cc)/); if(u) S.atlas=u[1];}catch(e){}
+S.atlas="ws"; try{const a=localStorage.getItem("atlas"); if(a==="wb"||a==="ws"||a==="cc"||a==="vl") S.atlas=a; const u=location.href.match(/[?#&]atlas=(wb|ws|cc|vl)/); if(u) S.atlas=u[1];}catch(e){}
 const NUMW=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve"];
 function atlasSub(){const t=ATLAS_HEAD[S.atlas][1];
   if(S.atlas==="ws"&&IDX){const n=IDX.districts.reduce((a,d)=>a+(d.n_mws||0),0); return t.replace(/^Eight districts, [\d,]+ micro-watersheds/,`${NUMW[IDX.districts.length]||IDX.districts.length} districts, ${n.toLocaleString("en-IN")} micro-watersheds`);}
@@ -189,6 +189,7 @@ function atlasSub(){const t=ATLAS_HEAD[S.atlas][1];
   return t;}
 const ATLAS_HEAD={ws:["Watershed Systems Atlas","Eight districts, 4,598 micro-watersheds. Each watershed is read as a mixture of farming and land-use systems; a causal knowledge graph turns its indicators into stresses, opportunities and matching government schemes."],
   cc:["Commons Connect","A field visit with the atlas: the landscape, resource mapping and planning forms of Commons Connect, with the questions ranked by how likely their answers are to change what the atlas infers."],
+  vl:["Village Atlas","Each village with the micro-watersheds it falls in: every micro-watershed that holds at least a tenth of the village, and always the one that holds the most, with their summaries. Open a micro-watershed to see its full panel."],
   wb:["Waterbody Atlas","Eight districts, 65,000 ponds, tanks and river reaches. Each waterbody is typed, read through eight years of the water it held, and checked for stresses and opportunities with interventions, community questions and schemes."]};
 
 const TABS=[["explore","Explore"],["graph","Knowledge graph"],["archetypes","System archetypes"],["rules","Observed stresses"],["interventions","Interventions"],["questions","Community questions"],["schemes","Schemes"],["method","Methodology"],["data","Data"]];
@@ -475,14 +476,15 @@ function matchSchemes(m,shares,positive,env,d){
 
 /* ---------- tabs ---------- */
 function renderTabs(){
-  const wb=S.atlas==="wb", cc=S.atlas==="cc", tabs=cc?CCTABS:wb?WTABS:TABS, cur=cc?CC.tab:wb?W.tab:S.tab;
+  const wb=S.atlas==="wb", cc=S.atlas==="cc", vl=S.atlas==="vl", tabs=vl?VLTABS:cc?CCTABS:wb?WTABS:TABS, cur=vl?VL.tab:cc?CC.tab:wb?W.tab:S.tab;
   const sw=xs=>xs.map(([id,l])=>`<button role="tab" aria-selected="${S.atlas===id}" data-a="${id}">${l}</button>`).join("");
-  $("#atlassw").innerHTML=sw([["ws","Watersheds"],["wb","Waterbodies"]]); $("#ccsw").innerHTML=sw([["cc","Commons Connect"]]);
+  $("#atlassw").innerHTML=sw([["ws","Watersheds"],["wb","Waterbodies"],["vl","Villages"]]); $("#ccsw").innerHTML=sw([["cc","Commons Connect"]]);
   $("#atlassw").onclick=$("#ccsw").onclick=e=>{const b=e.target.closest("button"); if(!b||b.dataset.a===S.atlas) return; S.atlas=b.dataset.a; try{localStorage.setItem("atlas",S.atlas)}catch(e){} render();};
   $("#atitle").textContent=ATLAS_HEAD[S.atlas][0]; $("#asub").textContent=atlasSub(); document.title=ATLAS_HEAD[S.atlas][0];
   $("#tabs").innerHTML=tabs.map(([id,l])=>`<button role="tab" aria-selected="${cur===id}" data-tab="${id}">${l}</button>`).join("");
   $("#tabs").onclick=e=>{const b=e.target.closest("button"); if(!b) return;
-    if(S.atlas==="cc"){CC.tab=b.dataset.tab; try{localStorage.setItem("cc_tab",CC.tab)}catch(e){}}
+    if(S.atlas==="vl"){VL.tab=b.dataset.tab;}
+    else if(S.atlas==="cc"){CC.tab=b.dataset.tab; try{localStorage.setItem("cc_tab",CC.tab)}catch(e){}}
     else if(S.atlas==="wb"){W.tab=b.dataset.tab; try{localStorage.setItem("wba_tab",W.tab)}catch(e){}}
     else {S.tab=b.dataset.tab; try{localStorage.setItem("wsa_tab",S.tab)}catch(e){}}
     render();};
@@ -491,6 +493,7 @@ function render(){
   renderTabs();
   if(S.atlas==="wb") return renderWb();
   if(S.atlas==="cc") return renderCC();
+  if(S.atlas==="vl") return renderVl();
   const m=$("#main");
   if(S.tab==="explore") return renderExplore(m);
   if(S.tab==="graph") return renderGraph(m);
@@ -1130,7 +1133,7 @@ function renderMws(p,m,b,d){
     <div class="block"><div class="eyebrow">Suggested schemes (${R.schemes.length})</div>${R.schemes.length?`<div class="tbl"><table><thead><tr><th>Scheme</th><th>Because of</th></tr></thead><tbody>${R.schemes.map(([id,bc])=>{const s=SCH[id];return `<tr><td><b>${esc(s.name)}</b><br><span class="note">${s.level==="state"?esc(s.state):"Central"} · ${esc(s.relevant_components.slice(0,3).join(", "))}</span>${s.caution?`<br><span class="note" style="color:var(--bad)">Caution: ${esc(s.caution)}</span>`:""}</td><td>${bc.map(x=>esc(sLabel(x))).join(", ")}</td></tr>`}).join("")}</tbody></table></div>`:'<p class="muted">No scheme matched.</p>'}
       <p class="note">Schemes follow the stresses that are present${hasApplied(m.u)?" after the community answers":""}.</p></div>
     <div class="block"><div class="eyebrow">Village cluster (${vill.length})</div><p class="note">Villages assigned to this watershed by largest area of overlap. Livestock and census values are for the whole village.</p>
-      ${vill.length?`<div class="tbl"><table><thead><tr><th>Village</th><th class="r">Pop.</th><th class="r">ST</th><th class="r">SC</th><th class="r">Literacy</th><th class="r">Livestock</th><th class="r">Sheep+goat</th><th class="r">Overlap</th></tr></thead><tbody>${vill.map(v=>`<tr><td>${esc(v[1]||v[0])}</td><td class="r num">${v[5]??"–"}</td><td class="r num">${v[5]?Math.round((v[7]||0)/v[5]*100)+"%":"–"}</td><td class="r num">${v[5]?Math.round((v[6]||0)/v[5]*100)+"%":"–"}</td><td class="r num">${v[8]!=null?v[8].toFixed(0)+"%":"–"}</td><td class="r num">${v[9]??"–"}</td><td class="r num">${v[9]!=null?(v[13]||0)+(v[14]||0):"–"}</td><td class="r num">${v[4]!=null?Math.round(v[4]*100)+"%":"–"}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No village falls mainly in this watershed.</p>'}</div>
+      ${vill.length?`<div class="tbl"><table><thead><tr><th>Village</th><th class="r">Pop.</th><th class="r">ST</th><th class="r">SC</th><th class="r">Literacy</th><th class="r">Livestock</th><th class="r">Sheep+goat</th><th class="r">Overlap</th></tr></thead><tbody>${vill.map(v=>`<tr><td><a href="${esc(atlasHref("v",d.slug,v[0]))}" target="_blank" rel="noopener" title="Open this village in the Village Atlas (new tab)">${esc(v[1]||v[0])}</a></td><td class="r num">${v[5]??"–"}</td><td class="r num">${v[5]?Math.round((v[7]||0)/v[5]*100)+"%":"–"}</td><td class="r num">${v[5]?Math.round((v[6]||0)/v[5]*100)+"%":"–"}</td><td class="r num">${v[8]!=null?v[8].toFixed(0)+"%":"–"}</td><td class="r num">${v[9]??"–"}</td><td class="r num">${v[9]!=null?(v[13]||0)+(v[14]||0):"–"}</td><td class="r num">${v[4]!=null?Math.round(v[4]*100)+"%":"–"}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No village falls mainly in this watershed.</p>'}</div>
     <div class="block"><details><summary>All indicators</summary><div class="tbl"><table><tbody>${varRows}</tbody></table></div></details></div>`;
   $("#dlm").onclick=()=>saveFile(`mws_${m.u}.json`,JSON.stringify(mwsExport(m,b,d),null,1));
   p.querySelectorAll("fieldset.q").forEach(fs=>fs.addEventListener("change",e=>{
@@ -3117,10 +3120,129 @@ function prMethodBlock(kind){
  renderWbQuestions=function(m){_wq(m); ins(m,"wb",true);};
  renderWbMethod=function(m){_wm(m); ins(m,"wb",false);};}
 
+
+/* ================= Village atlas =================
+   A village lists every micro-watershed that holds at least min_share of its area, and always the one that
+   holds the most (knowledge/villages.json; seft/villages.py builds data/v_<district>.json). The watershed
+   panels open in a new tab through plain #name anchors: #m-<district>-<uid> and #v-<district>-<village id>. */
+const ATLAS_URL="https://claude.ai/artifact/XLQA3U7Rk2S3uPMzNjPf8p";
+const VLTABS=[["explore","Explore"],["method","Methodology"]];
+const VL={tab:"explore", district:null, tehsil:null, village:null};
+const VBUNDLES={};
+const hslug=x=>String(x).replace(/_/g,"-");
+function atlasHref(kind,dslug,id){
+  const base=/claudeusercontent\.com$|claude\.ai$/.test(location.hostname)||location.protocol==="about:"?ATLAS_URL:location.href.split("#")[0];
+  return base+"#"+kind+"-"+hslug(dslug)+"-"+hslug(id);}
+function parseAnchor(h){
+  const m=String(h||"").replace(/^#/,"").match(/^([mv])-(.+)$/); if(!m||!IDX) return null;
+  const all=(IDX._all||IDX.districts).slice().sort((a,b)=>b.slug.length-a.slug.length);
+  const d=all.find(x=>m[2].startsWith(hslug(x.slug)+"-")); if(!d) return null;
+  const rest=m[2].slice(hslug(d.slug).length+1);
+  return {kind:m[1], d, id:m[1]==="m"?rest.replace(/-/g,"_"):Number(rest)};}
+async function followAnchor(){
+  const a=parseAnchor(location.hash); if(!a) return false;
+  if(!IDX.districts.includes(a.d)){ALLD=true; applyViews();}
+  if(a.kind==="m"){S.atlas="ws"; S.tab="explore"; const b=await loadBundle(a.d.slug); const m=b.mwsById[a.id]; if(!m) return false;
+    S.district=a.d.district; S.tehsil=m.t; S.mws=a.id; S.level="mws"; render(); return true;}
+  S.atlas="vl"; VL.tab="explore"; const vb=await loadVBundle(a.d.slug); const v=vb&&vb.byId[a.id]; if(!v) return false;
+  VL.district=a.d.district; VL.tehsil=v[2]; VL.village=a.id; render(); return true;}
+window.addEventListener("hashchange",()=>{followAnchor();});
+async function loadVBundle(slug){
+  if(VBUNDLES[slug]) return VBUNDLES[slug];
+  let vb=null; try{vb=await loadData("v_"+slug);}catch(e){return null;}
+  vb.byId={}; vb.villages.forEach(v=>{vb.byId[v[0]]=v;}); VBUNDLES[slug]=vb; return vb;}
+function vlDistrict(){return (IDX._all||IDX.districts).find(d=>d.district===VL.district)}
+function vlNoteEnv(v,vb,b,d){
+  const ms=v[5], tot=v[4]||0, listed=ms.reduce((a,x)=>a+x[2],0), vr=b.vById[v[0]];
+  const cnt={}, lab={};
+  ms.forEach(([u])=>{const m=b.mwsById[u]; if(!m) return; pwKeys().forEach(k=>{const r=pwData(m,k); if(r[0]===2){cnt[k]=(cnt[k]||0)+1; lab[k]=pwLabel(k);}});});
+  const items=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const pop=vr?vr[5]:null;
+  return {name:v[1]||("Village "+v[0]), tehsil:v[2], area_ha:Math.round(tot), n_mws:ms.length,
+    mws_text:joinAnd(ms.map(x=>`${x[0]} (${Math.round(x[1]*100)}%)`)), largest_uid:ms[0]?ms[0][0]:"", largest_pct:ms[0]?Math.round(ms[0][1]*100):0,
+    outside_pct:tot?Math.round((tot-listed)/tot*100):0, pop, st_pct:pop&&vr[7]!=null?Math.round(vr[7]/pop*100):null, sc_pct:pop&&vr[6]!=null?Math.round(vr[6]/pop*100):null,
+    literacy:vr?vr[8]:null, n_stress:items.length,
+    stress_text:joinAnd(items.map(([k,n])=>ms.length>1?`${lab[k].toLowerCase()} (in ${n} of ${ms.length})`:lab[k].toLowerCase())),
+    min_pct:Math.round((vb.min_share||0.1)*100)};}
+function joinAnd(xs){xs=xs.filter(Boolean); return xs.length<2?(xs[0]||""):xs.slice(0,-1).join(", ")+" and "+xs[xs.length-1];}
+async function renderVl(){
+  const m=$("#main");
+  if(VL.tab==="method") return renderVlMethod(m);
+  const ds=IDX.districts.slice().sort((a,b)=>a.state.localeCompare(b.state)||a.district.localeCompare(b.district));
+  m.innerHTML=`<div class="explore"><section class="mapbox" aria-label="Map"><div class="pickers" id="vpick"></div>
+    <div class="canvaswrap" id="vmapw" style="touch-action:auto"><svg id="vmap" role="img" aria-label="Village and its micro-watersheds" style="width:100%;height:100%;display:block"></svg></div>
+    <div class="legend" id="vleg"></div><p class="note">Click a micro-watershed to open its panel in a new tab; click another village to switch to it.</p></section>
+    <section class="pane" id="vpane"><div class="loading">Choose a district, a tehsil and a village.</div></section></div>`;
+  let h=`<label for="vd">District<select id="vd"><option value="">Select district…</option>${ds.map(d=>`<option value="${esc(d.district)}" ${d.district===VL.district?"selected":""}>${esc(d.district)}, ${esc(d.state)}</option>`).join("")}</select></label>`;
+  let vb=null, b=null, d=null;
+  if(VL.district){d=vlDistrict(); [vb,b]=await Promise.all([loadVBundle(d.slug),loadBundle(d.slug)]);
+    h+=`<label for="vt">Tehsil<select id="vt"><option value="">Select tehsil…</option>${d.tehsils.map(t=>`<option ${t===VL.tehsil?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
+    if(vb&&VL.tehsil){const vs=vb.villages.filter(v=>v[2]===VL.tehsil).sort((a,b)=>(a[1]||"").localeCompare(b[1]||""));
+      h+=`<label for="vv">Village<select id="vv"><option value="">Select village…</option>${vs.map(v=>`<option value="${v[0]}" ${v[0]===VL.village?"selected":""}>${esc(v[1]||v[0])}</option>`).join("")}</select></label>`;}}
+  h+=distToggle("vall");
+  $("#vpick").innerHTML=h; bindDistToggle("vall");
+  $("#vd").onchange=e=>{VL.district=e.target.value||null; VL.tehsil=VL.village=null; renderVl();};
+  if($("#vt")) $("#vt").onchange=e=>{VL.tehsil=e.target.value||null; VL.village=null; renderVl();};
+  if($("#vv")) $("#vv").onchange=e=>{VL.village=e.target.value?Number(e.target.value):null; if(VL.village) history.replaceState(null,"","#"+"v-"+hslug(d.slug)+"-"+VL.village); renderVl();};
+  if(VL.district&&!vb){$("#vpane").innerHTML=`<div class="block"><p><b>No village data for ${esc(VL.district)} yet.</b></p><p class="note">Build it with <code>python -m seft.cli village-fetch</code> and <code>python -m seft.cli village-web</code>.</p></div>`; return;}
+  if(!vb) return;
+  if(!VL.tehsil){$("#vpane").innerHTML=`<div class="block"><h2>${esc(d.district)}</h2><p>${vb.villages.length.toLocaleString("en-IN")} villages with a census code. Choose a tehsil.</p></div>`; vlMap(vb,b,d,null); return;}
+  const v=VL.village?vb.byId[VL.village]:null;
+  if(!v){const vs=vb.villages.filter(x=>x[2]===VL.tehsil).sort((a,b)=>(a[1]||"").localeCompare(b[1]||""));
+    $("#vpane").innerHTML=`<div class="block"><h2>${esc(VL.tehsil)} tehsil</h2><p>${vs.length} villages. Choose one on the map or below.</p>
+      <div class="tbl"><table><thead><tr><th>Village</th><th class="r">Pop.</th><th class="r">Micro-watersheds</th><th class="r">ha</th></tr></thead><tbody>${vs.map(x=>{const r=b.vById[x[0]];return `<tr class="vrow" data-v="${x[0]}" style="cursor:pointer"><td>${esc(x[1]||x[0])}</td><td class="r num">${r&&r[5]!=null?r[5]:"–"}</td><td class="r num">${x[5].length}</td><td class="r num">${Math.round(x[4])}</td></tr>`}).join("")}</tbody></table></div></div>`;
+    $("#vpane").querySelectorAll(".vrow").forEach(r=>r.onclick=()=>{VL.village=Number(r.dataset.v); history.replaceState(null,"","#v-"+hslug(d.slug)+"-"+VL.village); renderVl();});
+    vlMap(vb,b,d,null); return;}
+  const vr=b.vById[v[0]], env=vlNoteEnv(v,vb,b,d);
+  const cards=v[5].map(([u,sh,ha],k)=>{const mm=b.mwsById[u]; if(!mm) return `<div class="block"><h3>Micro-watershed ${esc(u)}</h3><p class="note">${Math.round(sh*100)}% of the village. Not in this district's atlas bundle.</p></div>`;
+    const R=getAssess(mm,d), trig=pwKeys().filter(k=>pwData(mm,k)[0]===2).map(pwLabel);
+    return `<div class="block"><div class="eyebrow" style="color:${VLCOL[k%VLCOL.length]}">${Math.round(sh*100)}% of the village · ${Math.round(ha)} ha${k===0?" · largest":""}</div>
+      <h3><a href="${esc(atlasHref("m",d.slug,u))}" target="_blank" rel="noopener">Micro-watershed ${esc(u)}</a> <span class="muted">${esc(mm.t)} tehsil · ${esc(ARCH[mm.dom]?.label||"")}</span></h3>
+      ${K.notes?introNote(K.notes.mws,mwsNoteEnv(mm,d,R)):""}
+      <p class="note">${trig.length?"Flagged: "+esc(trig.join("; "))+".":"No stress flagged."}</p></div>`;}).join("");
+  $("#vpane").innerHTML=`<div class="block"><div class="eyebrow">${esc(d.district)} · ${esc(v[2])} tehsil · village ${v[0]}</div><h2>${esc(v[1]||"Village "+v[0])}</h2>
+      ${vb.note?`<p class="pubnote intro">${noteRender(vb.note,env)}</p>`:""}
+      ${vr?`<div class="tbl"><table><tbody><tr><td>Population (2011)</td><td class="r num">${vr[5]??"–"}</td></tr><tr><td>ST / SC</td><td class="r num">${vr[5]?Math.round((vr[7]||0)/vr[5]*100)+"% / "+Math.round((vr[6]||0)/vr[5]*100)+"%":"–"}</td></tr><tr><td>Literacy</td><td class="r num">${vr[8]!=null?vr[8].toFixed(1)+"%":"–"}</td></tr><tr><td>Livestock (all)</td><td class="r num">${vr[9]??"–"}</td></tr></tbody></table></div>`:""}
+      <p class="note">Micro-watersheds listed: each holding at least ${env.min_pct}% of the village, and always the largest. Village area is the sum of its intersections with micro-watersheds (${Math.round(v[4])} ha).</p></div>${cards}`;
+  vlMap(vb,b,d,v);}
+const VLCOL=["#1565c0","#6a1b9a","#00838f","#ef6c00","#2e7d32","#ad1457"];
+function vlMap(vb,b,d,v){
+  const svg=$("#vmap"); if(!svg) return; const W=svg.clientWidth||600, H=svg.clientHeight||480;
+  const vs=vb.villages.filter(x=>x[2]===VL.tehsil);
+  const rings=[]; const add=g=>decode(g).forEach(r=>rings.push(r));
+  if(v){add(v[3]); v[5].forEach(([u])=>{const mm=b.mwsById[u]; if(mm) mm.paths.forEach(r=>rings.push(r));});}
+  else if(VL.tehsil){vs.forEach(x=>add(x[3]));} else {b.tehsils.forEach(t=>t.paths.forEach(r=>rings.push(r)));}
+  if(!rings.length){svg.innerHTML=""; return;}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; rings.forEach(r=>r.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}));
+  const k=Math.cos((y0+y1)/2*Math.PI/180), pad=0.06, gx=(x1-x0)*k||1e-4, gy=(y1-y0)||1e-4, sc=Math.min(W/(gx*(1+2*pad)),H/(gy*(1+2*pad)));
+  const ox=W/2-((x0+x1)/2)*k*sc, oy=H/2+((y0+y1)/2)*sc;
+  const P=([x,y])=>`${(x*k*sc+ox).toFixed(1)},${(oy-y*sc).toFixed(1)}`;
+  const path=rs=>rs.map(r=>"M"+r.map(P).join("L")+"Z").join("");
+  let h="";
+  if(VL.tehsil) vs.forEach(x=>{if(v&&x[0]===v[0]) return; h+=`<path d="${path(decode(x[3]))}" fill="${v?"none":"var(--surface)"}" stroke="var(--line)" stroke-width="1" data-v="${x[0]}" style="cursor:pointer"><title>${esc(x[1]||x[0])}</title></path>`;});
+  else b.tehsils.forEach(t=>{h+=`<path d="${path(t.paths)}" fill="var(--surface)" stroke="var(--line)" data-t="${esc(t.name)}" style="cursor:pointer"><title>${esc(t.name)}</title></path>`;});
+  if(v){v[5].forEach(([u,sh],i)=>{const mm=b.mwsById[u]; if(!mm) return; const c=VLCOL[i%VLCOL.length];
+      h+=`<a href="${esc(atlasHref("m",d.slug,u))}" target="_blank" rel="noopener"><path d="${path(mm.paths)}" fill="${c}" fill-opacity="0.14" stroke="#fff" stroke-width="4"/><path d="${path(mm.paths)}" fill="${c}" fill-opacity="0.14" stroke="${c}" stroke-width="2"><title>Micro-watershed ${u}: ${Math.round(sh*100)}% of the village (open in a new tab)</title></path></a>`;});
+    h+=`<path d="${path(decode(v[3]))}" fill="none" stroke="#fff" stroke-width="5"/><path d="${path(decode(v[3]))}" fill="none" stroke="#d81b60" stroke-width="2.6"/>`;
+    v[5].forEach(([u,sh],i)=>{const mm=b.mwsById[u]; if(!mm) return; let cx=0,cy=0,n=0; mm.paths[0].forEach(([x,y])=>{cx+=x;cy+=y;n++;}); if(!n) return;
+      const [px,py]=P([cx/n,cy/n]).split(",");
+      h+=`<text x="${px}" y="${py}" text-anchor="middle" font-size="12" font-weight="700" fill="${VLCOL[i%VLCOL.length]}" stroke="#fff" stroke-width="3" paint-order="stroke" style="pointer-events:none">${esc(u)} · ${Math.round(sh*100)}%</text>`;});}
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.innerHTML=h;
+  svg.querySelectorAll("path[data-v]").forEach(p=>p.onclick=()=>{VL.village=Number(p.dataset.v); history.replaceState(null,"","#v-"+hslug(d.slug)+"-"+VL.village); renderVl();});
+  svg.querySelectorAll("path[data-t]").forEach(p=>p.onclick=()=>{VL.tehsil=p.dataset.t; VL.village=null; renderVl();});
+  $("#vleg").innerHTML=v?`<span><i style="background:#d81b60"></i>${esc(v[1]||v[0])}</span>`+v[5].map(([u,sh],i)=>`<span><i style="background:${VLCOL[i%VLCOL.length]}"></i>${esc(u)} · ${Math.round(sh*100)}%</span>`).join("")+`<span><i style="background:var(--line)"></i>Other villages of the tehsil</span>`:"";}
+function renderVlMethod(m){
+  m.innerHTML=`<div class="doc"><h2>Villages</h2>
+   <div class="block"><h3>Which micro-watersheds a village lists</h3><p>CoRE Stack gives, for every micro-watershed, the villages it intersects and the area of each intersection (<code>mws_intersect_villages</code>). A village's area here is the sum of its intersections with the district's micro-watersheds. The village lists every micro-watershed that holds at least 10% of that area, and always the one that holds the most (<code>knowledge/villages.json</code>, <code>min_share</code>). The watershed atlas still assigns each village to one watershed, the one it overlaps most, for its village clusters and the census values apportioned to watersheds.</p></div>
+   <div class="block"><h3>Outlines</h3><p>Village outlines come from the CoRE Stack village geometries API, simplified to about 10 m. Parcels without a census code (detached parts named <i>kita</i>, <i>arazi</i> or <i>chak</i>, for example) have no census or intersection data and are not listed.</p></div>
+   <div class="block"><h3>Summaries</h3><p>The village note is written from the rules in <code>knowledge/villages.json</code>. Each micro-watershed shows the same note and flags as its own panel, including community answers applied in this browser. Census values (2011) are for the whole village.</p></div>
+   <div class="block"><h3>Links</h3><p>Each village and micro-watershed has its own address: <code>#v-&lt;district&gt;-&lt;village code&gt;</code> and <code>#m-&lt;district&gt;-&lt;micro-watershed id&gt;</code>. The library's <code>analyse("village", ...)</code> and <code>report("village", ...)</code> give the same listing and a set of linked reports.</p></div></div>`;}
+
 /* ---------- boot ---------- */
 (async()=>{
   renderTabs(); $("#main").innerHTML=`<div class="loading">Loading the atlas…</div>`;
-  try{ [IDX,CCD]=await Promise.all([loadData("index"),loadData("commons_connect").catch(()=>null)]); K=IDX.knowledge; indexKnowledge(); applyViews(); render(); }
+  try{ [IDX,CCD]=await Promise.all([loadData("index"),loadData("commons_connect").catch(()=>null)]); K=IDX.knowledge; indexKnowledge(); applyViews();
+    if(!(await followAnchor().catch(()=>false))) render(); }
   catch(e){ $("#main").innerHTML=`<div class="loading"><p><b>The atlas data did not load.</b></p><p>The page looks for <code>data/index.json</code> (or <code>data/index.js</code> when opened directly from disk) in the folder that holds this page. Build it with <code>python -m seft.cli run</code> followed by <code>python -m seft.webdata</code>, or serve the folder with <code>python -m http.server -d web 8000</code> and open http://localhost:8000.</p><p class="note">${esc(e.message||e)}</p></div>`; }
 })();
 </script>
