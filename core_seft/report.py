@@ -827,6 +827,9 @@ def _mws_chapters(r, unit, recs, pack, persona, mask, outline, session=None):
                     bstats.extend(_indicator_stats(r, [vid], 1, recs, r.tehsil))
             maps = [m for m in (_wms_map(pack, lid, r.district, r.tehsil, mask, cap, outline=outline)
                                 for lid in lids) if m]
+            for m in maps:
+                if m.get('measure') and persona.get('patches_per_map'):
+                    m['patches'] = int(persona['patches_per_map'])
             bprose = RS.pathway_text(p, persona) if pid in pw_by else None
             if bprose and not persona.get('show_signals'):
                 bprose = RS.plain(bprose)
@@ -1283,13 +1286,15 @@ def html(spec):
     payload = json.dumps(spec, ensure_ascii=False).replace('<', '\\u003c')
     title = (spec or {}).get('title') or 'Landscape report'
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="color-scheme: only light">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="color-scheme" content="only light"/>
+<meta name="darkreader-lock"/>
 <title>{_esc(title)}</title>
 <style>
-:root {{ --ink:#1c1917; --muted:#57534e; --bg:#faf7f2; --card:#fff; --line:#e7e0d6; --accent:#0b6e4f; --warn:#9a3412; }}
+:root {{ color-scheme: only light; --ink:#1c1917; --muted:#57534e; --bg:#faf7f2; --card:#fff; --line:#e7e0d6; --accent:#0b6e4f; --warn:#9a3412; }}
 * {{ box-sizing:border-box; }}
 body {{ margin:0; font:16px/1.5 "Source Serif 4", Georgia, serif; color:var(--ink); background:var(--bg); }}
 header {{ background:var(--accent); color:#fff; padding:1.25rem 1.5rem 1.5rem; }}
@@ -1305,7 +1310,9 @@ section h2 {{ margin:0 0 .5rem; font-size:1.15rem; }}
 dl.stats {{ display:grid; grid-template-columns:1fr auto; gap:.2rem .9rem; margin:0 0 .75rem; font:14px system-ui,sans-serif; }}
 dl.stats dt {{ color:var(--muted); }}
 dl.stats dd {{ margin:0; text-align:right; font-weight:600; }}
-dl.stats .hint {{ font-weight:400; color:var(--muted); font-size:12px; }}
+dl.stats .patchlist {{ margin:.2rem 0 0; padding-left:1.1rem; font:13px/1.5 system-ui,sans-serif; columns:2; }}
+.patchlist a {{ color:var(--accent); font-variant-numeric:tabular-nums; }}
+.hint {{ font-weight:400; color:var(--muted); font-size:12px; }}
 .map {{ border-radius:.5rem; overflow:hidden; background:#e7e5e4; position:relative; }}
 .map .frame {{ position:relative; background:#ddd6cc; width:100%; }}
 .map img.wms {{ position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; border:0; }}

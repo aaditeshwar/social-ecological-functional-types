@@ -306,7 +306,9 @@ def recce(session, r, pack, persona, mask, outline, wms_map):
         'prose': 'Waterbodies whose 2017–24 water record triggered a rule (intensity 0–100 in brackets). '
                  'River reaches flagged for dry-season loss point to falling baseflow; ponds and tanks flagged '
                  'for siltation, poor retention or sudden loss are worth a look at the bund, inlet and bed. '
-                 'The stress maps above show where on the land each pathway is likely to bite.',
+                 'Each stress map above also letters its largest patches of affected land (A, B, C) with '
+                 'their coordinates, e.g. the biggest block of fields that gained a season over a depleting '
+                 'aquifer: walk those too.',
         'table': {'columns': ['#', 'Waterbody', 'Area', 'What the record shows', 'Village'],
                   'rows': [[x['n'], x['name'], x['area'], x['what'], x['where'] or '—'] for x in rows]},
         'maps': [m] if m else [],

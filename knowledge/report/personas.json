@@ -1,13 +1,22 @@
 {
-  "_about": "Who a report is written for, and which sections it carries in which order. Scoring is unchanged; personas choose sections, the text used for each stress (stress_text: interpretation = what people live with, plain; public_note = what the data shows and why), how many numbers, and whether thresholds are shown. Section ids: intro, landscape, hydrogeology, stresses, opportunities, actions, field_tasks, recce, hypotheses, data_gaps, nrega, people, underserved, check. Texts here are templates; {n} and similar fields are filled by the library.",
-  "version": "0.2.0",
+  "_about": "Who a report is written for, and which sections it carries in which order. Scoring is unchanged; personas choose sections, the text used for each stress (stress_text: interpretation = what people live with, plain; public_note = what the data shows and why), how many numbers, and whether thresholds are shown. Section ids: intro, landscape, hydrogeology, stresses, opportunities, actions, field_tasks, recce, hypotheses, data_gaps, nrega, people, underserved, check. Texts here are templates; {n} and similar fields are filled by the library. patches_per_map: how many of the largest patches of a stress map's highlighted land (inside the unit) are lettered on the map and listed with coordinates as recce sites (found in the browser on the map image).",
+  "version": "0.3.0",
   "default": "facilitator",
   "personas": {
     "facilitator": {
       "label": "Landscape steward (facilitator)",
       "about": "Knows the area well, limited data literacy. Uses the report to start a conversation with the community about managing water and land better, on the supply side and the demand side, and then works in Commons Connect: geotags water assets, marks those that need maintenance, and uses the site rules to find sites for new structures. The report gives an expert's intuition in plain words.",
       "detail": "full",
-      "sections": ["intro", "landscape", "stresses", "opportunities", "actions", "field_tasks", "people", "check"],
+      "sections": [
+        "intro",
+        "landscape",
+        "stresses",
+        "opportunities",
+        "actions",
+        "field_tasks",
+        "people",
+        "check"
+      ],
       "max_stress_chapters": 3,
       "collapse_rest": true,
       "max_opportunity_chapters": 2,
@@ -25,17 +34,32 @@
       "actions_by_side": true,
       "show_schemes_in_stress": false,
       "show_diff": false,
-      "question_bands": ["must"],
+      "question_bands": [
+        "must"
+      ],
       "stress_lead": "What people here may be living with",
       "ask_lead": "Ask the village",
       "actions_lead": "Works to talk about with the village. Supply-side works keep more water in the landscape; demand-side works use it better. Both are needed: new structures alone rarely close a water deficit.",
-      "question_lead": "Before you plan a work, check these with the village."
+      "question_lead": "Before you plan a work, check these with the village.",
+      "patches_per_map": 2
     },
     "expert": {
       "label": "Hydrology / ecology expert",
       "about": "Hydrology or ecology expert who knows geology and aquifer behaviour and is used to asking communities about seasonal water and cropping. Uses the report to know the area before a visit, pick recce sites to probe, and recommend scientifically sound strategies to donors.",
       "detail": "full",
-      "sections": ["intro", "hydrogeology", "landscape", "stresses", "opportunities", "recce", "hypotheses", "actions", "data_gaps", "people", "check"],
+      "sections": [
+        "intro",
+        "hydrogeology",
+        "landscape",
+        "stresses",
+        "opportunities",
+        "recce",
+        "hypotheses",
+        "actions",
+        "data_gaps",
+        "people",
+        "check"
+      ],
       "max_stress_chapters": 8,
       "max_opportunity_chapters": 4,
       "max_stats": 5,
@@ -54,15 +78,28 @@
       "show_evidence": true,
       "show_schemes_in_stress": false,
       "show_diff": true,
-      "question_bands": ["must", "useful"],
+      "question_bands": [
+        "must",
+        "useful"
+      ],
       "actions_lead": "Strategies the evidence supports, with the pathways each addresses, cautions, and where they have worked.",
-      "question_lead": "Unknown signals and questions that would change the assessment."
+      "question_lead": "Unknown signals and questions that would change the assessment.",
+      "patches_per_map": 3
     },
     "officer": {
       "label": "Government officer",
       "about": "Block or district officer. Wants the key stresses and suitable action strategies, the NREGA works already done, who lives here, and which areas are underserved for livelihood and NRM programmes.",
       "detail": "full",
-      "sections": ["intro", "stresses", "opportunities", "actions", "nrega", "people", "underserved", "check"],
+      "sections": [
+        "intro",
+        "stresses",
+        "opportunities",
+        "actions",
+        "nrega",
+        "people",
+        "underserved",
+        "check"
+      ],
       "max_stress_chapters": 4,
       "collapse_rest": true,
       "max_opportunity_chapters": 2,
@@ -81,9 +118,12 @@
       "actions_by_side": true,
       "show_schemes_in_stress": true,
       "show_diff": true,
-      "question_bands": ["must"],
+      "question_bands": [
+        "must"
+      ],
       "actions_lead": "Works that fit, with the schemes that can fund them.",
-      "question_lead": "Confirm these before a work proposal."
+      "question_lead": "Confirm these before a work proposal.",
+      "patches_per_map": 2
     }
   }
 }

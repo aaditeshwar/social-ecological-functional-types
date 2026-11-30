@@ -161,6 +161,11 @@ class ReportSessionTests(unittest.TestCase):
         ws = next((c for c in e['chapters'] if c['id'] == 'agriculture.water_security'), None)
         if ws:
             self.assertIn('causal pathways', (ws.get('prose') or '').lower())
+        pm = [m for c in e['chapters'] for p in (c.get('pathways') or [{'maps': c.get('maps')}])
+              for m in (p.get('maps') or []) if m.get('patches')]
+        self.assertTrue(pm and all(m['patches'] == 3 and m['frame'] != 'tehsil' for m in pm))  # recce patches
+        html = self.s.report('mws', persona='facilitator', **args).to_html()
+        self.assertIn('content="only light"', html)                                        # always light
         nr = next(c for c in o['chapters'] if c['id'] == 'nrega')
         self.assertEqual(nr['table']['columns'][0], 'Category')
         self.assertIn('nrega_assets', nr['maps'][0]['layers'])

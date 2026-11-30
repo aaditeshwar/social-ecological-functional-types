@@ -164,6 +164,87 @@
     return c;
   }
 
+  /* Largest patches of the highlighted land inside the unit, as recce sites. The map image is cut into
+     cells of CELL px; a cell is 'on' when at least ON of its pixels inside the unit are highlighted;
+     touching cells (8 neighbours) form a patch. Patches are ranked by highlighted area; the top
+     map.patches of at least MIN_HA are lettered on the map and listed with their coordinates. */
+  function markPatches(target, box, map, bbox, w, h, unit, lay) {
+    var CELL = 6, MIN_HA = 1;
+    var tot = 0, hitAll = 0;
+    for (var t0 = 3; t0 < unit.length; t0 += 4) if (unit[t0]) { tot++; if (lay[t0] > 8) hitAll++; }
+    // Where the class covers much of the unit, look for its densest blocks instead of one patch the size of the unit.
+    var ON = hitAll / (tot || 1) > 0.4 ? 0.9 : 0.35;
+    var cw = Math.ceil(w / CELL), chh = Math.ceil(h / CELL);
+    var hits = new Float32Array(cw * chh), ins = new Float32Array(cw * chh);
+    var sx = new Float64Array(cw * chh), sy = new Float64Array(cw * chh);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var a = (y * w + x) * 4 + 3;
+        if (unit[a] === 0) continue;
+        var c = Math.floor(y / CELL) * cw + Math.floor(x / CELL);
+        ins[c]++;
+        if (lay[a] > 8) { hits[c]++; sx[c] += x; sy[c] += y; }
+      }
+    }
+    var on = new Uint8Array(cw * chh);
+    for (var i = 0; i < on.length; i++) on[i] = (ins[i] > 0 && hits[i] / ins[i] >= ON) ? 1 : 0;
+    var lab = new Int32Array(cw * chh), patches = [], stack = [];
+    for (var s0 = 0; s0 < on.length; s0++) {
+      if (!on[s0] || lab[s0]) continue;
+      var P = { n: 0, x: 0, y: 0 };
+      lab[s0] = patches.length + 1; stack.push(s0);
+      while (stack.length) {
+        var q = stack.pop(), qx = q % cw, qy = (q / cw) | 0;
+        P.n += hits[q]; P.x += sx[q]; P.y += sy[q];
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var nx = qx + dx, ny = qy + dy;
+          if (nx < 0 || ny < 0 || nx >= cw || ny >= chh) continue;
+          var r = ny * cw + nx;
+          if (on[r] && !lab[r]) { lab[r] = patches.length + 1; stack.push(r); }
+        }
+      }
+      patches.push(P);
+    }
+    var lat = (bbox[1] + bbox[3]) / 2;
+    var mx = (bbox[2] - bbox[0]) * 111320 * Math.cos(lat * Math.PI / 180) / w;
+    var my = (bbox[3] - bbox[1]) * 110574 / h;
+    var haPx = mx * my / 10000;
+    patches.forEach(function (P) { P.ha = P.n * haPx; });
+    patches = patches.filter(function (P) { return P.ha >= MIN_HA && P.n > 0; })
+      .sort(function (a, b) { return b.ha - a.ha; }).slice(0, map.patches);
+    if (!patches.length) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('class', 'overlay patches');
+    var items = [];
+    patches.forEach(function (P, k) {
+      var px = P.x / P.n, py = P.y / P.n, L = String.fromCharCode(65 + k);
+      var lon = bbox[0] + px / w * (bbox[2] - bbox[0]);
+      var la = bbox[3] - py / h * (bbox[3] - bbox[1]);
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', px.toFixed(1)); c.setAttribute('cy', py.toFixed(1)); c.setAttribute('r', '11');
+      c.setAttribute('fill', '#1c1917'); c.setAttribute('stroke', '#ffffff'); c.setAttribute('stroke-width', '2');
+      svg.appendChild(c);
+      var t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', px.toFixed(1)); t.setAttribute('y', (py + 4.5).toFixed(1));
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '13'); t.setAttribute('font-weight', '700');
+      t.setAttribute('font-family', 'system-ui,sans-serif'); t.setAttribute('fill', '#ffffff');
+      t.textContent = L;
+      svg.appendChild(t);
+      var ll = la.toFixed(5) + ', ' + lon.toFixed(5);
+      var a = el('a', { href: 'https://www.google.com/maps?q=' + la.toFixed(6) + ',' + lon.toFixed(6), target: '_blank', rel: 'noopener' }, [ll]);
+      items.push(el('li', {}, [el('strong', {}, [L]), ' ' + (P.ha >= 10 ? Math.round(P.ha) : P.ha.toFixed(1)) + ' ha at ', a]));
+    });
+    target.appendChild(svg);
+    box.appendChild(el('div', { class: 'patches' }, [
+      el('div', { class: 'measure' }, [(ON > 0.5 ? 'Largest solid blocks' : 'Largest patches') +
+        ' of the highlighted land (recce sites), lettered on the map:']),
+      el('ul', { class: 'patchlist' }, items)
+    ]));
+  }
+
   function composite(target, map, bbox, w, h, box, fail, addWms) {
     var canvas = el('canvas', { class: 'wms' });
     canvas.width = w; canvas.height = h;
@@ -189,6 +270,7 @@
         box.appendChild(el('div', { class: 'measure' }, [
           'Mapped: ' + pct + '% of this unit (' + (map.title || 'highlighted land') + ', counted on the map image).'
         ]));
+        if (map.patches) markPatches(target, box, map, bbox, w, h, unit, lay);
       }
     }).catch(function () {
       canvas.remove();
