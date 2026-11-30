@@ -79,6 +79,14 @@ print("answers", r2.answers_applied)
 print("diff", r2.diff)
 print("mix after", r2.mix["dominant"])
 print("interventions after", [(x["fit"], x["name"]) for x in r2.interventions[:8]])'''),
+    md("## A village\n\nA village lists every micro-watershed that holds at least 10% of its area, and always the largest, each with its summary; it also carries the village's development profile (Mission Antyodaya ratings, household figures, distances to services). Questions and answers stay with each micro-watershed."),
+    code("""v = s.analyse("village", state="Jharkhand", district="Godda", uid=357120, fetch=False)
+print(v.intro_note)
+for m in v.mws:
+    print(f"  {m['uid']}: {round(100 * m['share'])}% of the village, {m['area_ha']:.0f} ha, largest={m['largest']}, flagged: {[o['label'] for o in m['observed_stresses']]}")
+dev = v.villages[0]["development"]
+print("gaps (rated low):", dev["gaps"])
+print("far:", dev["far"])"""),
 ])
 
 write('02_analyse_waterbody.ipynb', [

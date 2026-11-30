@@ -111,9 +111,20 @@ The notes come from the rules in `knowledge/notes.json` (MWS, tehsil, district) 
 
 A village lists every micro-watershed that holds at least 10% of its area, and always the one that holds the most (`knowledge/villages.json`: `min_share`). The village's area is the sum of its intersections with the district's micro-watersheds (CoRE Stack `mws_intersect_villages`); outlines come from the `get_village_geometries` API.
 
-- `analyse("village", state, district, uid=<census code>)` returns `intro_note` (template `note` in `knowledge/villages.json`), `identity` (name, tehsil, area, atlas link, the rule), `villages` (the village's census, livestock, Mission Antyodaya and facilities profile), `mws` (each listed micro-watershed with its share, hectares, whether it is the largest, its own intro note and flagged stresses, and its atlas link) and `outline`.
-- `report("village", ...)` returns a `ReportBundle`: `index.html`, the village (its note, a map of the village over land use with its micro-watersheds, each clickable, and who lives there), plus one report per micro-watershed (`mws_<uid>.html`) for the chosen persona. The pages link to one another; the village rows of each micro-watershed report link back to the village page or to the atlas. `bundle.save("kapeta/")` writes them (maps embedded unless `embed=False`).
-- Village names in any micro-watershed report link to the village's page in the atlas (`#v-<district>-<code>`).
+- `analyse("village", state, district, uid=<census code>)` returns `intro_note` (template `note` in `knowledge/villages.json`), `identity` (name, tehsil, area, atlas link, the rule), `villages` (the village's census, livestock, Mission Antyodaya and facilities profile, and `development`: the survey's own high/medium/low rating of each development theme by group, themes rated low as `gaps`, household figures, and road distances to services with those beyond their limit as `far`), `mws` (each listed micro-watershed with its share, hectares, whether it is the largest, its own intro note and flagged stresses, and its atlas link) and `outline`. Community questions and answers stay with each micro-watershed.
+- `report("village", ...)` returns a `ReportBundle`: `index.html`, the village (its note, a map of the village over land use with its micro-watersheds, each clickable, who lives there, its development profile and distances to services), plus one report per micro-watershed (`mws_<uid>.html`) for the chosen persona. The pages link to one another; the village rows of each micro-watershed report link back to the village page or to the atlas. `bundle.save("kapeta/")` writes them (maps embedded unless `embed=False`).
+- Village names in any micro-watershed report link to the village's page in the atlas.
+
+```python
+r = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)
+dev = r.villages[0]["development"]
+print(dev["gaps"], dev["far"])           # themes rated low; services beyond their limit
+
+bundle = s.report("village", state="Jharkhand", district="Godda", uid=357120, persona="officer")
+bundle.save("kapeta_officer/")           # index.html + mws_<uid>.html, linked
+```
+
+The atlas carries the selection in its address: `?atlas=vl&district=Godda&tehsil=Basantrai&village=357120` (and `?atlas=ws&district=…&mws=…`, `?atlas=wb&district=…&wb=…`). In a claude.ai artifact, where only an anchor reaches the page, the same selection is written as `#v-godda-357120`, `#m-godda-12-313813` or `#w-godda-<waterbody>`.
 - Build the atlas data with `python -m seft.cli village-fetch` (outlines and, where missing, intersections; needs the API key) and `python -m seft.cli village-web` (`web/data/v_<district>.json`).
 - Parcels without a census code (detached *kita*, *arazi*, *chak* parts) have no census or intersection data and are not listed.
 

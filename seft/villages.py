@@ -175,10 +175,11 @@ def write_web(cfg=None, outdir=None, log=print):
             c = o.get('centroid') or [None, None]
             rows.append([vid, vi.get('name') or o.get('name'), vi.get('tehsil') or o.get('tehsil'),
                          o.get('geom') or '', round(sum(inter.values()), 1),
-                         [[m, s, a] for m, s, a, _ in lst], c[0], c[1]])
+                         [[m, s, a] for m, s, a, _ in lst], c[0], c[1]] + dev_row(vi.get('anty'), vi.get('fac'), spec))
         rows.sort(key=lambda r: (r[2] or '', r[1] or ''))
         bundle = {'district': district, 'state': state, 'min_share': S['min_share'], 'note': spec.get('note'),
-                  'cols': ['id', 'name', 'tehsil', 'geom', 'area_ha', 'mws', 'lon', 'lat'], 'villages': rows,
+                  'cols': ['id', 'name', 'tehsil', 'geom', 'area_ha', 'mws', 'lon', 'lat', 'themes', 'households', 'access'],
+                  'development': spec.get('development'), 'access': spec.get('access'), 'villages': rows,
                   'version': spec.get('version')}
         name = f'v_{slug(district)}'
         dump_json(bundle, outdir / f'{name}.json')
@@ -191,31 +192,92 @@ def write_web(cfg=None, outdir=None, log=print):
     return written
 
 
-def fetch_pairs(state, district, tehsil, force=False, log=print):
-    """mws_intersect_villages for one tehsil (data= filter: one small request), where it is not cached."""
-    from .fetch import _write
-    p = raw_dir(state, district, tehsil) / 'mws_intersect_villages.json'
-    if p.exists() and not force:
-        return p
+VILLAGE_DATASETS = ['mws_intersect_villages', 'social_economic_indicator', 'livestock', 'antyodaya',
+                    'facilities_proximity']
+
+
+def fetch_pairs(state, district, tehsil, force=False, log=print, datasets=None):
+    """Village datasets of one tehsil (data= filter: one request for the missing ones), where not cached."""
+    from .fetch import _write, _strip_secrets
+    d = raw_dir(state, district, tehsil)
+    want = [n for n in (datasets or VILLAGE_DATASETS) if force or not (d / f'{n}.json').exists()]
+    if not want:
+        return d
     r = _get(f'{API_BASE}/api/{API_VERSION}/get_tehsil_data/',
-             {'state': state, 'district': district, 'tehsil': tehsil, 'data': 'mws_intersect_villages'},
+             {'state': state, 'district': district, 'tehsil': tehsil, 'data': ','.join(want)},
              headers={'X-API-Key': _key()})
-    body = r.json()
+    body = _strip_secrets(r.json())
     if isinstance(body, dict) and isinstance(body.get('data'), dict):
         body = body['data'].get('tehsil_data', body['data'])
-    rows = body.get('mws_intersect_villages') or [] if isinstance(body, dict) else []
-    _write(state, district, tehsil, 'mws_intersect_villages', rows, {}, bool(rows), source='get_tehsil_data?data=')
-    log(f'  {district} / {tehsil}: {len(rows)} MWS with village intersections')
-    return p
+    from .fetch import parse_response
+    parsed = parse_response({'data': {'tehsil_data': {n: (v if isinstance(v, list) else [v])
+                                                      for n, v in (body or {}).items() if n in want}}})
+    got = {}
+    for n in want:
+        rows, units, complete = parsed.get(n, ([], {}, False))
+        _write(state, district, tehsil, n, rows, units, bool(rows) and complete, source='get_tehsil_data?data=')
+        got[n] = len(rows)
+    log(f'  {district} / {tehsil}: ' + ', '.join(f'{k} {v}' for k, v in got.items()))
+    return d
 
 
 def fetch_all_pairs(cfg=None, force=False, log=print):
     n = 0
     for state, district, tehsil in iter_locations(cfg):
         try:
-            if force or not (raw_dir(state, district, tehsil) / 'mws_intersect_villages.json').exists():
+            if force or any(not (raw_dir(state, district, tehsil) / f'{n}.json').exists() for n in VILLAGE_DATASETS):
                 fetch_pairs(state, district, tehsil, force=force, log=log)
                 n += 1
         except Exception as e:
             log(f'  {district} / {tehsil}: FAILED {str(e)[:160]}')
     log(f'{n} tehsils fetched')
+
+
+CLUSTER = {'HIGH': 2, 'MEDIUM': 1, 'LOW': 0}
+
+
+def development(anty, fac, spec=None):
+    """Mission Antyodaya theme ratings, household figures and facility distances of one village, with gaps
+    (themes rated LOW) and far facilities (knowledge/villages.json development / access)."""
+    spec = spec or (load_json(knowledge_dir() / 'villages.json') if (knowledge_dir() / 'villages.json').exists() else {})
+    dev, acc = spec.get('development') or {}, spec.get('access') or {}
+    anty, fac = anty or {}, fac or {}
+    groups, gaps, n = [], [], 0
+    for g in dev.get('groups') or []:
+        rows = []
+        for tid, lab in g['themes']:
+            c = CLUSTER.get(str(anty.get(f'{tid}_cat_cluster') or '').upper())
+            if c is None:
+                continue
+            n += 1
+            rows.append({'id': tid, 'label': lab, 'rating': ['low', 'medium', 'high'][c]})
+            if c == 0:
+                gaps.append(lab)
+        if rows:
+            groups.append({'label': g['label'], 'themes': rows})
+    hh = []
+    tot = anty.get('total_hhd')
+    for key, lab, of in dev.get('households') or []:
+        v = anty.get(key)
+        if isinstance(v, (int, float)):
+            share = (v / tot) if of and tot else None
+            hh.append({'label': lab, 'value': v, 'share': round(share, 3) if share is not None else None})
+    far, access = [], []
+    for key, lab, lim in acc.get('items') or []:
+        d = fac.get(key)
+        if isinstance(d, (int, float)):
+            access.append({'label': lab, 'km': round(d, 1), 'far': d > lim, 'limit_km': lim})
+            if d > lim:
+                far.append(f'{lab.lower()} ({d:.0f} km)')
+    return {'groups': groups, 'gaps': gaps, 'n_themes': n, 'households': hh, 'access': access, 'far': far}
+
+
+def dev_row(anty, fac, spec):
+    """Compact form for the web bundle: [theme codes in groups order], [household values], [distances]."""
+    dev, acc = spec.get('development') or {}, spec.get('access') or {}
+    anty, fac = anty or {}, fac or {}
+    th = [CLUSTER.get(str(anty.get(f'{t}_cat_cluster') or '').upper()) for g in dev.get('groups') or [] for t, _ in g['themes']]
+    hh = [anty.get(k) if isinstance(anty.get(k), (int, float)) else None for k, _, _ in dev.get('households') or []]
+    ac = [round(fac[k], 1) if isinstance(fac.get(k), (int, float)) else None for k, _, _ in acc.get('items') or []]
+    return [th if any(x is not None for x in th) else None, hh if any(x is not None for x in hh) else None,
+            ac if any(x is not None for x in ac) else None]

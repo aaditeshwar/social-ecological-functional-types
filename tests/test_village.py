@@ -36,6 +36,15 @@ class VillageAnalyse(unittest.TestCase):
         self.assertIn('#v-godda-357120', r.identity['atlas'])
         self.assertTrue(r.outline)
 
+    def test_development(self):
+        r = self.s.analyse('village', state='Jharkhand', district='Godda', uid=357120, fetch=False)
+        dev = r.villages[0]['development']
+        self.assertEqual(dev['n_themes'], 21)
+        self.assertTrue(all(t['rating'] in ('low', 'medium', 'high') for g in dev['groups'] for t in g['themes']))
+        self.assertEqual(len(dev['gaps']), sum(t['rating'] == 'low' for g in dev['groups'] for t in g['themes']))
+        self.assertIn('Mission Antyodaya rates', r.intro_note)
+        self.assertTrue(any(a['far'] for a in dev['access']) == bool(dev['far']))
+
     def test_report_bundle(self):
         b = self.s.report('village', state='Jharkhand', district='Godda', uid=357120, fetch=False)
         self.assertIn('index.html', b.pages)

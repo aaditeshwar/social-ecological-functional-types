@@ -105,6 +105,10 @@ def analyse_village(session, state, district, uid, tehsil=None, answers=None, fe
                                  for k, n in stress_items[:5]]),
         'min_pct': round(100 * S['min_share']),
     }
+    dev = V.development(vi.get('anty'), vi.get('fac'))
+    env.update({'n_gaps': len(dev['gaps']), 'n_themes': dev['n_themes'],
+                'gap_text': join_and([g.lower() for g in dev['gaps'][:3]]),
+                'n_far': len(dev['far']), 'far_text': join_and(dev['far'][:3])})
     note = render_note(_note_spec(), env)
     kv = session._versions()
     lib, kn = (kv.get('library'), kv.get('knowledge')) if isinstance(kv, dict) else (None, None)
@@ -117,7 +121,7 @@ def analyse_village(session, state, district, uid, tehsil=None, answers=None, fe
     res.villages = [jsonable({'id': vid, 'name': env['name'], 'tehsil': home_t, 'population': pop,
                               'st_population': st, 'sc_population': sc, 'literacy_rate': vi.get('literacy'),
                               'livestock': vi.get('livestock'), 'antyodaya': vi.get('anty'),
-                              'facilities': vi.get('fac')})]
+                              'facilities': vi.get('fac'), 'development': dev})]
     res.mws = jsonable(out)
     res.outline = (outline or {}).get('geom')
     return res
@@ -195,6 +199,29 @@ def build_village_report(session, *, state, district, uid, tehsil=None, persona=
     for v in vt.get('rows') or []:
         v['href'] = None
     chapters.append({'id': 'people', 'title': 'Who lives here', 'villages_table': vt})
+    dev = (r.villages[0] if r.villages else {}).get('development') or {}
+    if dev.get('groups') or dev.get('access'):
+        groups = []
+        for g in dev.get('groups') or []:
+            groups.append({'title': g['label'], 'items': [
+                {'name': t['label'], 'fit': t['rating'] + (' — a gap' if t['rating'] == 'low' else '')} for t in g['themes']]})
+        hh = dev.get('households') or []
+        acc = dev.get('access') or []
+        chapters.append({
+            'id': 'development', 'title': 'Development profile',
+            'prose': ('Mission Antyodaya (2020) rates the village on development themes; '
+                      + (f"{len(dev['gaps'])} of {dev['n_themes']} are rated low (gaps): {', '.join(dev['gaps'])}." if dev.get('gaps')
+                         else 'none is rated low.')),
+            'groups': groups,
+            'table': {'columns': ['Households', 'Number', 'Share'],
+                      'rows': [[h['label'], int(h['value']), f"{round(100 * h['share'])}%" if h.get('share') is not None else '—'] for h in hh]} if hh else None,
+        })
+        if acc:
+            chapters.append({'id': 'access', 'title': 'Distance to services',
+                             'prose': 'Road distance to the nearest facility of each kind (CoRE Stack facilities data). '
+                                      'Far means beyond the limit shown.',
+                             'table': {'columns': ['Facility', 'km', 'Limit', ''],
+                                       'rows': [[a['label'], a['km'], a['limit_km'], 'far' if a['far'] else ''] for a in acc]}})
     links = [{'label': 'Open in the atlas', 'href': (r.identity or {}).get('atlas'), 'target': '_blank'}] \
         if (r.identity or {}).get('atlas') else []
     links += [{'label': f"MWS {m['uid']} ({round(100 * m['share'])}%)", 'href': f"mws_{m['uid']}.html"} for m in r.mws]
