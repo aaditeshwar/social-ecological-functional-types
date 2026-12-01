@@ -16,7 +16,7 @@ Record format (see knowledge/impact/README.md):
 import csv, datetime, difflib, gzip, json, math, re
 from collections import defaultdict
 from pathlib import Path
-from ..util import ROOT, load_json, raw_dir, slug
+from ..util import ROOT, load_json, raw_dir, slug, load_locations, examples_only
 
 REG_DIR = ROOT / 'data' / 'registries'
 IMPACT_CFG = ROOT / 'config' / 'impact'
@@ -280,7 +280,7 @@ def link(doc, cfg=None, bodies=None, log=print):
     from ..util import knowledge_dir
     S = settings(); Q = S['registry_quality']
     types = load_json(knowledge_dir() / 'waterbody' / 'types.json'); scope = {t['id'] for t in types['types'] if t['in_scope']}
-    cfg = cfg or load_json(ROOT / 'config' / 'waterbody' / 'locations.json')
+    cfg = cfg or load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
     by = defaultdict(list)
     for r in doc['interventions']:
         L = r.get('location') or {}
@@ -291,6 +291,15 @@ def link(doc, cfg=None, bodies=None, log=print):
         tehs = [t for t in (ent or {}).get('tehsils', []) if (raw_dir(s, d, t) / 'swb_layers.json.gz').exists()]
         if not tehs:
             stats['district not cached'] += len(rs); continue
+        # Only records in cached tehsils are (re)linked; the others keep their link, so that linking with part of
+        # a district cached (e.g. --examples) does not mark them unlinked. Records whose tehsil was not resolved
+        # are linked only when the whole district is cached.
+        whole = len(tehs) == len((ent or {}).get('tehsils', [])) and not examples_only()
+        here = [r for r in rs if (r.get('location') or {}).get('tehsil') in tehs
+                or (whole and not (r.get('location') or {}).get('tehsil'))]
+        if len(here) < len(rs): stats['tehsil not cached'] += len(rs) - len(here)
+        rs = here
+        if not rs: continue
         frags = _fragments(s, d, tehs)
         if not frags: continue
         tree = STRtree([g for _, _, g in frags])

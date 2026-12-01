@@ -9,7 +9,7 @@ The page (web/index.html, waterbody atlas) does the same in the browser; both fo
      lowered its probability, or when an answer marked severe was given and the probability reaches severe_at.
 
 Answers file: {"answers": {"<district slug>:<wb_id>": {"<question id>": "<option id>", ...}, ...}}.
-Writes out/waterbody/answers/assessed.csv: one row per answered waterbody and rule.
+Writes data/computed/waterbody_answers/assessed.csv: one row per answered waterbody and rule.
 """
 import csv, json
 from pathlib import Path
@@ -88,7 +88,7 @@ def main(answers_path, cfg_path=None, out=None, log=print):
                          'present': x['positive'], 'severe': x['severe'], 'answers': ';'.join(f'{q}x{lr}' for q, lr in x['used'])})
         log(f"  {key}: type {R['type_data']}" + (f" -> {R['type']}" if R['type'] != R['type_data'] else '') +
             f"; present: {', '.join(r for r, x in R['rules'].items() if x['positive']) or 'none'}")
-    out = Path(out or ROOT / 'out' / 'waterbody' / 'answers'); out.mkdir(parents=True, exist_ok=True)
+    out = Path(out or ROOT / 'data' / 'computed' / 'waterbody_answers'); out.mkdir(parents=True, exist_ok=True)
     if rows:
         with open(out / 'assessed.csv', 'w', newline='', encoding='utf-8') as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

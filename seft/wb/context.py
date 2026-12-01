@@ -1,8 +1,8 @@
 """Landscape context for waterbodies, from the watershed atlas pipeline.
 
-`mws_context(cfg)` runs the watershed pipeline (seft.pipeline.run) for the same tehsils, with the atlas's
-pooled-percentile thresholds from web/data/index.json when present (as the ground-truth check does), so the MWS
-context is exactly what the watershed atlas would show. Each waterbody then takes the context of its home MWS:
+`mws_context(cfg)` runs the watershed pipeline (seft.pipeline.run) for the same tehsils with the published
+pooled-percentile thresholds (knowledge/pools.json), so the MWS context is exactly what the watershed atlas would
+show. wb-run uses the saved watershed results (seft.computed) instead when they cover the same tehsils. Each waterbody then takes the context of its home MWS:
 the context dimensions (ctx_*), the archetype shares (share_*) and the MWS variables (mws_*).
 Villages are reached through the MWS (seft/wb/villages.py).
 """

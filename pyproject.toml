@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "core-seft"
-version = "0.3.0"
+version = "0.4.0"
 description = "On-demand social-ecological analysis of CoRE Stack districts, tehsils, micro-watersheds and waterbodies."
 readme = "docs/core-seft.md"
 requires-python = ">=3.10"
@@ -22,6 +22,6 @@ notebooks = ["jupyter", "ipykernel"]
 include = ["core_seft*", "seft*", "knowledge*", "config*"]
 
 [tool.setuptools.package-data]
-core_seft = ["models/*.json.gz"]
-knowledge = ["*.json", "waterbody/*.json", "impact/*.json"]
+core_seft = ["models/*.json.gz", "static/*"]
+knowledge = ["*.json", "waterbody/*.json", "impact/*.json", "report/*.json"]
 config = ["*.json", "groundtruth/*.json", "waterbody/*.json", "impact/*.json"]

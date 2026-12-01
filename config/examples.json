@@ -1,0 +1,8 @@
+{
+ "note": "Example tehsils whose data are kept in git: their raw cache (data/raw), geometry (data/geo/geometry_raw.json) and the atlas files built from them (web/data). Every other tehsil's data is built locally with fetch and run and is gitignored. `--examples` on fetch, audit, run, wb-fetch, wb-audit, wb-run, impact-link, impact-run and impact-farmpond restricts those commands to these tehsils. Keep this list in step with the whitelist in .gitignore.",
+ "why": "Pune and Godda are in the pools sample of both atlases (watersheds and waterbodies); Pune also has desilting works for the impact assessment. Bhor is Western Ghats forest fringe, Baramati rainfed dryland with groundwater and canal irrigation, Daund groundwater- and canal-irrigated with assessed desilting works (likely gains among them). Godda adds the sub-humid eastern plateau: rainfed rice in Basantrai, Mahagama and Pathargama (kharif drought, rabi shortfall) and forest in Sundarpahari. Tests, notebooks and the docs' examples use these tehsils.",
+ "districts": [
+  {"state": "Jharkhand", "district": "Godda", "tehsils": ["Basantrai", "Mahagama", "Pathargama", "Sundarpahari"]},
+  {"state": "Maharashtra", "district": "Pune", "tehsils": ["Baramati", "Bhor", "Daund"]}
+ ]
+}

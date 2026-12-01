@@ -12,7 +12,7 @@ Watershed atlas questions
 Commons Connect questions take the highest of a base score, the scores of the atlas questions they match (weighted by
 how closely), and their own conditions (expressions over the watershed variables and the inference).
 
-`python -m seft.cli priority [--district pune]` writes out/priority/<district>.csv: one row per MWS and question, from
+`python -m seft.cli priority [--district pune]` writes data/computed/priority/<district>.csv: one row per MWS and question, from
 the web bundles (data alone, no answers).
 """
 import csv, json, math
@@ -431,12 +431,13 @@ def load_k():
 
 def main(districts=None, log=print):
     K = load_k(); CC = load_json(ROOT / 'knowledge' / 'commons_connect.json'); P = CC['priority']
-    idx = load_json(ROOT / 'web' / 'data' / 'index.json')
+    from .util import atlas_dir, computed_dir
+    idx = load_json(atlas_dir() / 'index.json')
     slugs = districts or [d['slug'] for d in idx['districts']]
     land = next(f for f in CC['forms'] if f['id'] == 'landscape')
-    out = Path(ROOT / 'out' / 'priority'); out.mkdir(parents=True, exist_ok=True)
+    out = computed_dir() / 'priority'; out.mkdir(parents=True, exist_ok=True)
     for slug in slugs:
-        b = load_json(ROOT / 'web' / 'data' / f'd_{slug}.json')
+        b = load_json(atlas_dir() / f'd_{slug}.json')
         rows = []
         for m in b['mws']:
             ws, env = ws_scores(m, b, K, CC)

@@ -1,0 +1,245 @@
+{
+  "_about": "Villages as an entity in the atlas and in core_seft (analyse/report kind='village'). A village lists every micro-watershed that holds at least min_share of the village's area, and always the one that holds the most; the village's area is the sum of its intersections with the district's micro-watersheds (CoRE Stack mws_intersect_villages). Outlines come from the CoRE Stack get_village_geometries API. atlas_url is where report links to the atlas's village and watershed pages point (#v-<district>-<village id>, #m-<district>-<mws uid with hyphens>).",
+  "version": "0.2.0",
+  "min_share": 0.1,
+  "atlas_url": "https://claude.ai/artifact/XLQA3U7Rk2S3uPMzNjPf8p",
+  "note": {
+    "_fields": "name, tehsil, area_ha (sum of the village's intersections with micro-watersheds), n_mws (listed), mws_text ('uid (share%)' list), largest_uid, largest_pct, outside_pct (share in unlisted MWS), pop, st_pct, sc_pct, literacy (Census 2011), n_stress, stress_text (observed stresses triggered in the listed MWS, with how many of them), min_pct. n_gaps, n_themes, gap_text (up to three themes rated LOW), n_far, far_text (facilities beyond their limit in 'access').",
+    "main": [
+      {
+        "when": "n_mws == 1",
+        "text": "{name} ({tehsil} tehsil, about {area_ha} ha) lies mostly in one micro-watershed, {largest_uid}, which holds {largest_pct}% of the village."
+      },
+      {
+        "when": "n_mws > 1",
+        "text": "{name} ({tehsil} tehsil, about {area_ha} ha) spans {n_mws} micro-watersheds: {mws_text} of the village."
+      }
+    ],
+    "add": [
+      {
+        "when": "outside_pct >= 1",
+        "text": "The other {outside_pct}% lies in micro-watersheds that each hold less than {min_pct}% of it."
+      },
+      {
+        "when": "pop > 0 and st_pct >= 0 and sc_pct >= 0",
+        "text": "{pop} people lived here in 2011 (ST {st_pct}%, SC {sc_pct}%)."
+      },
+      {
+        "when": "literacy > 0",
+        "text": "Literacy was {literacy}%."
+      },
+      {
+        "when": "n_gaps > 0",
+        "text": "Mission Antyodaya rates {n_gaps} of {n_themes} development themes low here, including {gap_text}."
+      },
+      {
+        "when": "n_far > 0",
+        "text": "It is far from {far_text}."
+      },
+      {
+        "when": "n_stress > 0",
+        "text": "Stresses and opportunities flagged in these micro-watersheds: {stress_text}."
+      },
+      {
+        "when": "n_stress == 0",
+        "text": "No stress is flagged in these micro-watersheds."
+      }
+    ]
+  },
+  "development": {
+    "_about": "Mission Antyodaya (2020) rates each village on themes as HIGH, MEDIUM or LOW (its *_cat_cluster fields). The village page lists the themes by group with their rating; themes rated LOW are shown as gaps. This is a reading of the survey's own ratings, not a new set of stresses.",
+    "groups": [
+      {
+        "label": "Basic infrastructure",
+        "themes": [
+          [
+            "road_connectivity",
+            "Road connectivity"
+          ],
+          [
+            "energy_access",
+            "Energy access"
+          ],
+          [
+            "housing_quality",
+            "Housing quality"
+          ]
+        ]
+      },
+      {
+        "label": "Health, water and sanitation",
+        "themes": [
+          [
+            "maternal_child_health",
+            "Maternal and child health"
+          ],
+          [
+            "water_sanitation",
+            "Water and sanitation"
+          ]
+        ]
+      },
+      {
+        "label": "Finance and welfare",
+        "themes": [
+          [
+            "financial_inclusion",
+            "Financial inclusion"
+          ],
+          [
+            "social_protection",
+            "Social protection"
+          ]
+        ]
+      },
+      {
+        "label": "Institutions and governance",
+        "themes": [
+          [
+            "institutionalization",
+            "Self-help groups and collectives"
+          ],
+          [
+            "civic_infrastructure",
+            "Civic infrastructure"
+          ]
+        ]
+      },
+      {
+        "label": "Livelihoods",
+        "themes": [
+          [
+            "livelihoods_employment",
+            "Farm employment"
+          ],
+          [
+            "livelihoods_cottage_traditional_industry",
+            "Cottage and traditional industry"
+          ],
+          [
+            "livelihoods_forest_resources",
+            "Forest resources"
+          ],
+          [
+            "livelihoods_common_resources",
+            "Common resources"
+          ],
+          [
+            "livelihoods_alternative_farming",
+            "Beekeeping and sericulture"
+          ],
+          [
+            "livelihoods_fisheries",
+            "Fisheries"
+          ],
+          [
+            "livestock_veterinary",
+            "Livestock services"
+          ]
+        ]
+      },
+      {
+        "label": "Agriculture",
+        "themes": [
+          [
+            "agriculture_land_cultivation",
+            "Land under cultivation"
+          ],
+          [
+            "agriculture_irrigation_watershed",
+            "Irrigation and watershed works"
+          ],
+          [
+            "agriculture_organic_farming",
+            "Organic farming"
+          ],
+          [
+            "agriculture_support_services",
+            "Farm support services"
+          ],
+          [
+            "agricultural_markets",
+            "Markets"
+          ]
+        ]
+      }
+    ],
+    "households": [
+      [
+        "total_hhd",
+        "Households",
+        null
+      ],
+      [
+        "total_hhd_with_kuccha_wall_kuccha_roof",
+        "Kuccha houses",
+        "total_hhd"
+      ],
+      [
+        "total_hhd_having_piped_water_connection",
+        "Piped water connection",
+        "total_hhd"
+      ],
+      [
+        "total_hhd_not_having_sanitary_latrines",
+        "No sanitary latrine",
+        "total_hhd"
+      ],
+      [
+        "total_hhd_with_clean_energy",
+        "Clean cooking energy",
+        "total_hhd"
+      ],
+      [
+        "total_hhd_mobilized_into_shg",
+        "In self-help groups",
+        "total_hhd"
+      ],
+      [
+        "total_hhd_having_bpl_cards",
+        "BPL cards",
+        "total_hhd"
+      ]
+    ]
+  },
+  "access": {
+    "_about": "Distance by road to the nearest facility of each kind (CoRE Stack facilities_proximity). Beyond far_km the village is shown as far from it. The education limits follow the Know Your Landscape village report (essential education within 2 km, higher education within 8 km); the others are set here.",
+    "items": [
+      [
+        "essential_education_cat_distance_in_km",
+        "Primary to secondary school",
+        2
+      ],
+      [
+        "higher_education_cat_distance_in_km",
+        "Higher secondary school or college",
+        8
+      ],
+      [
+        "essential_health_cat_distance_in_km",
+        "Health sub-centre or PHC",
+        5
+      ],
+      [
+        "advanced_health_cat_distance_in_km",
+        "Community health centre or hospital",
+        15
+      ],
+      [
+        "essential_services_cat_distance_in_km",
+        "Ration shop (PDS)",
+        3
+      ],
+      [
+        "financial_inclusion_cat_distance_in_km",
+        "Bank or ATM",
+        5
+      ],
+      [
+        "apmc_markets_cat_distance_in_km",
+        "Agricultural market",
+        15
+      ]
+    ]
+  }
+}

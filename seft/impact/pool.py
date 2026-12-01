@@ -28,9 +28,10 @@ def mws_years(state, district, tehsil):
     return out
 
 def bundle_ctx(district):
-    """MWS context from the waterbody atlas bundle of a district (out/waterbody/web first, then web/data/waterbody)."""
+    """MWS context from the waterbody atlas bundle of a district (data/computed/atlas/waterbody)."""
+    from ..util import atlas_dir
     s = slug(district)
-    for p in (ROOT / 'out' / 'waterbody' / 'web' / f'w_{s}.json', ROOT / 'web' / 'data' / 'waterbody' / f'w_{s}.json'):
+    for p in (atlas_dir() / 'waterbody' / f'w_{s}.json',):
         if p.exists():
             m = json.loads(p.read_text(encoding='utf-8-sig')).get('mws', {})
             return {u: {k: v.get(k) for k in CTX_KEYS} for u, v in m.items()}

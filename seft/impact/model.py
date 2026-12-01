@@ -21,7 +21,6 @@ import numpy as np
 from ..util import ROOT, load_json, slug
 
 MODELS = ROOT / 'core_seft' / 'models'
-OUT = ROOT / 'out' / 'impact'
 CTX_FLAGS = [('ctx_aquifer', ['hard_rock'], 'hard-rock aquifer'), ('ctx_terrain', ['plain'], 'plain terrain'),
              ('ctx_terrain', ['hilly'], 'hilly terrain'), ('ctx_gw_category', ['over_exploited', 'critical'], 'groundwater over-exploited or critical'),
              ('ctx_canal', ['canal_present'], 'canal present'), ('ctx_rainfall', ['semi_arid'], 'semi-arid rainfall')]
@@ -109,6 +108,7 @@ def build_farmpond_model(types_units, H, version, years, log=print):
     return out
 
 def save(model, name, out_dir=None, log=print):
+    """Write the model to core_seft/models (out_dir: an extra copy, if given)."""
     for d in ([Path(out_dir)] if out_dir else []) + [MODELS]:
         d.mkdir(parents=True, exist_ok=True)
         p = d / f'{name}.json.gz'
@@ -128,8 +128,9 @@ def ds_features(area_ha, volume_m3, catchment_ha, stream_order, rainfall, wtype,
            [float(rainfall == r) for r in DS_RAIN[1:]] + [float(wtype == t) for t in types[1:]]
 
 def build_desilting_model(web=None, version='', log=print):
-    """From the published desilting bundles (web/data/waterbody imp_*.json and w_*.json)."""
-    web = Path(web or ROOT / 'web' / 'data' / 'waterbody')
+    """From the atlas's desilting bundles (data/computed/atlas/waterbody imp_*.json and w_*.json)."""
+    from ..util import atlas_dir
+    web = Path(web or atlas_dir() / 'waterbody')
     idx = json.loads((web / 'index.json').read_text(encoding='utf-8-sig')); E = idx['env_ids']
     ia, ic = E.index('area_ha'), E.index('catchment_ratio')
     rows = []

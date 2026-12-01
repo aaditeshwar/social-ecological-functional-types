@@ -5,7 +5,7 @@ CoRE Stack matched census points to its waterbodies by proximity and by capacity
 may not be accurate, and they describe the census reference year (2017-18). They are never inputs to the
 atlas; this check only shows whether the atlas's patterns lean the way the census does.
 
-Writes out/waterbody/census/:
+Writes docs/results/census/:
   report.md       the comparisons as tables, with the caveats
   detail.csv      one row per waterbody with census fields: atlas type, roles, rule statuses and census fields
   comparison.json the same numbers as the report, for scripts
@@ -15,7 +15,7 @@ from pathlib import Path
 from ..util import ROOT, load_json, raw_dir, iter_locations
 from .run import score_all
 
-OUT = ROOT / 'out' / 'waterbody' / 'census'
+OUT = ROOT / 'docs' / 'results' / 'census'
 CENSUS_FIELDS = ['ref_water_body_type_id_name', 'water_body_nature_name', 'water_body_ownership_name',
                  'ref_water_body_in_use_id_name', 'ref_reason_water_body_in_use_id1_name', 'reason_water_body_in_use_name2',
                  'reason_water_body_in_use_name3', 'scheme_status_reason_name', 'filled_up_storage_name',

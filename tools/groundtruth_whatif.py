@@ -14,14 +14,15 @@ ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
 from seft import groundtruth as gt
 from seft.util import load_json
 from seft.expr import evaluate, NAN
-CACHE = ROOT / 'out' / 'groundtruth' / 'whatif_cache.pkl'
+CACHE = ROOT / 'data' / 'computed' / 'groundtruth_whatif_cache.pkl'
 
 def build():
     from seft.pipeline import run
     from seft.sheet import load_sheet_rules, evaluate_sheet
     SR = load_sheet_rules()
     items = gt.flatten(load_json(gt.GT_DIR / 'final_ground_truth.json'))
-    pools = load_json(ROOT / 'web' / 'data' / 'index.json')['pools']
+    from seft.util import atlas_mws_pools
+    pools = atlas_mws_pools()
     want = {i['uid'] for i in items}
     G, _, _, _ = run(load_json(gt.GT_DIR / 'locations.json'), log=lambda *a: None, pools=pools, keep=lambda r: r['uid'] in want)
     S, _, _, _ = run(load_json(ROOT / 'config' / 'locations.json'), log=lambda *a: None, pools=pools)

@@ -24,7 +24,7 @@ export CORE_STACK_API_KEY=...                 # bash
 $env:CORE_STACK_API_KEY = "..."               # PowerShell
 ```
 
-Choose a cache folder. The default is `~/core-seft-data`. Against this repo’s sample districts, point at the repo `data/` folder:
+Choose a cache folder. The default is `~/core-seft-data`. Against the example tehsils kept in this repository (README, "Data and commands"), point at the repo `data/` folder:
 
 ```python
 from core_seft import Session
@@ -50,6 +50,12 @@ r = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", ui
               answers={"sys_irrigated_share": "low"})
 print(r.mix["dominant"], [i["name"] for i in r.interventions[:5]])
 
+# a village: the micro-watersheds it falls in, with their summaries
+r = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)   # census village code; tehsil optional
+print(r.intro_note)
+for m in r.mws:          # uid, tehsil, share (of the village), area_ha, largest, intro_note, observed_stresses, atlas
+    print(m["uid"], m["share"], m["observed_stresses"])
+
 # impact of an intervention on a waterbody (registry record, or the intervention passed here)
 r = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="7806220")
 r = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="7805722",
@@ -66,14 +72,61 @@ waterbodies are kept out of the controls; without one every other waterbody is a
 `registries`. For a district or tehsil: `average` (n, mean, 95% range, likely gains and losses, the note) and
 `records`. Registries are read from `<data_dir>/registries/` and the repository's `data/registries/`. Controls
 come from every cached tehsil of the district plus the waterbody's own tehsil; fetch neighbouring tehsils first
-for waterbodies near a tehsil edge. The first call in a district builds the pool and computes every registered
-work there (tens of seconds); later calls reuse it.
+for waterbodies near a tehsil edge. The first call in a district estimates every registered work there and saves
+the estimates (see below); later calls, in this or a later session, read them. A district with no registered work
+needs no estimation.
 
 Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=..., api_key=...)`.
 
 Every call needs **state and district** (CoRE Stack spelling). Tehsil is required for `kind="tehsil"`. For MWS and waterbody, pass **both** `tehsil=` and `uid=` — that is the call that downloads one tehsil on a miss. Omitting `tehsil=` still works if that uid is already in `data_dir`. `analyse` never searches India for a uid.
 
 `fetch=True` (default): download **and cache** any missing tehsils, then score. The grain is **tehsil** for `kind="tehsil"|"mws"|"waterbody"`, and **all tehsils of the district** for `kind="district"`. `fetch=False` raises `CacheMiss` instead of hitting the network. A waterbody query may also fetch GeoServer layers for that tehsil. District queries do not fetch waterbody layers unless `include="waterbody"`.
+
+## Where results are kept, and refreshing them
+
+The library computes a district's results once and keeps them in two layers:
+
+| Layer | Where | Lives | Holds |
+|---|---|---|---|
+| Saved results | `<data_dir>/computed/<state>/<district>/mws.json.gz`, `waterbody.json.gz`, `impact.json.gz` | on disk, across sessions | the district's scored MWS (with villages and clusters), its built and scored waterbodies, and the estimates for its registered works |
+| Memory | the `Session` object (`s._mws`, `s._wb`, `s._imp`: Python dictionaries keyed by state and district) | until the object is discarded or the kernel restarts | the same results once read or computed, so repeat calls take milliseconds |
+
+On a request the library looks in memory, then in the saved files, and computes only when neither is up to date.
+Results are computed per district over **every cached tehsil of it**, whatever the request asks about: a district's
+rainfall normal, village aggregates and waterbody year reference depend on the tehsils loaded, so this gives the same
+numbers as the atlas for the same cache. A request for one MWS or tehsil returns the part of the district result it
+needs. The atlas commands (`run`, `wb-run`) write the same files, so a cache built with them is ready for the
+library. With `data_dir="data"` in this repository, both use `data/computed/`.
+
+Each saved file carries a stamp of what it was computed from: the tehsils and the modification time of their raw
+files, a hash of the knowledge pack (its rules and its pools), a hash of the `seft` code and, for impact, of the
+registries. When any of these changes (a re-fetched tehsil, a new tehsil in the cache, an edited or refreshed
+knowledge pack, recomputed pools, a newer library) the file is out of date and is recomputed when next needed;
+nothing has to be cleared by hand. Saved results never include community answers: `answers=` re-scores a copy.
+
+| Method | What it does | Command-line counterpart |
+|---|---|---|
+| `s.status(state, district)` | for each part (`mws`, `waterbody`, `impact`): the cached tehsils, `up to date` or why not, when and by what it was computed, whether it is in memory | `audit` (for the raw cache) |
+| `s.recompute(state, district, parts=...)` | recompute and save from the raw cache and the current knowledge pack, whatever the stamps say | `run`, `wb-run`, `impact-run` |
+| `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (layers too when cached), then `recompute` | `fetch --force` + `run` |
+| `s.fetch_tehsils(..., force=True)`, `s.fetch_district(..., force=True)` | download again; the saved results become out of date | `fetch --force` |
+| `s.analyse(..., recompute=True)`, `s.report(..., recompute=True)` | ignore the saved results of that district for this call | |
+| `s.clear_memory(state=None, district=None)` | forget the in-memory layer (all, or one district); files stay | |
+| `s.refresh_knowledge()` | install the bundled knowledge pack in `data_dir/knowledge`; saved results stamped with the old pack are recomputed when next needed | |
+
+Recomputing the pools themselves (`run --update-pools`) needs every pools district and stays a command; the
+library sees the new pools through the knowledge stamp.
+
+```python
+s = Session(data_dir="data")
+s.status("Maharashtra", "Pune")       # {'mws': {'tehsils': [...], 'state': 'up to date', ...}, 'waterbody': ..., 'impact': ...}
+s.recompute("Maharashtra", "Pune")    # after editing knowledge/ (or just let the next call do it)
+s.refresh("Maharashtra", "Pune")      # CoRE Stack regenerated its data: download again and recompute
+```
+
+How long a first request takes is mostly the district's size: about 5 to 20 seconds for a district of a few
+tehsils, a minute or two for a large one (Pune's ten tehsils: 1,238 MWS and 11,000 waterbodies). Reading saved
+results takes about a second for a small district.
 
 ## Result fields
 
@@ -101,25 +154,78 @@ The notes come from the rules in `knowledge/notes.json` (MWS, tehsil, district) 
 
 `r.to_dict()` is JSON-safe. `detail="full"` adds not-applicable rules and every indicator.
 
+## Villages
+
+A village lists every micro-watershed that holds at least 10% of its area, and always the one that holds the most (`knowledge/villages.json`: `min_share`). The village's area is the sum of its intersections with the district's micro-watersheds (CoRE Stack `mws_intersect_villages`); outlines come from the `get_village_geometries` API.
+
+- `analyse("village", state, district, uid=<census code>)` returns `intro_note` (template `note` in `knowledge/villages.json`), `identity` (name, tehsil, area, atlas link, the rule), `villages` (the village's census, livestock, Mission Antyodaya and facilities profile, and `development`: the survey's own high/medium/low rating of each development theme by group, themes rated low as `gaps`, household figures, and road distances to services with those beyond their limit as `far`), `mws` (each listed micro-watershed with its share, hectares, whether it is the largest, its own intro note and flagged stresses, and its atlas link) and `outline`. Community questions and answers stay with each micro-watershed.
+- `report("village", ...)` returns a `ReportBundle`: `index.html`, the village (its note, a map of the village over land use with its micro-watersheds, each clickable, who lives there, its development profile and distances to services), plus one report per micro-watershed (`mws_<uid>.html`) for the chosen persona. The pages link to one another; the village rows of each micro-watershed report link back to the village page or to the atlas. `bundle.save("kapeta/")` writes them (maps embedded unless `embed=False`).
+- Village names in any micro-watershed report link to the village's page in the atlas.
+
+```python
+r = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)
+dev = r.villages[0]["development"]
+print(dev["gaps"], dev["far"])           # themes rated low; services beyond their limit
+
+bundle = s.report("village", state="Jharkhand", district="Godda", uid=357120, persona="officer")
+bundle.save("kapeta_officer/")           # index.html + mws_<uid>.html, linked
+```
+
+The atlas carries the selection in its address: `?atlas=vl&district=Godda&tehsil=Basantrai&village=357120` (and `?atlas=ws&district=…&mws=…`, `?atlas=wb&district=…&wb=…`). In a claude.ai artifact, where only an anchor reaches the page, the same selection is written as `#v-godda-357120`, `#m-godda-12-313813` or `#w-godda-<waterbody>`.
+- Data: the village datasets come with `python -m seft.cli fetch` as before (README, "Data and commands"); `fetch` now also caches the village outlines per tehsil (`data/raw/<state>/<district>/<tehsil>/village_geometries.json.gz`). Without them `analyse("village")` still works but returns no `outline`, and the report map has no village boundary. `run` writes the Village Atlas bundles (`data/computed/atlas/v_<district>.json`) next to the district bundles.
+- Parcels without a census code (detached *kita*, *arazi*, *chak* parts) have no census or intersection data and are not listed.
+
+## Report
+
+A briefing for one micro-watershed or waterbody. It calls `analyse` (same scoring, same `answers=`) and returns a JSON spec a small JS renderer draws. Maps are GeoServer WMS **GetMap images** (plus an SVG outline), so a `file://` page works; OpenLayers canvas tiles do not, because browsers treat that origin as `null` and block CORS. If the image fails, the notes and stats remain.
+
+```python
+page = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813",
+                persona="facilitator")   # or "expert" | "officer"
+page.to_dict()    # spec: intro, chapters, maps, questions
+open("bardez.html", "w", encoding="utf-8").write(page.to_html())
+```
+
+`kind` is `mws` or `waterbody`. Default persona is `facilitator` (first four stresses open; the rest stay on the page behind “See more…”). Pass the same `answers=` as `analyse` to get a **new** page, not a patch. Layer names and legends live in `knowledge/report/` (not fetched from STAC per tehsil). Water security is one observed stress with several causal pathways: groundwater change is one value per micro-watershed, so that map shows the **tehsil** with this unit outlined; recurrent kharif drought masks land use to single-kharif cropland; rabi irrigation shortfall masks to single non-kharif and double crop; drinking water and waterbody issues mask to seasonal water. A waterbody’s fill series is a chart, not a single-colour polygon; its working landscape is the LULC raster framed on the zone of influence. Village vulnerability is map-less; Census composition is shown as a table (ST/SC/other bars, literacy), in the style of the CoRE Stack village report. The HTML does not include the API key.
+
+**Saving with the maps inside.** `report(..., embed_maps=True)` fetches every map image from GeoServer once and puts it in the page as a data URI, so the HTML shows its maps offline, when e-mailed, and in viewers that block outside images (file previews, claude.ai artifacts). Run it where `geoserver.core-stack.org:8443` is reachable; an image that fails keeps its live link, and `spec["embed_stats"]` counts both. `page.save(path)` writes the page (embedding then if the report was not made with `embed_maps`); `page.to_html()` without embedding gives a small page that loads the maps live.
+
+**Personas** (`knowledge/report/personas.json` lists each persona's sections in order):
+
+- `facilitator` — a landscape steward who knows the area but not the data, and uses the report to open a conversation with the community and then work in Commons Connect. Plain text on what people may be living with (the causal graph's *interpretation*, signal ids removed), one number per stress with the tehsil mean and no thresholds, *Ask the village* under each stress (questions that bear on it), works split into supply side and demand side, and **Next steps in Commons Connect**: geotag the water assets, mark the ones whose water record suggests maintenance (numbered on a map), find sites for new structures (siting rules of suited works, with the harvesting/recharge zone map), and the Commons Connect fields to fill first.
+- `expert` — a hydrology or ecology expert preparing a visit and advising donors. **Hydrogeology at a glance** (setting, rainfall, runoff, ET/P, ΔG, well depth, stage of extraction, surface water against the tehsil; terrain with drainage, tehsil ΔG), each pathway with its rationale and the signals that fired with their thresholds, **Recce sites** (waterbodies whose record triggered a rule, with intensities, numbered on a map), **What to ask on the visit** (ranked questions with why they matter), strategies with the pathways they address, siting, cautions and where they have worked, and **Data gaps** (signals that could not be evaluated).
+- `officer` — a block or district officer. Key stresses with their spread in the tehsil, works with the schemes that fund them, **NREGA works already done** (seven categories, 2017–24, per 1,000 ha against the tehsil mean, by year, and the geotagged Bhuvan assets on a map coloured by category), who lives here with Mission Antyodaya household figures (piped water, kuccha houses, SHGs, forest produce, FPOs, bank distance), and **Underserved areas in the tehsil** (micro-watersheds that share this unit's stresses, have fewer NREGA water works than the tehsil median, and lower literacy or an ST and SC share of 30% or more).
+
+Waterbody reports follow the same personas: plain notes and Commons Connect steps (geotag, mark for maintenance, fields to fill) for the facilitator, the rule's rationale for the expert, schemes for the officer. The unit's intro note is shown once, at the top of the page.
+
+**How the maps are chosen.** Each map shows the land a stress is likely to hit, not a whole layer:
+
+- *Class masks.* `keep_values` keeps only the relevant classes of a raster (e.g. single-kharif cropland, rabi and double crop, tree loss to crops, fields that lost a season, new built-up). Classed rasters are always drawn with the legend's colours, because GeoServer's default styles do not match the class legends.
+- *Intersections.* A layer with `intersect` is kept only where every mask layer has a kept class, e.g. single-kharif cropland ∩ uplands and slopes (`sk_upland`), cropland ∩ steep land (`crops_steep`), cropland and settlements ∩ valleys and flats with drainage lines (`exposed_lowland`), CLART recharge zones ∩ open land. The intersection is done per pixel in the browser (canvas `destination-in`; GeoServer at :8443 sends CORS headers), and the page states the mapped share of the unit (“Mapped: 18% of this unit”). If the images cannot be combined, the unclipped layer is shown with a note. A grey terrain `context` sits underneath; `overlays` (waterbody outlines, drainage, canals) are drawn on top, unclipped.
+- *Signals choose the map.* `chapters.json` `pathway_maps` gives each pathway a list of rules `{slot, when, unless, maps, why}`; in each slot the first rule whose signals are on wins (slot 0: where in the unit; slot 1: a tehsil context map such as groundwater change or drought weeks). For example groundwater over-extraction shows rabi/summer cropping on valley floors in hard rock and all rabi/summer cropping elsewhere, plus the tehsil ΔG map when the block stage or the MWS storage signals fired; kharif drought shows single-kharif fields on uplands when runoff loss or slope fired (not on a flat MWS); tree-cover loss shows only trees-to-crops when forest-to-farm fired.
+- *Signal stats.* Each pathway lists the signals that fired with their value, the threshold that flagged them (above/below, severe), whether the threshold is a pooled percentile, and the tehsil mean.
+- *Systems.* “How the land works” shows up to three present production systems, each as a land-use × terrain combination (`system_maps`: rainfed dryland = single kharif on uplands; rainfed rice = single kharif in valleys and flats; tank-irrigated = rabi cropping in valleys under waterbodies; forest fringe = trees on uplands; tree crops = trees on flats; pastoral = commons on uplands; peri-urban = new built-up), with its share and indicators (`system_stats`).
+
+
 ## Predict impact and site suitability
 
 ```python
 import core_seft as cs
 
 # a proposed farm pond in a micro-watershed (or lat=/lon=, or waterbody= for an existing one)
-p = cs.predict_impact("new_pond", state="Maharashtra", district="Pune", mws="25_14510",
+p = cs.predict_impact("new_pond", state="Maharashtra", district="Pune", mws="18_63286",
                       type="farm_pond", area_ha=0.3, lined=True)
 p["predicted"]            # cropping intensity around the pond, percentage points
 p["group"], p["similar"]  # the fifth of assessed ponds it falls in (mean, 95% range, p10-p90) and the most similar ponds
 
 # desilting an existing waterbody
-d = cs.predict_impact("desilting", state="Maharashtra", district="Pune", waterbody=7809068, volume_m3=5000)
+d = cs.predict_impact("desilting", state="Maharashtra", district="Pune", waterbody=7806220, volume_m3=5000)
 d["predicted"], d["range95_single"]   # weeks of water a year
 
 # which structures suit a site, with predicted impact where the model covers the structure
 s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "drainage_distance_m": 100,
                          "land_use": "single kharif", "soil_group": "C"},
-                        state="Maharashtra", district="Pune", mws="25_14510", area_ha=0.3)
+                        state="Maharashtra", district="Pune", mws="18_63286", area_ha=0.3)
 [(x["structure"], x["verdict"]) for x in s]
 ```
 
@@ -137,6 +243,7 @@ s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "
   works; it explains little of the variation (R² is reported), so the prediction stays close to the average and
   `range95_single` is wide.
 * **`site_suitability(values, ...)`**: runs `slope_pct`, `stream_order`, `catchment_ha`, `drainage_distance_m`,
+* **Summary notes.** Both calls also return a template-driven note, like the entity summaries: `predict_impact(...)["note"]` (templates `predict_new_pond` and `predict_desilting` in `knowledge/impact/notes.json`), and `site_suitability(...)` returns the same list of structures as before, each with a one-line `note`, plus the whole-site summary as `.note` (`.to_dict()` gives `{"note", "structures"}`; template `site_suitability`).
   `land_use` (single kharif, single non-kharif, double, triple, croplands, barren, shrub/scrub, trees/forest,
   built-up, water) and `soil_group` (A-D) against the site rules of the 19 structures in
   `knowledge/interventions.json`. Each structure gets suitable / suitable on the values given / partly suitable /
@@ -146,20 +253,20 @@ s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "
 
 **Models.** `core_seft/models/farmpond.json.gz` (about 0.4 MB: 100 trees per type as plain arrays, the cut points
 and observed effects of each fifth, and the table of assessed structures) and `core_seft/models/desilting.json.gz`
-(about 10 kB). Predicting needs numpy only. Rebuild them with the impact commands (they also write copies to
-`out/impact/`):
+(about 10 kB). Predicting needs numpy only. Rebuild them with the impact commands (over every impact district;
+`impact-farmpond --examples` and a partial `impact-model` never replace them):
 
 ```bash
 python -m seft.cli impact-farmpond   # new ponds and tanks: estimates, atlas bundles and farmpond.json.gz
 python -m seft.cli impact-run        # desilting estimates and bundles (from the registries)
-python -m seft.cli impact-model      # desilting.json.gz from the published desilting bundles
+python -m seft.cli impact-model      # desilting.json.gz from the atlas's desilting bundles
 ```
 
 The forest settings (trees, leaf size, folds) are `heterogeneity` in `knowledge/impact/farmponds.json`.
 
 ## Knowledge packs
 
-Tehsils fetched on demand are listed in `data_dir/index.json` under their district with the role `coverage`: they are scored with the published pools in the knowledge pack (`pools.json`, whose `provenance` names the districts the pools were computed over) and never change them. The atlas's own location roles (`pools`, `groundtruth`, `coverage`) are described in the README (Location roles).
+Tehsils fetched on demand are listed in `data_dir/index.json` under their district with the role `coverage`: they are scored with the published pools in the knowledge pack (`pools.json`, whose `provenance` names the districts and tehsils the pools were computed over and when their data were fetched) and never change them. The atlas's own location roles (`pools`, `groundtruth`, `coverage`), the example tehsils kept in git and the `fetch` / `run` commands and their options are described in one place in the README, "Data and commands".
 
 `s.knowledge_version` and `s.library_version` are stamped on every result. `s.refresh_knowledge()` copies the bundled pack into `data_dir/knowledge/`. `s.refresh_knowledge("1.4.0")` tries the matching GitHub Release zip.
 
@@ -175,12 +282,16 @@ State, district and tehsil strings must match CoRE Stack `get_active_locations` 
 
 Under `notebooks/` (repo only, not required on `pip install`):
 
-1. `01_analyse_mws.ipynb`
-2. `02_analyse_waterbody.ipynb`
+1. `01_analyse_mws.ipynb` — mix, **intro_note**, notes, answers/diff
+2. `02_analyse_waterbody.ipynb` — type, roles, intro_note, **waterbody-impact**
 3. `03_district_and_tehsil.ipynb`
 4. `04_fetch_and_knowledge.ipynb`
+5. `05_impact_and_predict.ipynb` — `predict_impact`, `site_suitability`
+6. `06_report.ipynb` — `report()` HTML briefing
 
-They use a cached district (Godda in this repo). Keep `CORE_STACK_API_KEY` in the environment, never in the notebook file.
+They use the example tehsils kept in git (`config/examples.json`): Basantrai, Mahagama, Pathargama and Sundarpahari in Godda; Bhor, Baramati and Daund in Pune for impact and prediction. `analyse("district", ...)` needs every tehsil of the district, so notebook 03 reports the miss unless `FETCH = True`. Keep `CORE_STACK_API_KEY` in the environment, never in the notebook file.
+
+Use the same interpreter you installed into (the repo `.venv`). After `pip install -U core-seft` or `pip install -e .`, **restart the notebook kernel** — Python keeps the old `core_seft` in memory, and pack 0.3.0 will refuse library 0.1.x.
 
 ## Plan
 

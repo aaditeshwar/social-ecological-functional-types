@@ -19,10 +19,11 @@ An app (Commons Connect, a notebook, a state dashboard) creates a session with a
 
 ## Non-goals (v1)
 
-* Serving `web/index.html` or writing atlas bundles.
+* Serving `web/index.html` or writing atlas bundles. A `report` call that returns a briefing spec / HTML for one MWS or waterbody is in scope (see Report below); it does not serve the atlas.
 * Ground-truth / census comparison / sheet rules.
 * `analyse` resolving an entity with only a uid (callers pass **state and district**; tehsil when the kind is tehsil; uid when the kind is mws or waterbody).
 * Bulk `fetch_india`. `fetch_state` may exist later as an explicit helper, never as a side effect of `analyse`.
+* Fetching STAC / QML per tehsil. Layer legends live in `knowledge/report/` and are updated by hand.
 
 ## Public API
 
@@ -154,7 +155,7 @@ v1 can keep one `geometry_raw.json` (as now). Splitting geo by district is an op
 
 * `knowledge/*.json`
 * `knowledge/waterbody/*.json`
-* `pools.json` — published percentile thresholds from the reference sample (from `web/data/index.json` / waterbody index)
+* `pools.json` — published percentile thresholds from the reference sample, with their provenance (written by `run --update-pools` / `wb-run --update-pools`)
 * `manifest.json` — `version`, `date`, `min_library`, `datasets_required`
 
 **Maintainer workflow**
@@ -188,13 +189,7 @@ There is no separate pack-source tree. Author the rules in `knowledge/`.
 
 * Watershed: `variables.json`, `contexts.json`, `archetypes.json`, `signals.json`, `taxonomy.json`, `causal_graph.json`, `schemes.json`, `questions.json`, `interventions.json`, `sources.json`, `commons_connect.json`.
 * Waterbody: `knowledge/waterbody/{types,variables,signals,roles,rules,schemes,questions,sources}.json`.
-* `knowledge/pools.json` — **do not hand-edit**. After a `run` / `wb-run` whose thresholds should become the published pools, regenerate it from the atlas indexes:
-
-  ```bash
-  python -c "from core_seft.knowledge import dump_pools_from_atlas; print(dump_pools_from_atlas())"
-  ```
-
-  That overwrites `knowledge/pools.json` from `web/data/index.json` and `web/data/waterbody/index.json`. Skip this for a wording-only patch.
+* `knowledge/pools.json` — **do not hand-edit**. `run --update-pools` and `wb-run --update-pools` (over the full default locations files, not `--examples`) write it with its provenance (districts, tehsils, counts, compute and fetch dates); see the README, "Data and commands". `core_seft.knowledge.dump_pools_from_atlas` (copies the pools from a full atlas's `web/data` indexes, keeping the provenance) is only for older builds. Skip this for a wording-only patch.
 
 **Leave out of the pack** (do not zip): `knowledge/README.md`, `knowledge/waterbody/README.md`, `__init__.py`, `__pycache__`. `sheet_rules.json` is for the atlas ground-truth CLI, not `analyse`; including it in the zip is harmless because install copies every `*.json`.
 
@@ -203,11 +198,13 @@ Check expressions and ids, then (if scoring changed) rebuild atlas outputs so po
 ```bash
 python -m seft.cli validate
 python -m seft.cli wb-validate
-# if signals, rules, variables or pools changed:
-python -m seft.cli run --merge
-python -m seft.cli wb-run --merge
-# then dump_pools_from_atlas as above
+# if signals, rules or variables changed (over the full locations files; --examples in a clone without them):
+python -m seft.cli run
+python -m seft.cli wb-run
+# if the pools sample changed: run --update-pools and wb-run --update-pools instead
 ```
+
+Commands, options (`--merge`, `--update-pools`, `--examples`) and what is kept in git are explained in one place in the README, "Data and commands".
 
 Commit the JSON (including `manifest.json` and `pools.json` if regenerated) on `main` as usual.
 
@@ -413,7 +410,7 @@ Add:
 * `docs/core-seft-plan.md` — this file.
 * Later: `docs/core-seft.md` user README (install, `analyse`, packs) — to be written as the first implementation step, from the “Target README” outline below.
 
-Keep: `web/`, `out/`, `seft/cli.py`, `knowledge/`, `tests/test_offline.py`. Atlas remain the maintainer product; `core-seft` is how other software calls the same engine.
+Keep: `web/`, `seft/cli.py`, `knowledge/`, `tests/test_offline.py` (computed results and the atlas bundles live in `data/computed/`, shared by the commands and the library). Atlas remain the maintainer product; `core-seft` is how other software calls the same engine.
 
 Plumbing change: `seft.util.ROOT` / `raw_dir` must honour a cache root for library use. CLI default remains the repo.
 
@@ -435,10 +432,12 @@ After the library can score a cached district, add Jupyter notebooks under `note
 
 Suggested set:
 
-1. **`01_analyse_mws.ipynb`** — `Session`, `analyse("mws", ...)`, print mix, context, notes, schemes, interventions, evidence; then pass partial `answers` and show the diff.
-2. **`02_analyse_waterbody.ipynb`** — one waterbody: type, roles, home-MWS context, rules, schemes, interventions; type/stress answers.
-3. **`03_district_and_tehsil.ipynb`** — `kind="district"` then drill into one tehsil; no answers.
+1. **`01_analyse_mws.ipynb`** — `Session`, `analyse("mws", ...)`, print mix, **intro_note**, context, notes, schemes, interventions, evidence; then pass partial `answers` and show the diff.
+2. **`02_analyse_waterbody.ipynb`** — one waterbody: type, roles, intro_note, home-MWS context, rules, schemes, interventions; `kind="waterbody-impact"`.
+3. **`03_district_and_tehsil.ipynb`** — `kind="district"` then drill into one tehsil; intro notes; no answers.
 4. **`04_fetch_and_knowledge.ipynb`** — `fetch=False` miss vs fetch-on-miss for one district; `knowledge_version` on the result (refresh can be shown as a commented cell if it needs the network).
+5. **`05_impact_and_predict.ipynb`** — `predict_impact` (new pond / desilting) and `site_suitability`.
+6. **`06_report.ipynb`** — `report()` HTML briefing for an MWS and a waterbody.
 
 Notebooks use the same public API as Commons Connect would. Keep secrets in the environment (`CORE_STACK_API_KEY`), never in the notebook file.
 
@@ -475,3 +474,40 @@ Notebooks use the same public API as Commons Connect would. Keep secrets in the 
 * Splitting `geometry_raw.json` per district.
 * Publishing knowledge packs or PyPI wheels automatically from CI (manual tag / `twine upload` is enough for v1).
 * A REST server; Commons Connect can import the library.
+* `report(kind="tehsil"|"district")` (choropleth rollups). First slice is `mws` and `waterbody`.
+
+## Report (HTML briefing)
+
+A second library call on top of `analyse`. It does **not** change the `analyse` contract. Scoring stays one engine; `report` is presentation.
+
+```python
+page = s.report("mws", state="...", district="...", tehsil="...", uid="...",
+                persona="facilitator")   # or expert | officer
+page.to_dict()   # JSON spec the JS renderer draws
+page.to_html()   # one-file HTML: inlined renderer + spec; WMS as GetMap images (file:// safe)
+```
+
+Same location arguments as `analyse`, plus `persona` and the same `answers=` (a new full spec, not a patch). `kind` is `mws` or `waterbody`. Default persona is `facilitator`.
+
+### What `report` reuses vs what it computes
+
+* Inner `analyse(...)` for the entity (and, for a waterbody, the home MWS; impact only if a registry has something to say).
+* Inner `analyse("tehsil")` for **prevalence** (“this stress is flagged in X% of the tehsil”) — those records are already scored when one MWS of the tehsil is analysed.
+* Optional sibling **indicator means** only where a chapter template names them.
+* Mask GeoJSON from `geometry_raw.json` (MWS) or `swb_layers.json.gz` (waterbody).
+* WMS URLs from `knowledge/report/layers.json` name templates (GeoServer `:8443`). No STAC fetch. No API key in the HTML.
+
+Fetch-on-miss is the same as `analyse`. Map tiles are a browser concern: if WMS fails, the renderer keeps prose and stats.
+
+### Spec spine (JS renderer is dumb)
+
+`intro` (note + vector location map) → landscape (one layer by dominant mix) → one chapter per present stress/opportunity (public note, one map, a few stats) → actions → people → check (must-ask, phrased for the persona). Maps are evidence for a sentence; unused layers stay out.
+
+Personas change depth and wording, not which stresses exist. Bindings (stress → layer, captions, which stats) live in the knowledge pack (`knowledge/report/`).
+
+### Phases
+
+1. Knowledge: `layers.json`, `chapters.json`, `personas.json` (legends transcribed once from GeoServer / IndiaSAT; update by hand).
+2. `ReportResult` + `Session.report` building the spec from `analyse` (no `AnalyseResult` change).
+3. JS renderer + HTML shell (WMS GetMap `<img>` + SVG outline so `file://` works; maps optional).
+4. Tests against the Godda cache; document in `docs/core-seft.md`.

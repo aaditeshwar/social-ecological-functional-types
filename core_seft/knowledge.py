@@ -49,7 +49,7 @@ def copy_pack(src, dest):
     dest.mkdir(parents=True, exist_ok=True)
     for p in src.glob('*.json'):
         shutil.copy2(p, dest / p.name)
-    for sub in ('waterbody', 'impact'):
+    for sub in ('waterbody', 'impact', 'report'):
         d = src / sub
         if d.exists():
             (dest / sub).mkdir(exist_ok=True)
@@ -98,8 +98,10 @@ def refresh(dest, version='latest', src=None):
 
 
 def dump_pools_from_atlas(web_data=None, dest=None):
-    """Write knowledge/pools.json from the published atlas indexes (maintainer helper)."""
-    web_data = Path(web_data or ROOT / 'web' / 'data')
+    """Write knowledge/pools.json from the pools in an atlas's indexes (data/computed/atlas; older builds only:
+    run --update-pools and wb-run --update-pools write pools.json themselves)."""
+    from seft.util import atlas_dir
+    web_data = Path(web_data or atlas_dir())
     dest = Path(dest or bundled_knowledge() / 'pools.json')
     mws = json.loads((web_data / 'index.json').read_text(encoding='utf-8')).get('pools') or {}
     wb = {}

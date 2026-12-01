@@ -4,8 +4,8 @@ There is no registry: a pond's first wet year in the CoRE Stack water series is 
 Settings in knowledge/impact/farmponds.json, notes in knowledge/impact/notes.json (fp_waterbody, fp_unit, fp_old),
 references in knowledge/impact/references.json. Needs the waterbody layers, cropping intensity and kharif drought
 of every tehsil in config/waterbody/locations.json (wb-fetch) and the waterbody atlas bundles (wb-run, for the MWS
-context). Writes out/impact/farmpond/ (records.json, summary.json, review.md, web/) and copies the bundles to
-web/data/waterbody/ (fp.json, fp_<district>.json).
+context). Writes data/computed/impact/farmpond/ (records.json, summary.json, review.md) and the atlas bundles in
+data/computed/atlas/waterbody/ (fp.json, fp_<district>.json).
 
 Steps
 1. Panel: every waterbody of every cached tehsil (wb.build), assigned to the tehsil whose boundary holds it
@@ -23,7 +23,7 @@ import collections, json, math
 from pathlib import Path
 import warnings
 import numpy as np
-from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir
+from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir, load_locations
 from .notes import render as _render, signed, years_text, rules as note_rules
 
 def render(kind, env, R=None):
@@ -46,8 +46,13 @@ def _try(f):
     try: return f()
     except Exception: return False
 
-OUT = ROOT / 'out' / 'impact' / 'farmpond'
-WEB = ROOT / 'web' / 'data' / 'waterbody'
+def _out():
+    from ..util import computed_dir
+    return computed_dir() / 'impact' / 'farmpond'
+
+def _web():
+    from ..util import atlas_dir
+    return atlas_dir() / 'waterbody'
 ARCH = ['rainfed_dryland', 'rainfed_rice_subhumid', 'groundwater_irrigated', 'canal_irrigated', 'tank_irrigated', 'forest_fringe',
         'tree_crops', 'pastoral', 'peri_urban']
 CROP_KEYS = ['single_cropped_area', 'doubly_cropped_area', 'triply_cropped_area', 'single_non_kharif_cropped_area', 'single_kharif_cropped_area']
@@ -156,7 +161,7 @@ def mws_context(districts):
     out = {}
     for d in districts:
         s = slug(d)
-        for p in (ROOT / 'out' / 'waterbody' / 'web' / f'w_{s}.json', ROOT / 'web' / 'data' / 'waterbody' / f'w_{s}.json'):
+        for p in (_web() / f'w_{s}.json',):
             if p.exists():
                 for u, v in json.loads(p.read_text(encoding='utf-8-sig')).get('mws', {}).items():
                     out[u] = {k: x for k, x in v.items() if k.startswith('ctx_') or k.startswith('share_') or k == 'dominant_system'}
@@ -505,9 +510,11 @@ def _unit_label(kind, v):
     return {'district': f'{v} district', 'tehsil': f'{v.split("/")[-1]} tehsil', 'mws': f'micro-watershed {v}'}[kind]
 
 # ------------------------------------------------------------------ main
-def main(wcfg_path=None, out=None, web=True, log=print, seed=7):
+def main(wcfg_path=None, out=None, web=True, log=print, seed=7, model=True):
+    """model=False skips writing the prediction model (core_seft/models/farmpond.json.gz): with --examples the
+    sample is too small to replace the published one."""
     S = settings()
-    wcfg = load_json(wcfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
+    wcfg = load_locations(wcfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
     import os, pickle
     cache = os.environ.get('SEFT_FP_CACHE')       # optional: reuse the loaded panel between runs (a pickle path)
     if cache and Path(cache).exists():
@@ -515,9 +522,9 @@ def main(wcfg_path=None, out=None, web=True, log=print, seed=7):
     else:
         B, MWS = load_panel(wcfg, S['years']['series'], log)
         if cache: pickle.dump((B, MWS), open(cache, 'wb'))
-    return run_panel(B, MWS, S, out, web, log, seed)
+    return run_panel(B, MWS, S, out, web, log, seed, model=model)
 
-def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7):
+def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, model=True):
     """Everything after loading: units, estimates, records, averages, notes and bundles (used by main and tests)."""
     warnings.filterwarnings('ignore')
     S = S or settings(); R = note_rules(); rng = np.random.default_rng(seed)
@@ -622,8 +629,10 @@ def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7):
                    'cls': u.get('cls'), 'sig': u.get('sig'), 'verdict': 'not_assessable', 'reason': reason, 'effects': None, 'flags': []}
             rec['note'] = render('fp_waterbody', {**wb_env({**rec, 'effects': {o: {'main': None, 'early': None} for o in OUTS}}, S, labels), 'reason': reason}, R)
             records[str(u['id'])] = rec
-    model = build_farmpond_model(model_rows, S['heterogeneity'], S.get('version', ''), Y, log)
-    save_model(model, 'farmpond', Path(out or OUT), log)
+    if model:
+        save_model(build_farmpond_model(model_rows, S['heterogeneity'], S.get('version', ''), Y, log), 'farmpond', None, log)
+    else:
+        log('  prediction model not written (--examples): core_seft/models/farmpond.json.gz keeps the published model')
     na = S.get('not_assessed', {})
     per_old, eff, premium = effectiveness(U, S, in_scope - set(na), log)
     status = statuses(B, U, records, per_old, S, in_scope, na)
@@ -660,7 +669,7 @@ def atlas_districts(districts):
     """{wb_id: district} from the waterbody atlas bundles (w_<district>.json)."""
     out = {}
     for d in districts:
-        for p in (ROOT / 'out' / 'waterbody' / 'web' / f'w_{slug(d)}.json', WEB / f'w_{slug(d)}.json'):
+        for p in (_web() / f'w_{slug(d)}.json',):
             if p.exists():
                 for w in json.loads(p.read_text(encoding='utf-8-sig')).get('waterbodies', []): out[str(w['id'])] = d
                 break
@@ -682,7 +691,7 @@ def bundle_old(o):
 
 def write(records, by_unit, summary, per_old, lin, U, S, out=None, web=True, log=print, status=None):
     from .run import _finite
-    out = Path(out or OUT); (out / 'web').mkdir(parents=True, exist_ok=True)
+    out = Path(out or _out()); out.mkdir(parents=True, exist_ok=True)
     # a waterbody's district is the one whose atlas bundle lists it (a waterbody near a district border can be
     # assigned differently here), so the page finds its result in the bundle it loads
     atlas = atlas_districts(sorted({u['district'] for u in U}))
@@ -713,17 +722,13 @@ def write(records, by_unit, summary, per_old, lin, U, S, out=None, web=True, log
     (out / 'summary.json').write_text(json.dumps(_finite(summary), indent=1, ensure_ascii=False), encoding='utf-8')
     (out / 'review.md').write_text(review(summary, S), encoding='utf-8')
     files = {'fp': idx, **{f'fp_{slug(d)}': {'district': d, **v} for d, v in by.items()}}
-    for n, o in files.items():
-        (out / 'web' / f'{n}.json').write_text(json.dumps(_finite(o), separators=(',', ':'), ensure_ascii=False, allow_nan=False), encoding='utf-8')
-    log(f'  wrote {out}/records.json ({len(records)} ponds), summary.json, review.md, web/ ({len(files)} bundles)')
+    log(f'  wrote {out}/records.json ({len(records)} ponds), summary.json, review.md')
     if web:
-        from ..webdata import write_js
-        WEB.mkdir(parents=True, exist_ok=True)
-        for f in list(WEB.glob('fp_*.json')) + list(WEB.glob('wb_fp_*.js')): f.unlink()
-        for n in files:
-            text = (out / 'web' / f'{n}.json').read_text(encoding='utf-8')
-            (WEB / f'{n}.json').write_text(text, encoding='utf-8'); write_js(f'wb_{n}', text, WEB)
-        log(f'  copied to {WEB.relative_to(ROOT)}')
+        W = _web(); W.mkdir(parents=True, exist_ok=True)
+        for f in W.glob('fp_*.json'): f.unlink()
+        for n, o in files.items():
+            (W / f'{n}.json').write_text(json.dumps(_finite(o), separators=(',', ':'), ensure_ascii=False, allow_nan=False), encoding='utf-8')
+        log(f'  wrote {len(files)} bundles to {W}')
 
 def review(summary, S):
     L = ['# New farm ponds: impact review', '']

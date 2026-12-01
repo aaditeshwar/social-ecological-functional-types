@@ -28,7 +28,7 @@ the lined/unlined class in waterbody notes). The atlas's Impact assessment tab d
   `when` holds gives the main sentence, every `add` rule whose `when` holds appends one. Placeholders are listed
   in `seft/impact/notes.py`. Expressions use the syntax of the other knowledge files.
   `panel` holds the fixed text around the notes in the atlas panels (headings, table labels, the estimation
-  explanation, chart legend). It is copied into `web/data/waterbody/impact.json` by `impact-run` and filled by the
+  explanation, chart legend). It is copied into the atlas's `waterbody/impact.json` (`data/computed/atlas/`) by `impact-run` and filled by the
   page; each entry's placeholders are declared in `panel._placeholders`, and `impact-validate` checks that every
   key the page uses exists. Changing any of this text needs `impact-run --finalize-only` (or a full run) to reach
   the atlas. New farm ponds: `fp_waterbody` (one pond: verdict, class, rabi/summer cropping, drought years,

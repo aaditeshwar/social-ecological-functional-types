@@ -110,10 +110,15 @@ def get_tehsil(state, district, tehsil, datasets, refresh=False):
         if rows is not None: out[n] = rows if isinstance(rows, list) else [rows]
     return {'data': {'tehsil_data': out}}
 
+# Never stored: presigned S3 URLs in green_credit rows (CS-62), and personal contact details (the
+# agroecological dataset lists organisations with a contact person and email). The example tehsils' cache is
+# kept in git, so this must hold for everything fetch writes.
+DROP_KEYS = {'kml_url', 'email', 'contact_person', 'phone', 'mobile', 'contact_number', 'contact_email'}
+
 def _strip_secrets(obj):
-    """green_credit rows carry presigned S3 URLs (CS-62); never store them."""
+    """Drop DROP_KEYS at any depth."""
     if isinstance(obj, dict):
-        return {k: _strip_secrets(v) for k, v in obj.items() if k != 'kml_url'}
+        return {k: _strip_secrets(v) for k, v in obj.items() if k not in DROP_KEYS}
     if isinstance(obj, list):
         return [_strip_secrets(v) for v in obj]
     return obj
@@ -252,7 +257,8 @@ def fetch_all(cfg, force=False, only=None, log=print):
     if only:
         ds_cfg = {k: v for k, v in ds_cfg.items() if k in only}
     gpath = geom_path()
-    geo = load_json(gpath) if gpath.exists() else {}
+    from .util import load_geometry
+    geo = load_geometry()
     for dist in cfg['districts']:
         for t in dist['tehsils']:
             log(f"{dist['state']} / {dist['district']} / {t}")

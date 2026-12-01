@@ -3,7 +3,7 @@ import math
 from collections import defaultdict
 import numpy as np
 from pathlib import Path
-from .util import ROOT, load_json, knowledge_dir as default_knowledge_dir
+from .util import ROOT, load_json, knowledge_dir as default_knowledge_dir, load_locations
 from .load import load_district
 from .indicators import load_variables, compute
 from .context import load_contexts, assign, rain_factors
@@ -22,14 +22,14 @@ def _iv():
 
 def run(locations=None, knowledge_dir=None, log=print, answers=None, pools=None, keep=None, pool_filter=None):
     """answers: optional {mws_uid: {question_id: option_id}} from community meetings.
-    pools: fixed pooled-percentile thresholds (e.g. the atlas's, from web/data/index.json) instead of
+    pools: fixed pooled-percentile thresholds (the published ones, knowledge/pools.json) instead of
     pooling over this run; used to score new locations with the same thresholds as the atlas.
     keep: optional callable(record) -> bool; records it rejects are dropped before scoring.
     pool_filter: optional callable(record) -> bool; when the pools are computed here, only these records are pooled
     (the 'pools' districts of the locations file); the others are scored with the same thresholds."""
     answers = answers or {}
     kd = Path(knowledge_dir) if knowledge_dir is not None else default_knowledge_dir()
-    cfg = locations or load_json(ROOT / 'config' / 'locations.json')
+    cfg = locations or load_locations(ROOT / 'config' / 'locations.json')
     V = load_variables(kd / 'variables.json'); C = load_contexts(kd / 'contexts.json')
     A = load_archetypes(kd / 'archetypes.json'); G = load_graph(kd / 'causal_graph.json'); SC = load_schemes(kd / 'schemes.json')
     Q = load_questions(kd / 'questions.json')
