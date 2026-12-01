@@ -77,9 +77,16 @@ library's `status()`, `recompute()`, `refresh()` and `clear_memory()` show and c
 ([docs/core-seft.md](docs/core-seft.md)); on the command line, `run` and `wb-run` recompute a district's files.
 
 **Clones from before December 2026** have the atlas in `web/data/` (with `.js` copies and CSV tables) and outputs in
-`out/`; neither folder is used any more. Move the atlas with
-`mkdir -p data/computed/atlas && cp -r web/data/*.json web/data/waterbody data/computed/atlas/ && rm data/computed/atlas/waterbody/*.js && rm -r data/computed/atlas/waterbody/csv`
-(or rebuild it with `run`, `wb-run`, `impact-run` and `impact-farmpond`), then delete `web/data/` and `out/`.
+`out/`; neither folder is used any more. Copy the atlas's JSON files (PowerShell; in bash use `mkdir -p` and `cp`):
+
+```powershell
+New-Item -ItemType Directory -Force data\computed\atlas\waterbody | Out-Null
+Copy-Item web\data\*.json data\computed\atlas\
+Copy-Item web\data\waterbody\*.json data\computed\atlas\waterbody\
+```
+
+or rebuild it with `run`, `wb-run`, `impact-run` and `impact-farmpond`. Once `python -m seft.cli atlas` shows both
+atlases, delete `web/data/` and `out/`.
 
 ### The example tehsils
 

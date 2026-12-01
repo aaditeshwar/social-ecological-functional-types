@@ -1526,9 +1526,7 @@ function wIndex(){
 }
 async function loadWbData(name){
   const key="wb_"+name; if(window.SEFT_DATA[key]) return window.SEFT_DATA[key];
-  try{return (window.SEFT_DATA[key]=await fetchJson("waterbody/"+name+".json"));}
-  catch(e){ if(location.protocol==="file:") throw e;
-    try{return (window.SEFT_DATA[key]=await fetchJson(name+".json"));}catch(x){throw e;} }   /* published flat */
+  return (window.SEFT_DATA[key]=await fetchJson("waterbody/"+name+".json"));
 }
 function wDist(){return WIDX.districts.find(d=>d.district===W.district)}
 async function wImpIndex(){if(WIMP_TRIED) return WIMP; WIMP_TRIED=true;
@@ -2628,7 +2626,7 @@ function renderWb(){
   if(WIDX&&WIMP_TRIED) return go();
   if(WIDX) return wImpIndex().then(()=>{$("#asub").textContent=atlasSub(); go();});
   m.innerHTML=`<div class="loading">Loading the waterbody atlas…</div>`;
-  loadWbData("index").then(async x=>{WIDX=x; WK=x.knowledge; wIndex(); applyViews(); await wImpIndex(); $("#asub").textContent=atlasSub(); go();}).catch(e=>{m.innerHTML=`<div class="loading"><p><b>The waterbody data did not load.</b></p><p>${location.protocol==="file:"?SERVE_MSG:"Build them with <code>python -m seft.cli wb-run</code> (or <code>examples</code>), which writes <code>data/computed/atlas/waterbody/</code>."}</p><p class="note">${esc(e.message||e)}</p></div>`;});
+  loadWbData("index").then(async x=>{WIDX=x; WK=x.knowledge; wIndex(); applyViews(); await wImpIndex(); $("#asub").textContent=atlasSub(); go();}).catch(e=>{m.innerHTML=`<div class="loading"><p><b>The waterbody data did not load.</b></p><p>${location.protocol==="file:"?SERVE_MSG:"The page reads <code>data/computed/atlas/waterbody/index.json</code> and <code>w_&lt;district&gt;.json</code>. Build them with <code>python -m seft.cli wb-run</code> (then <code>impact-run</code> and <code>impact-farmpond</code> for the impact tabs), or <code>examples</code> in a fresh clone."}</p><p class="note">${esc(e.message||e)}</p></div>`;});
 }
 
 /* ================= Interventions (knowledge/interventions.json, shared by both atlases) =================
