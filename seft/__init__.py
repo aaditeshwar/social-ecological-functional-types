@@ -1,2 +1,2 @@
 """SEFT: social-ecological functional types from CoRE Stack data."""
-__version__ = "0.4.3"
+__version__ = "0.4.4"

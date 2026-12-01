@@ -70,7 +70,7 @@ print("after answers", r2.mix["dominant"], r2.answers_applied)
 # Waterbody ids are those of the CoRE Stack layers in your cache. CoRE Stack renumbered its waterbodies in November
 # 2026: a fresh fetch gets the ids used here; the repository's example tehsils (data_dir pointing at the repo's data/)
 # carry the older ids (there, use s.waterbodies(...) to list them). 4264443 is a 0.7 ha waterbody at Athpahara in this MWS.
-print(s.waterbodies(state="Jharkhand", district="Godda", tehsil="Basantrai")[:3])  # largest first: uid, type, area...
+print(s.waterbodies(state="Jharkhand", district="Godda", tehsil="Basantrai")[:3])  # largest first (core-seft 0.4.4+)
 wb_uid = "4264443"
 w = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid=wb_uid)
 print(w.intro_note)
@@ -164,7 +164,7 @@ nothing has to be cleared by hand. Saved results never include community answers
 
 | Method | What it does | Command-line counterpart |
 |---|---|---|
-| `s.waterbodies(state, district, tehsil=None)` | the waterbodies in the cache (largest first: `uid`, tehsil, type, area, status, home MWS), the ids to pass to `analyse` and `predict_impact` | |
+| `s.waterbodies(state, district, tehsil=None)` (0.4.4+) | the waterbodies in the cache (largest first: `uid`, tehsil, type, area, status, home MWS), the ids to pass to `analyse` and `predict_impact` | |
 | `s.status(state, district)` | for each part (`mws`, `waterbody`, `impact`): the cached tehsils, `up to date` or why not, when and by what it was computed, whether it is in memory | `audit` (for the raw cache) |
 | `s.recompute(state, district, parts=...)` | recompute and save from the raw cache and the current knowledge pack, whatever the stamps say | `run`, `wb-run`, `impact-run` |
 | `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (layers too when cached), then `recompute` | `fetch --force` + `run` |
