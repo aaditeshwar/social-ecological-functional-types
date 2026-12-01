@@ -67,12 +67,11 @@ r2 = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", u
                answers={"sys_irrigated_share": "low"})
 print("after answers", r2.mix["dominant"], r2.answers_applied)
 
-# Waterbody ids depend on the CoRE Stack layers in your cache: CoRE Stack renumbered its waterbodies in November
-# 2026, so the repository's example tehsils (data_dir pointing at the repo's data/ folder) carry older ids than a
-# fresh fetch. List the ids in your cache instead of pinning one (9611481 is a village pond in the repo snapshot).
-wbs = s.waterbodies(state="Jharkhand", district="Godda", tehsil="Basantrai")   # largest first; fetches on a miss
-print(wbs[:3])                                    # [{'uid', 'tehsil', 'type', 'area_ha', 'status', 'home_mws'}, ...]
-wb_uid = next(x["uid"] for x in wbs if x["type"] == "village_pond")
+# Waterbody ids are those of the CoRE Stack layers in your cache. CoRE Stack renumbered its waterbodies in November
+# 2026: a fresh fetch gets the ids used here; the repository's example tehsils (data_dir pointing at the repo's data/)
+# carry the older ids (there, use s.waterbodies(...) to list them). 4264443 is a 0.7 ha waterbody at Athpahara in this MWS.
+print(s.waterbodies(state="Jharkhand", district="Godda", tehsil="Basantrai")[:3])  # largest first: uid, type, area...
+wb_uid = "4264443"
 w = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid=wb_uid)
 print(w.intro_note)
 print(w.identity.get("type_label"), w.status, w.tehsil)
@@ -100,13 +99,16 @@ wb_page.save(f"reports/wb_{wb_uid}.html", embed=False)
 bundle = s.report("village", state="Jharkhand", district="Godda", uid=357120, persona="officer")
 bundle.save("reports/village_357120_officer/", embed=False)  # index.html + one HTML per overlapping MWS
 
-# Pune / Daund is a second fetch. Do not pin a waterbody uid: live GeoServer ids differ from the repo snapshot.
-# Recorded works need data/registries (not in the wheel): copy into ~/core-seft-data/registries/. The registries
-# are linked to the waterbody ids of the repo snapshot; until they are linked again to newly fetched layers
-# (impact-link), a fresh cache finds no recorded works and the average is empty.
-imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund")
-print(imp.get("average"))
-print(len(imp.get("records") or []), "records", imp.get("registries"))
+# Pune / Daund is a second fetch. 3229891 is the 8.3 ha tank at Bhandgaon desilted in 2024 (30,736 m3, recorded in
+# data/registries/atecf_desilting.json under its older id 7805722). The registries are linked to the older ids, so
+# with a fresh cache pass the work as intervention=; with the registries copied into <data_dir>/registries/ and
+# linked again (impact-link), the call without intervention= finds it, and the district call below averages it.
+imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="3229891",
+                intervention={"type": "desilting", "year": 2024, "volume_m3": 30736})
+for rec in imp["records"]:
+    print(rec.get("verdict"), rec.get("note"))
+avg = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund")
+print(avg.get("average"), len(avg.get("records") or []), "records")   # empty until the registries are linked
 
 # predicted effect of a proposed pond, and which structures suit a site
 p = s.predict_impact("new_pond", state="Maharashtra", district="Pune", tehsil="Daund", mws="18_63286",
@@ -277,7 +279,7 @@ p["group"], p["similar"]  # the fifth of assessed ponds it falls in (mean, 95% r
 
 # desilting an existing waterbody
 d = cs.predict_impact("desilting", state="Maharashtra", district="Pune", tehsil="Daund",
-                      waterbody=7805722, volume_m3=5000)
+                      waterbody="3229891", volume_m3=5000)   # the Bhandgaon tank (fresh-cache id)
 d["predicted"], d["range95_single"]   # weeks of water a year
 
 # which structures suit a site, with predicted impact where the model covers the structure
