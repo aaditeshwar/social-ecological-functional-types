@@ -99,8 +99,8 @@ bundle = s.report("village", state="Jharkhand", district="Godda", uid=357120, pe
 bundle.save("reports/village_357120_officer/", embed=False)  # index.html + one HTML per overlapping MWS
 
 # Pune / Daund is a second fetch. 3229891 is the 8.3 ha tank at Bhandgaon desilted in 2024 (30,736 m3), a work in
-# data/registries/atecf_desilting.json. Recorded works need that registry, which is not in the wheel: copy
-# data/registries/*.json into <data_dir>/registries/. Without it, pass the work yourself:
+# data/registries/atecf_desilting.json. The first impact call downloads the registries from the repository on
+# GitHub into <data_dir>/registries/ (s.fetch_registries() to check for updates). Without them, pass the work:
 # intervention={"type": "desilting", "year": 2024, "volume_m3": 30736}.
 imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="3229891")
 print(imp.get("source"), imp.get("message"))
@@ -127,7 +127,15 @@ percentile, `verdict`, `reason`, `flags`, `quality_flags`, `note` and the `group
 type), `source` (`registry` or `supplied`), `screened` (whether a registry covers the district, so treated
 waterbodies are kept out of the controls; without one every other waterbody is assumed untreated) and
 `registries`. For a district or tehsil: `average` (n, mean, 95% range, likely gains and losses, the note) and
-`records`. Registries are read from `<data_dir>/registries/` and the repository's `data/registries/`. Controls
+`records`. Registries are read from `<data_dir>/registries/` and, when running from a clone, the repository's
+`data/registries/` (a file with the same id in `data_dir` wins). They are not in the wheel or the knowledge pack:
+until CoRE Stack serves them through its API, the repository on GitHub
+([`data/registries`](https://github.com/aaditeshwar/social-ecological-functional-types/tree/main/data/registries),
+branch `main`) is the authoritative copy. When neither folder has a registry, the first `waterbody-impact` (or
+waterbody) call with `fetch=True` downloads them; `s.fetch_registries()` checks for updates and downloads only files
+whose content changed (`force=True` for all; `ref=` for another branch, tag or commit; `GITHUB_TOKEN` is used if
+set). Where each file came from is in `<data_dir>/registries/source.meta`. A changed registry changes the impact
+stamp, so the district's estimates are recomputed on the next call. Controls
 come from every cached tehsil of the district plus the waterbody's own tehsil; fetch neighbouring tehsils first
 for waterbodies near a tehsil edge. The first call in a district estimates every registered work there and saves
 the estimates (see below); later calls, in this or a later session, read them. A district with no registered work
@@ -164,6 +172,7 @@ nothing has to be cleared by hand. Saved results never include community answers
 | Method | What it does | Command-line counterpart |
 |---|---|---|
 | `s.waterbodies(state, district, tehsil=None)` (0.4.4+) | the waterbodies in the cache (largest first: `uid`, tehsil, type, area, status, home MWS), the ids to pass to `analyse` and `predict_impact` | |
+| `s.fetch_registries(force=False, ref=None)` | download the intervention registries from GitHub into `data_dir/registries` (only changed files) | |
 | `s.status(state, district)` | for each part (`mws`, `waterbody`, `impact`): the cached tehsils, `up to date` or why not, when and by what it was computed, whether it is in memory | `audit` (for the raw cache) |
 | `s.recompute(state, district, parts=...)` | recompute and save from the raw cache and the current knowledge pack, whatever the stamps say | `run`, `wb-run`, `impact-run` |
 | `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (layers too when cached), then `recompute` | `fetch --force` + `run` |
@@ -181,6 +190,34 @@ s.status("Maharashtra", "Pune")       # {'mws': {'tehsils': [...], 'state': 'up 
 s.recompute("Maharashtra", "Pune")    # after editing knowledge/ (or just let the next call do it)
 s.refresh("Maharashtra", "Pune")      # CoRE Stack regenerated its data: download again and recompute
 ```
+
+### Every unit of a tehsil in one call
+
+For a map or a list that shows every micro-watershed, village or waterbody of a tehsil, three calls return them
+all at once from the district's saved results (0.4.4+). Each row carries the same intro note as `analyse` for that
+unit, the fields the note was written from (`note_fields`, the values its rules and placeholders read), and the
+stress or rule outputs with their intensities. Questions, Commons Connect forms and intervention suggestions are
+left out; `analyse` one unit for those. Each returns `{'kind', 'state', 'district', 'tehsil', 'library_version',
+'knowledge_version', 'n', <list>}`, plain JSON.
+
+| Method | One row per | Row fields |
+|---|---|---|
+| `s.tehsil_mws(state, district, tehsil)` | MWS touching the tehsil (`mws`) | `uid`, `tehsil`, `tehsils`, `area_ha`, `n_villages`, `intro_note`, `note_fields`, `observed_stresses` (present ones: status, intensity, severity, posterior, band, positive pathways, public note), `pathways` (every applicable stress rule: status, intensity, severity, posterior, band, `signals_on`, `signals_unknown`), `signals` (those rules read: on, grade, value, threshold, severe threshold, basis), `notes`, `mix`, `context`, `production_systems`, `schemes`, `atlas` |
+| `s.tehsil_villages(state, district, tehsil)` | village whose census tehsil is this one (`villages`) | `uid`, `name`, `tehsil`, `area_ha`, `intro_note`, `note_fields`, population (total, ST, SC), `literacy_rate`, `development` (`gaps`, `far`, `n_themes`), `mws` (each listed MWS: share, ha, largest, its intro note, its triggered stresses with intensity), `centroid`, `atlas` |
+| `s.tehsil_waterbodies(state, district, tehsil)` | waterbody whose centre lies in the tehsil, largest first (`waterbodies`) | `uid`, `name`, `tehsil`, `type`, `type_label`, `status`, `area_ha`, `home_mws`, `stream_order`, `lon`, `lat`, `villages`, `recorded_works`, `intro_note`, `note_fields`, `rules` (every rule: status, `on`, intensity, posterior, band, severe, public note when on, and the signal and role values it reads), `roles`, `schemes` |
+
+```python
+M = s.tehsil_mws("Jharkhand", "Godda", "Basantrai")
+for m in M["mws"]:
+    print(m["uid"], [(o["label"], o["intensity"]) for o in m["observed_stresses"]])
+V = s.tehsil_villages("Jharkhand", "Godda", "Basantrai")
+W = s.tehsil_waterbodies("Jharkhand", "Godda", "Basantrai")
+print([(w["uid"], w["type"], [r["id"] for r in w["rules"] if r["on"]]) for w in W["waterbodies"][:5]])
+```
+
+A village's micro-watersheds can lie in a neighbouring tehsil; those not in the cache are listed with an `error`
+(fetch that tehsil for them). For Basantrai (14 MWS, 85 villages, 211 waterbodies) the three calls take about
+0.3, 0.4 and 1 s once the district's results are saved.
 
 How long a first request takes is mostly the district's size: about 5 to 20 seconds for a district of a few
 tehsils, a minute or two for a large one (Pune's ten tehsils: 1,238 MWS and 11,000 waterbodies). Reading saved

@@ -493,6 +493,12 @@ are in `knowledge/impact/settings.json`, public-note rules in `knowledge/impact/
 `knowledge/impact/README.md`); districts in `config/impact/locations.json` with roles `reference`, `test` and
 `coverage`. The design note is in the project docs ("Waterbody impact module: design note").
 
+The registries in `data/registries/` on the `main` branch are the authoritative copy until CoRE Stack serves them
+through its API: the `core_seft` library downloads them from GitHub into `<data_dir>/registries/` on its first
+impact call (`Session.fetch_registries()` for updates). So after `impact-link` re-links them (for example after
+CoRE Stack renumbers its waterbodies), commit `data/registries/*.json` and merge to `main` for library users to
+get the new links.
+
 ```bash
 python -m seft.cli impact-build-registry --id atecf_desilting --layers swb_layers.csv --zoi zoi_layers.csv \
        [--name "..."] [--role test|reference|coverage] [--scope tehsil|district] [--refresh-locations]
