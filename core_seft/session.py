@@ -287,28 +287,26 @@ class Session:
         return self.fetch_tehsils(state, district, self._tehsils(state, district), include=include, force=force)
 
     # ------------------------------------------------------------------ every unit of a tehsil
-    def tehsil_mws(self, state, district, tehsil, fetch=True):
-        """Every micro-watershed of a tehsil: stresses (status, intensity, severity, posterior, band, signals),
-        signal values and thresholds, intro note and the fields it is written from, mix, context, schemes.
-        Returns {'kind', 'state', 'district', 'tehsil', 'library_version', 'knowledge_version', 'n', 'mws': [...]}."""
-        from .tehsil import tehsil_mws
+    def tehsil_entities(self, kind, *, state, district, tehsil, fetch=True):
+        """Every unit of one kind in a tehsil, in one call, from the district's saved results.
+        kind='mws': every micro-watershed touching the tehsil, with its stresses (status, intensity, severity,
+        posterior, band, signals), signal values and thresholds, mix, context and schemes.
+        kind='village': every village whose census tehsil it is, with population, development gaps, far services
+        and its micro-watersheds (share, intro note, triggered stresses).
+        kind='waterbody' (or 'wb'): every waterbody whose centre lies in the tehsil, largest first, with type,
+        status, every rule (status, on, intensity, posterior, band and the signal values it reads), roles and
+        recorded works; fetches the tehsil's waterbody layers on a miss.
+        Every row has intro_note and note_fields (the values the note is written from), as analyse() for that unit.
+        Returns {'kind', 'state', 'district', 'tehsil', 'library_version', 'knowledge_version', 'n', 'entities'}."""
+        from . import tehsil as TE
+        fn = {'mws': TE.tehsil_mws, 'village': TE.tehsil_villages, 'waterbody': TE.tehsil_waterbodies,
+              'wb': TE.tehsil_waterbodies}.get(kind)
+        if fn is None:
+            raise UnknownEntity(f"kind must be 'mws', 'village' or 'waterbody', not {kind!r}")
+        if not (state and district and tehsil):
+            raise UnknownEntity('tehsil_entities requires state=, district= and tehsil=')
         self._activate()
-        return tehsil_mws(self, state, district, tehsil, fetch=fetch)
-
-    def tehsil_villages(self, state, district, tehsil, fetch=True):
-        """Every village of a tehsil (by census tehsil): intro note and its fields, population, development gaps
-        and far services, and its micro-watersheds (share, intro note, triggered stresses). {..., 'villages': [...]}"""
-        from .tehsil import tehsil_villages
-        self._activate()
-        return tehsil_villages(self, state, district, tehsil, fetch=fetch)
-
-    def tehsil_waterbodies(self, state, district, tehsil, fetch=True):
-        """Every waterbody of a tehsil (by the tehsil that holds its centre): type, status, every rule (status,
-        on, intensity, posterior, band and the signal values it reads), roles, recorded works, intro note and its
-        fields. Fetches the tehsil's waterbody layers on a miss. {..., 'waterbodies': [...]} (largest first)"""
-        from .tehsil import tehsil_waterbodies
-        self._activate()
-        return tehsil_waterbodies(self, state, district, tehsil, fetch=fetch)
+        return fn(self, state, district, tehsil, fetch=fetch)
 
     # ------------------------------------------------------------------ saved results (data_dir/computed)
     def waterbodies(self, state, district, tehsil=None, fetch=True):

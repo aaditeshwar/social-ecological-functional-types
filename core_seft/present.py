@@ -313,6 +313,18 @@ def _villages(uid, vill, cl, district):
     return rows
 
 
+_ASSESS = None
+def _band(p):
+    """Band of a posterior (knowledge/questions.json assessment.bands), for observed stresses whose record has none."""
+    global _ASSESS
+    if p is None: return None
+    if _ASSESS is None:
+        from seft.assess import load_questions
+        _ASSESS = load_questions()['assessment']
+    from seft.assess import band
+    return band(p, _ASSESS)
+
+
 def _notes_and_stresses(r, G, T, detail='summary'):
     rules = {x['id']: x for x in G['stresses']}
     osi = _os_index(T)
@@ -328,7 +340,7 @@ def _notes_and_stresses(r, G, T, detail='summary'):
         row = {
             'id': key, 'label': label, 'status': pw.get('status'),
             'intensity': jsonable(pw.get('intensity')), 'severity': pw.get('severity') or pw.get('assessed_severity'),
-            'posterior': jsonable(pw.get('posterior')), 'band': pw.get('band'),
+            'posterior': jsonable(pw.get('posterior')), 'band': pw.get('band') or _band(pw.get('posterior')),
             'positive': list(pw.get('positive') or []), 'public_note': note if present else None,
         }
         observed.append(row)

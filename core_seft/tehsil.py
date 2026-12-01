@@ -1,6 +1,5 @@
 """Every micro-watershed, village or waterbody of one tehsil in one call: the stress and rule outputs, their
-intensities, the intro note and the fields the note is written from (Session.tehsil_mws, tehsil_villages,
-tehsil_waterbodies).
+intensities, the intro note and the fields the note is written from (Session.tehsil_entities).
 
 Each row is built by the same functions as analyse() for one unit (present.py, village.py, intro_notes.py), from
 the district's saved results, so a row matches the corresponding analyse() result. Questions, Commons Connect
@@ -39,10 +38,10 @@ def note_fields(spec, env, keys=None):
     return jsonable(out)
 
 
-def _header(session, kind, state, district, tehsil, key, rows):
+def _header(session, kind, state, district, tehsil, rows):
     v = session._versions()
     return {'kind': kind, 'state': state, 'district': district, 'tehsil': tehsil,
-            'library_version': v['library'], 'knowledge_version': v['knowledge'], 'n': len(rows), key: rows}
+            'library_version': v['library'], 'knowledge_version': v['knowledge'], 'n': len(rows), 'entities': rows}
 
 
 # ------------------------------------------------------------------ micro-watersheds
@@ -78,7 +77,7 @@ def tehsil_mws(session, state, district, tehsil, fetch=True):
     spec = note_rules('watershed').get('mws'); keys = note_keys(spec)
     rows = [mws_row(r, kn, spec, keys, district) for r in recs if tehsil in (r.get('tehsils') or [r.get('tehsil')])]
     rows.sort(key=lambda x: x['uid'])
-    return _header(session, 'tehsil-mws', state, district, tehsil, 'mws', rows)
+    return _header(session, 'mws', state, district, tehsil, rows)
 
 
 # ------------------------------------------------------------------ villages
@@ -114,7 +113,7 @@ def tehsil_villages(session, state, district, tehsil, fetch=True):
         out = [mws_entry(m, share, ha, largest, mws_of(m), district) for m, share, ha, largest in
                V.village_mws(pairs[vid], V.settings()['min_share'])]
         rows.append(village_row(vid, vi, outlines.get(vid), tehsil, pairs[vid], out, vspec, vkeys))
-    return _header(session, 'tehsil-villages', state, district, tehsil, 'villages', rows)
+    return _header(session, 'village', state, district, tehsil, rows)
 
 
 # ------------------------------------------------------------------ waterbodies
@@ -178,4 +177,4 @@ def tehsil_waterbodies(session, state, district, tehsil, fetch=True):
     spec = note_rules('waterbody').get('waterbody'); keys = note_keys(spec)
     rows = [wb_row(b, K, pools, works.get(str(b.get('wb_id'))), spec, keys, pa)
             for b in sorted(bodies, key=lambda b: -(b.get('area_ha') or 0))]
-    return _header(session, 'tehsil-waterbodies', state, district, tehsil, 'waterbodies', rows)
+    return _header(session, 'waterbody', state, district, tehsil, rows)

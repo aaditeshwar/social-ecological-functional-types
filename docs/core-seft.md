@@ -193,31 +193,42 @@ s.refresh("Maharashtra", "Pune")      # CoRE Stack regenerated its data: downloa
 
 ### Every unit of a tehsil in one call
 
-For a map or a list that shows every micro-watershed, village or waterbody of a tehsil, three calls return them
-all at once from the district's saved results (0.4.4+). Each row carries the same intro note as `analyse` for that
-unit, the fields the note was written from (`note_fields`, the values its rules and placeholders read), and the
-stress or rule outputs with their intensities. Questions, Commons Connect forms and intervention suggestions are
-left out; `analyse` one unit for those. Each returns `{'kind', 'state', 'district', 'tehsil', 'library_version',
-'knowledge_version', 'n', <list>}`, plain JSON.
+For a map or a list that shows every micro-watershed, village or waterbody of a tehsil,
+`s.tehsil_entities(kind, state=, district=, tehsil=)` returns them all at once from the district's saved results
+(0.4.4+). Each row carries the same intro note as `analyse` for that unit, the fields the note was written from
+(`note_fields`, the values its rules and placeholders read), and the stress or rule outputs with their intensities.
+Questions, Commons Connect forms and intervention suggestions are left out; `analyse` one unit for those. It returns
+`{'kind', 'state', 'district', 'tehsil', 'library_version', 'knowledge_version', 'n', 'entities': [...]}`, plain JSON.
 
-| Method | One row per | Row fields |
+| `kind` | One row per | Row fields |
 |---|---|---|
-| `s.tehsil_mws(state, district, tehsil)` | MWS touching the tehsil (`mws`) | `uid`, `tehsil`, `tehsils`, `area_ha`, `n_villages`, `intro_note`, `note_fields`, `observed_stresses` (present ones: status, intensity, severity, posterior, band, positive pathways, public note), `pathways` (every applicable stress rule: status, intensity, severity, posterior, band, `signals_on`, `signals_unknown`), `signals` (those rules read: on, grade, value, threshold, severe threshold, basis), `notes`, `mix`, `context`, `production_systems`, `schemes`, `atlas` |
-| `s.tehsil_villages(state, district, tehsil)` | village whose census tehsil is this one (`villages`) | `uid`, `name`, `tehsil`, `area_ha`, `intro_note`, `note_fields`, population (total, ST, SC), `literacy_rate`, `development` (`gaps`, `far`, `n_themes`), `mws` (each listed MWS: share, ha, largest, its intro note, its triggered stresses with intensity), `centroid`, `atlas` |
-| `s.tehsil_waterbodies(state, district, tehsil)` | waterbody whose centre lies in the tehsil, largest first (`waterbodies`) | `uid`, `name`, `tehsil`, `type`, `type_label`, `status`, `area_ha`, `home_mws`, `stream_order`, `lon`, `lat`, `villages`, `recorded_works`, `intro_note`, `note_fields`, `rules` (every rule: status, `on`, intensity, posterior, band, severe, public note when on, and the signal and role values it reads), `roles`, `schemes` |
+| `"mws"` | MWS touching the tehsil | `uid`, `tehsil`, `tehsils`, `area_ha`, `n_villages`, `intro_note`, `note_fields`, `observed_stresses` (present ones: status, intensity, severity, posterior, band, positive pathways, public note), `pathways` (every applicable stress rule: status, intensity, severity, posterior, band, `signals_on`, `signals_unknown`), `signals` (those rules read: on, grade, value, threshold, severe threshold, basis), `notes`, `mix`, `context`, `production_systems`, `schemes`, `atlas` |
+| `"village"` | village whose census tehsil is this one | `uid`, `name`, `tehsil`, `area_ha`, `intro_note`, `note_fields`, population (total, ST, SC), `literacy_rate`, `development` (`gaps`, `far`, `n_themes`), `mws` (each listed MWS: share, ha, largest, its intro note, its triggered stresses with intensity), `centroid`, `atlas` |
+| `"waterbody"` (or `"wb"`) | waterbody whose centre lies in the tehsil, largest first | `uid`, `name`, `tehsil`, `type`, `type_label`, `status`, `area_ha`, `home_mws`, `stream_order`, `lon`, `lat`, `villages`, `recorded_works`, `intro_note`, `note_fields`, `rules` (every rule: status, `on`, intensity, posterior, band, severe, public note when on, and the signal and role values it reads), `roles`, `schemes` |
+
+**Status, intensity, posterior and band.** `status` is what the data say: `triggered` (the rule's condition holds),
+`not triggered`, `unknown` (an input is missing) or `not applicable` (the rule does not apply to this unit or
+waterbody type). `intensity` (0-100) is how strongly the data show it. `posterior` is the probability that the
+stress (or opportunity) is really present: the data result sets a prior, 0.60-0.90 when triggered rising with
+intensity, 0.15-0.35 when not, 0.40 when unknown, pulled toward 0.5 for rules marked lower-confidence; community
+answers (`answers=` in `analyse`) then multiply its odds by each answer's likelihood ratio. Without answers the
+posterior is that prior. `band` names the posterior: `confirmed` (0.8 or more), `likely` (0.5), `uncertain`
+(0.25), `unlikely` (below). A stress counts as present (in notes, scheme and intervention matching) at 0.5 or
+more. For an MWS's observed stresses the posterior is that of its most probable rule. The settings are in
+`knowledge/questions.json` and `knowledge/waterbody/questions.json` (`assessment`).
 
 ```python
-M = s.tehsil_mws("Jharkhand", "Godda", "Basantrai")
-for m in M["mws"]:
-    print(m["uid"], [(o["label"], o["intensity"]) for o in m["observed_stresses"]])
-V = s.tehsil_villages("Jharkhand", "Godda", "Basantrai")
-W = s.tehsil_waterbodies("Jharkhand", "Godda", "Basantrai")
-print([(w["uid"], w["type"], [r["id"] for r in w["rules"] if r["on"]]) for w in W["waterbodies"][:5]])
+M = s.tehsil_entities("mws", state="Jharkhand", district="Godda", tehsil="Basantrai")
+for m in M["entities"]:
+    print(m["uid"], [(o["label"], o["intensity"], o["band"]) for o in m["observed_stresses"]])
+V = s.tehsil_entities("village", state="Jharkhand", district="Godda", tehsil="Basantrai")
+W = s.tehsil_entities("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai")
+print([(w["uid"], w["type"], [r["id"] for r in w["rules"] if r["on"]]) for w in W["entities"][:5]])
 ```
 
 A village's micro-watersheds can lie in a neighbouring tehsil; those not in the cache are listed with an `error`
 (fetch that tehsil for them). For Basantrai (14 MWS, 85 villages, 211 waterbodies) the three calls take about
-0.3, 0.4 and 1 s once the district's results are saved.
+0.3, 0.4 and 1 s (kinds mws, village, waterbody) once the district's results are saved.
 
 How long a first request takes is mostly the district's size: about 5 to 20 seconds for a district of a few
 tehsils, a minute or two for a large one (Pune's ten tehsils: 1,238 MWS and 11,000 waterbodies). Reading saved
