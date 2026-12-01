@@ -87,7 +87,8 @@ class ReportResult:
         report was made with report(..., embed_maps=True))."""
         embed = True if embed is None else embed
         from pathlib import Path
-        Path(path).write_text(self.to_html(embed=embed, timeout=timeout), encoding='utf-8')
+        path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(self.to_html(embed=embed, timeout=timeout), encoding='utf-8')
         return path
 
 
