@@ -253,6 +253,8 @@ class Session:
             raise CacheMiss(
                 f'no cached tehsil in {state}/{district} contains {kind} {uid}. '
                 f'Pass fetch=True and tehsil=... to download that tehsil, or fetch_district().'
+                + (' Waterbody ids depend on the layers fetched (CoRE Stack renumbered them in November 2026); '
+                   'Session.waterbodies(state, district, tehsil) lists the ids in this cache.' if kind == 'waterbody' else '')
             )
         raise UnknownEntity(
             f'{kind} {uid} is not in the {state}/{district} cache. '
@@ -285,6 +287,18 @@ class Session:
         return self.fetch_tehsils(state, district, self._tehsils(state, district), include=include, force=force)
 
     # ------------------------------------------------------------------ saved results (data_dir/computed)
+    def waterbodies(self, state, district, tehsil=None, fetch=True):
+        """The waterbodies of a tehsil (or of every cached tehsil of the district), largest first, as
+        [{'uid', 'tehsil', 'type', 'area_ha', 'status', 'home_mws'}]: the ids to pass to analyse("waterbody", ...)
+        and predict_impact. Ids depend on the CoRE Stack layers fetched, so list them from the cache you use."""
+        self._activate()
+        tehsils = [tehsil] if tehsil else (self._cached_tehsils(state, district, 'waterbody')
+                                           or self._tehsils(state, district))
+        B = self._score_wb(state, district, tehsils, fetch=fetch)
+        return [{'uid': str(b['wb_id']), 'tehsil': b.get('tehsil'), 'type': b.get('type'),
+                 'area_ha': round(float(b.get('area_ha') or 0), 2), 'status': b.get('status'), 'home_mws': b.get('home_mws')}
+                for b in sorted(B, key=lambda b: -(b.get('area_ha') or 0))]
+
     def status(self, state, district):
         """What is cached and computed for a district: for each part ('mws', 'waterbody', 'impact') the tehsils it
         covers, whether the saved results are up to date (else why not), when and by what they were computed, and
@@ -516,10 +530,14 @@ class Session:
         if not hits:  # merged fragments keep the largest fragment's id
             hits = [b for b in bodies if want in {str(x) for x in (b.get('fragment_ids') or [])}]
         if not hits:
+            some = sorted((b for b in bodies if not b.get('outside_run')), key=lambda b: -(b.get('area_ha') or 0))[:5]
+            ex = ', '.join(f"{b['wb_id']} ({b.get('tehsil')}, {b.get('type')}, {round(b.get('area_ha') or 0, 1)} ha)" for b in some)
             raise UnknownEntity(
-                f'waterbody {uid} is not in the scored {state}/{district} set '
-                f'({len(bodies)} waterbodies). Live tehsil layers can omit an id that the repo cache still has; '
-                f'analyse a uid from this fetch, or omit uid= for the tehsil average.'
+                f'waterbody {uid} is not among the {len(bodies)} waterbodies of {state}/{district} in {self.data_dir}. '
+                f'CoRE Stack renumbered its waterbodies in November 2026, so ids from an older cache (such as the '
+                f"repository's example tehsils) do not exist in newly fetched layers, and vice versa. "
+                f'Use Session.waterbodies(state, district, tehsil) to list the ids in this cache'
+                + (f'; the largest are {ex}.' if ex else '.')
             )
         hits.sort(key=lambda b: (0 if b.get('zoi_match') in ('wb_id', 'location') else 1, -(b.get('area_ha') or 0)))
         return hits[0]

@@ -75,6 +75,15 @@ class SessionLayer(unittest.TestCase):
                              r2.observed_stresses if hasattr(r2, 'observed_stresses') else r2.intro_note)
             self.assertEqual(r1.intro_note, r2.intro_note)
             s2.clear_memory()
+            from core_seft import UnknownEntity
+            with self.assertRaises(UnknownEntity) as cm:          # a new-numbering id against the old snapshot
+                s2.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai', uid='4264216', fetch=False)
+            self.assertIn('waterbodies(', str(cm.exception))
+            L = s2.waterbodies('Jharkhand', 'Godda', 'Basantrai', fetch=False)
+            self.assertTrue(L and L[0]['area_ha'] >= L[-1]['area_ha'])
+            w = s2.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai', uid=L[0]['uid'], fetch=False)
+            self.assertEqual(str(w.uid), L[0]['uid'])
+            s2.clear_memory()
             self.assertFalse(s2.status('Jharkhand', 'Godda')['mws']['in_memory'])
 
 if __name__ == '__main__':

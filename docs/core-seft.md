@@ -40,7 +40,8 @@ On Windows use `python -m pip` rather than `pip` if Application Control blocks `
 from core_seft import Session
 
 s = Session()                                 # cache: ~/core-seft-data
-# s = Session(data_dir="data")                # repo example tehsils (Godda, Pune)
+# s = Session(data_dir="/path/to/repo/data")  # the repo's example tehsils (Godda, Pune); a relative "data"
+#                                             # is a new folder next to your script, filled by fresh fetches
 # s.refresh_knowledge()                       # copy the pack bundled with this install (0.4.0)
 # s.refresh_knowledge("0.4.0")                # or pin the GitHub Release zip
 
@@ -66,8 +67,13 @@ r2 = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", u
                answers={"sys_irrigated_share": "low"})
 print("after answers", r2.mix["dominant"], r2.answers_applied)
 
-# village pond in the same MWS / tehsil as 12_313813 (9628377 is Pathargama; tehsil= is only the fetch grain)
-w = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="9611481")
+# Waterbody ids depend on the CoRE Stack layers in your cache: CoRE Stack renumbered its waterbodies in November
+# 2026, so the repository's example tehsils (data_dir pointing at the repo's data/ folder) carry older ids than a
+# fresh fetch. List the ids in your cache instead of pinning one (9611481 is a village pond in the repo snapshot).
+wbs = s.waterbodies(state="Jharkhand", district="Godda", tehsil="Basantrai")   # largest first; fetches on a miss
+print(wbs[:3])                                    # [{'uid', 'tehsil', 'type', 'area_ha', 'status', 'home_mws'}, ...]
+wb_uid = next(x["uid"] for x in wbs if x["type"] == "village_pond")
+w = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid=wb_uid)
 print(w.intro_note)
 print(w.identity.get("type_label"), w.status, w.tehsil)
 
@@ -89,13 +95,15 @@ print("gaps", dev.get("gaps"), "far", dev.get("far"))
 page = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai",
                 uid="12_313813", persona="facilitator")
 page.save("reports/mws_12_313813.html", embed=False)
-wb_page = s.report("waterbody", state="Jharkhand", district="Godda", uid="9611481")
-wb_page.save("reports/wb_9611481.html", embed=False)
+wb_page = s.report("waterbody", state="Jharkhand", district="Godda", uid=wb_uid)
+wb_page.save(f"reports/wb_{wb_uid}.html", embed=False)
 bundle = s.report("village", state="Jharkhand", district="Godda", uid=357120, persona="officer")
 bundle.save("reports/village_357120_officer/", embed=False)  # index.html + one HTML per overlapping MWS
 
 # Pune / Daund is a second fetch. Do not pin a waterbody uid: live GeoServer ids differ from the repo snapshot.
-# Recorded works need data/registries (not in the wheel): copy into ~/core-seft-data/registries/.
+# Recorded works need data/registries (not in the wheel): copy into ~/core-seft-data/registries/. The registries
+# are linked to the waterbody ids of the repo snapshot; until they are linked again to newly fetched layers
+# (impact-link), a fresh cache finds no recorded works and the average is empty.
 imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund")
 print(imp.get("average"))
 print(len(imp.get("records") or []), "records", imp.get("registries"))
@@ -154,6 +162,7 @@ nothing has to be cleared by hand. Saved results never include community answers
 
 | Method | What it does | Command-line counterpart |
 |---|---|---|
+| `s.waterbodies(state, district, tehsil=None)` | the waterbodies in the cache (largest first: `uid`, tehsil, type, area, status, home MWS), the ids to pass to `analyse` and `predict_impact` | |
 | `s.status(state, district)` | for each part (`mws`, `waterbody`, `impact`): the cached tehsils, `up to date` or why not, when and by what it was computed, whether it is in memory | `audit` (for the raw cache) |
 | `s.recompute(state, district, parts=...)` | recompute and save from the raw cache and the current knowledge pack, whatever the stamps say | `run`, `wb-run`, `impact-run` |
 | `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (layers too when cached), then `recompute` | `fetch --force` + `run` |
