@@ -144,7 +144,7 @@ def main(cfg_path=None, out=None, all_districts=False, log=print):
     C = census_fields(cfg)
     J = []
     for b in B:
-        if b['type'] not in scope: continue
+        if b['type'] not in scope or b.get('outside_run'): continue
         cs = [C[str(i)] for i in b['fragment_ids'] if str(i) in C]
         if cs: J.append((b, cs[0]))
     R = compare(J, K)

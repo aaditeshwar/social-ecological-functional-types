@@ -504,9 +504,11 @@ class Session:
         self._ensure(state, district, tehsils, fetch=fetch, layers=True)
         B = self._district_wb(state, district)
         want = set(tehsils)
+        # waterbodies marked outside_run (their centre lies in a tehsil without cached layers) are kept for lookups
+        # by uid (_find_wb over _district_wb) but not counted in tehsil or district rollups
         if want >= set(self._cached_tehsils(state, district, 'waterbody')):
-            return B
-        return [b for b in B if b.get('tehsil') in want]
+            return [b for b in B if not b.get('outside_run')]
+        return [b for b in B if b.get('tehsil') in want and not b.get('outside_run')]
 
     def _find_wb(self, bodies, uid, state, district):
         want = str(uid)

@@ -441,7 +441,10 @@ python -m seft.cli wb-census           # compare with the Water Body Census fiel
 * **`wb-run`** (`seft/wb/run.py`):
   1. merges fragments of one waterbody (same `area_ored` and yearly series, polygons within about 30 m; WB-01),
      drops waterbodies under 0.05 ha, joins each zone of influence on `wb_id` or, where the zone layer lacks
-     it, by location (centre distance and radius for size), and assigns a type (`knowledge/waterbody/types.json`);
+     it, by location (centre distance and radius for size), and assigns a type (`knowledge/waterbody/types.json`).
+     Tehsil layers overlap at borders, so each waterbody is kept once, in the tehsil whose boundary holds its
+     centre; one whose centre lies in a tehsil outside the run is kept for lookups by id only (`outside_run`) and
+     left out of the bundles, the year reference and the pools;
   2. takes the scored MWS of each district from `data/computed/<state>/<district>/mws.json.gz` (scoring and
      saving them first when they are missing or out of date; the watershed pipeline with the published pools),
      and gives each waterbody its home MWS's context dimensions, archetype shares and variables;

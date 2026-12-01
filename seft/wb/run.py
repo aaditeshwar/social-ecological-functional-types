@@ -77,6 +77,28 @@ def _mean(xs):
     xs = [x for x in xs or [] if isinstance(x, (int, float))]
     return round(sum(xs) / len(xs), 2) if xs else None
 
+_LABELS = {}
+
+def _tehsil_label(district, key):
+    """Official spelling of a tehsil from its geometry key ('boarijor' -> 'Boarijor'), from the locations files and
+    data/index.json; the key in title case when no file lists it."""
+    from ..util import load_json, data_root, gs_slug
+    if district not in _LABELS:
+        m = {}
+        for p in (ROOT / 'config' / 'locations.json', ROOT / 'config' / 'waterbody' / 'locations.json',
+                  ROOT / 'config' / 'groundtruth' / 'locations.json', ROOT / 'config' / 'impact' / 'locations.json',
+                  data_root() / 'index.json'):
+            if not p.exists(): continue
+            for d in load_json(p).get('districts', []):
+                if gs_slug(d.get('district', '')) == gs_slug(district):
+                    for t in d.get('tehsils') or []: m.setdefault(gs_slug(t), t)
+        _LABELS[district] = m
+    return _LABELS[district].get(key) or key.replace('_', ' ').title()
+
+def in_run(b):
+    """False for a waterbody kept only for lookups: its centre lies in a tehsil outside the run (dedupe)."""
+    return not b.get('outside_run')
+
 def tehsil_shapes(B, geo=None):
     """{district: {tehsil: prepared polygon}} for every fetched tehsil of the districts in B (data/geo/geometry_raw.json)."""
     from shapely.prepared import prep
@@ -94,7 +116,7 @@ def tehsil_shapes(B, geo=None):
             if not key.startswith(pre) or not g.get('teh'): continue
             shp = to_shape(g['teh'])
             if shp is None: continue
-            t = next((x for x in listed if gs_slug(x) == key[len(pre):]), key[len(pre):])
+            t = next((x for x in listed if gs_slug(x) == key[len(pre):]), None) or _tehsil_label(d, key[len(pre):])
             out.setdefault(d, {})[t] = prep(shp.buffer(0.001))  # ~100 m of slack at the border
     return out
 
@@ -103,7 +125,9 @@ def dedupe(B, log=print, shapes=None):
     with a tehsil it is not in. Each waterbody (wb_id) is kept once, in the tehsil whose boundary holds its centre:
     1. a record whose centre lies in its own tehsil; else
     2. if the centre lies in another tehsil of the district: labelled with that tehsil (moved, when that tehsil is
-       also in this run; still kept when it is not, so a uid lookup after fetching a neighbour's layer does not miss it); else
+       also in this run). When it is not, the waterbody is still kept, so that a uid lookup after fetching a
+       neighbour's layer finds it, but marked outside_run (ref_tehsil: the layer it came with): it is scored for
+       that lookup and left out of the atlas bundles, tehsil and district rollups, the year reference and the pools; else
     3. (no boundary holds it, or no boundaries) the record in its home micro-watershed's tehsil, else the largest."""
     from shapely.geometry import Point
     shapes = tehsil_shapes(B) if shapes is None else shapes
@@ -130,13 +154,15 @@ def dedupe(B, log=print, shapes=None):
     out = []
     for i, b in enumerate(B):
         if i not in keep: continue
-        if keep[i] is not None: b = dict(b, tehsil=keep[i])
+        if keep[i] is not None:
+            t = keep[i]
+            b = dict(b, tehsil=t) if t in loaded[b['district']] else dict(b, tehsil=t, outside_run=True, ref_tehsil=b['tehsil'])
         out.append(b)
     n = len(B) - len(out)
     if n or moved or outside:
         log(f'  waterbodies by tehsil boundary: {len(B)} records -> {len(out)} waterbodies '
             f'({sum(len(v) > 1 for v in groups.values())} listed in more than one tehsil layer, {moved} moved to the tehsil '
-            f'that holds them, {outside} labelled with a tehsil not in this run)')
+            f'that holds them, {outside} in tehsils outside this run, kept for lookups by id only)')
     return out
 
 def score_all(cfg, log=print, pools=None, pool_districts=None, pool_tehsils=None, ctx=None, kdir=None):
@@ -151,17 +177,17 @@ def score_all(cfg, log=print, pools=None, pool_districts=None, pool_tehsils=None
     prof, drought = build_profiles(cfg)
     attach(B, ctx, prof)
     B = dedupe(B, log=log)
-    ref = year_reference(B, scope)
+    ref = year_reference([b for b in B if in_run(b)], scope)
     from ..impact.farmpond import note_fields, settings as fp_settings
     try: FS = fp_settings()
     except FileNotFoundError: FS = None          # a knowledge pack older than 0.3.x has no impact/farmponds.json
     for b in B:
-        b['vars'] = compute(b, prof, drought, ref)
+        b['vars'] = compute(dict(b, tehsil=b['ref_tehsil']) if not in_run(b) else b, prof, drought, ref)
         if FS:
             dw = {int(y): (FS['drought']['min_weeks'] if v else 0) for y, v in (drought.get(b.get('home_mws')) or {}).items()}
             b['fp_note'] = note_fields(b.get('k'), b.get('kr'), b.get('krz'), b.get('type'), dw, FS)
     if pools is None:
-        pools = pool_thresholds([base_env(b, b['vars']) for b in B if b['type'] in scope
+        pools = pool_thresholds([base_env(b, b['vars']) for b in B if b['type'] in scope and in_run(b)
                                  and (pool_districts is None or b['district'] in pool_districts)
                                  and (pool_tehsils is None or (b['district'], b['tehsil']) in pool_tehsils)], K)
     for b in B:
@@ -248,8 +274,9 @@ def rates(bodies, K, scope):
     return out
 
 def write_outputs(B, stats, types, K, pools, cfg, out, log=print):
-    """index.json and w_<district>.json into out (a staging folder)."""
+    """index.json and w_<district>.json into out (a staging folder). Waterbodies outside the run are left out."""
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    B = [b for b in B if in_run(b)]
     scope = {t['id'] for t in types['types'] if t['in_scope']}
     by = collections.defaultdict(list)
     for b in B: by[b['district']].append(b)

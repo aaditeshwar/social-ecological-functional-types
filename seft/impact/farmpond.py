@@ -127,7 +127,7 @@ def _crop(src, cropable, n):
 
 def load_panel(wcfg, years, log=print):
     from ..wb.build import build_tehsil
-    from ..wb.run import dedupe
+    from ..wb.run import dedupe, in_run
     types = load_json(knowledge_dir() / 'waterbody' / 'types.json')
     keep = ('wb_id', 'area_ha', 'stream_order', 'catchment_ha', 'home_mws', 'k', 'kr', 'krz', 'centroid', 'zoi', 'state', 'district', 'tehsil', 'type')
     B, MWS, nt = [], {}, 0
@@ -152,7 +152,7 @@ def load_panel(wcfg, years, log=print):
                     else:
                         M['dweeks'] = {int(y): (m or 0) + (s or 0) for y, m, s in zip(a['time'], a['moderate'], a['severe'])}
     for b in B: b['mws'] = {}; b['mws']['mws_tehsil'] = (MWS.get(b.get('home_mws')) or {}).get('tehsil')
-    B = dedupe(B, log=log)
+    B = [b for b in dedupe(B, log=log) if in_run(b)]   # waterbodies of tehsils outside the cache are counted with their own tehsil
     log(f'  panel: {len(B)} waterbodies in {nt} cached tehsils, {len(MWS)} micro-watersheds')
     return B, MWS
 

@@ -45,6 +45,15 @@ def test_wb_dedupe_by_boundary():
         {'wb_id': 5, 'district': 'D', 'tehsil': 'A', 'centroid': [9, 9], 'area_ha': 1, 'mws': {}}]       # outside all: keep
     out = dedupe(B, log=lambda m: None, shapes=S)
     assert [(b['wb_id'], b['tehsil']) for b in out] == [(1, 'B'), (2, 'B'), (3, 'X'), (4, 'A'), (5, 'A')]
+    flags = {b['wb_id']: (b.get('outside_run', False), b.get('ref_tehsil')) for b in out}
+    assert flags[3] == (True, 'A') and flags[2] == (False, None)
+
+
+def test_wb_outside_label_and_exclusion():
+    from seft.wb.run import _tehsil_label, in_run
+    assert _tehsil_label('Godda', 'boarijor') == 'Boarijor'          # official spelling from the locations files
+    assert _tehsil_label('Nowhere', 'some_place') == 'Some Place'     # fallback
+    assert in_run({'wb_id': 1}) and not in_run({'wb_id': 1, 'outside_run': True})
 
 
 def test_intro_render_matches_page_formatting():
