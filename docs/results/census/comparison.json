@@ -1,47 +1,47 @@
 {
- "n": 6134,
+ "n": 4441,
  "how_full": {
   "field": "filled_up_storage_name",
   "groups": {
    "Full": {
-    "n": 1122,
+    "n": 827,
     "wb.inflow_shortfall": [
-     821,
-     6
-    ],
-    "median_fill": 40
-   },
-   "Upto 3/4": {
-    "n": 1632,
-    "wb.inflow_shortfall": [
-     1119,
-     11
-    ],
-    "median_fill": 41
-   },
-   "Upto 1/2": {
-    "n": 1151,
-    "wb.inflow_shortfall": [
-     751,
-     14
-    ],
-    "median_fill": 33
-   },
-   "Upto 1/4": {
-    "n": 354,
-    "wb.inflow_shortfall": [
-     200,
-     20
-    ],
-    "median_fill": 31
-   },
-   "Nil/Negligible filled up": {
-    "n": 176,
-    "wb.inflow_shortfall": [
-     122,
-     9
+     633,
+     8
     ],
     "median_fill": 42
+   },
+   "Upto 3/4": {
+    "n": 1110,
+    "wb.inflow_shortfall": [
+     820,
+     8
+    ],
+    "median_fill": 46
+   },
+   "Upto 1/2": {
+    "n": 752,
+    "wb.inflow_shortfall": [
+     555,
+     11
+    ],
+    "median_fill": 39
+   },
+   "Upto 1/4": {
+    "n": 250,
+    "wb.inflow_shortfall": [
+     159,
+     4
+    ],
+    "median_fill": 36
+   },
+   "Nil/Negligible filled up": {
+    "n": 127,
+    "wb.inflow_shortfall": [
+     87,
+     7
+    ],
+    "median_fill": 46
    }
   }
  },
@@ -49,47 +49,47 @@
   "field": "filled_up_storage_space_name",
   "groups": {
    "Filled up every year": {
-    "n": 1801,
+    "n": 1250,
     "wb.inflow_shortfall": [
-     1269,
-     8
+     952,
+     9
     ],
     "wb.drought_failure": [
-     334,
-     25
+     943,
+     18
     ]
    },
    "Usually filled up": {
-    "n": 1592,
+    "n": 1079,
     "wb.inflow_shortfall": [
-     1061,
-     12
+     783,
+     7
     ],
     "wb.drought_failure": [
-     642,
-     12
+     778,
+     17
     ]
    },
    "Rarely filled up": {
-    "n": 893,
+    "n": 639,
     "wb.inflow_shortfall": [
-     579,
-     15
+     451,
+     10
     ],
     "wb.drought_failure": [
-     358,
-     9
+     452,
+     19
     ]
    },
    "Never filled up": {
-    "n": 149,
+    "n": 98,
     "wb.inflow_shortfall": [
-     104,
-     6
+     68,
+     3
     ],
     "wb.drought_failure": [
      68,
-     19
+     24
     ]
    }
   }
@@ -98,33 +98,33 @@
   "field": "ref_water_body_in_use_id_name",
   "groups": {
    "in use": {
-    "n": 5471,
+    "n": 3951,
     "wb.siltation": [
-     2783,
+     2042,
      20
     ],
     "wb.inflow_shortfall": [
-     3833,
-     9
+     2945,
+     7
     ],
     "wb.sudden_loss": [
-     3056,
+     2232,
      9
     ]
    },
    "not in use": {
-    "n": 663,
+    "n": 490,
     "wb.siltation": [
-     284,
-     28
+     211,
+     25
     ],
     "wb.inflow_shortfall": [
-     437,
-     15
+     344,
+     7
     ],
     "wb.sudden_loss": [
-     339,
-     2
+     264,
+     6
     ]
    }
   }
@@ -133,17 +133,17 @@
   "field": "ref_selection_id_water_body_encroached_name",
   "groups": {
    "encroached": {
-    "n": 87,
+    "n": 58,
     "wb.siltation": [
-     44,
+     31,
      32
     ]
    },
    "not encroached": {
-    "n": 6047,
+    "n": 4383,
     "wb.siltation": [
-     3023,
-     21
+     2222,
+     20
     ]
    }
   }
@@ -152,17 +152,17 @@
   "field": "ref_water_body_under_repair_renovation_restoration_id_name",
   "groups": {
    "under repair": {
-    "n": 137,
+    "n": 95,
     "wb.sudden_loss": [
-     90,
-     19
+     62,
+     18
     ]
    },
    "not under repair": {
-    "n": 5997,
+    "n": 4346,
     "wb.sudden_loss": [
-     3305,
-     8
+     2434,
+     9
     ]
    }
   }
@@ -171,24 +171,24 @@
   "field": "storage present / original",
   "groups": {
    "below 80%": {
-    "n": 2299,
+    "n": 1548,
     "wb.inflow_shortfall": [
-     1543,
-     13
+     1129,
+     9
     ],
     "wb.siltation": [
-     912,
-     21
+     615,
+     17
     ]
    },
    "80% or more": {
-    "n": 2002,
+    "n": 1425,
     "wb.inflow_shortfall": [
-     1388,
+     1060,
      7
     ],
     "wb.siltation": [
-     1021,
+     710,
      16
     ]
    }
@@ -198,24 +198,24 @@
   "field": "ref_selection_id_wua_exists_name",
   "groups": {
    "Yes": {
-    "n": 286,
+    "n": 215,
     "wb.irrigation_underuse": [
-     107,
-     19
+     78,
+     29
     ]
    },
    "No": {
-    "n": 3067,
+    "n": 2366,
     "wb.irrigation_underuse": [
-     1026,
-     40
+     824,
+     34
     ]
    },
    "Not Known": {
-    "n": 1966,
+    "n": 1364,
     "wb.irrigation_underuse": [
-     639,
-     37
+     450,
+     35
     ]
    }
   }
@@ -224,165 +224,166 @@
   "field": "use: Pisciculture",
   "groups": {
    "pisciculture": {
-    "n": 2227,
+    "n": 1513,
     "wb.fishery_opportunity": [
-     286,
-     78
+     156,
+     76
     ]
    },
    "other uses": {
-    "n": 3907,
+    "n": 2928,
     "wb.fishery_opportunity": [
-     368,
-     73
+     250,
+     72
     ]
    }
   }
  },
  "use_vs_roles": {
   "Irrigation": {
-   "n": 2316,
+   "n": 1545,
    "role_irrigation": [
-    0.64,
-    0.47
+    0.32,
+    0.21
    ],
    "role_drought_protection": [
-    0.51,
-    0.47
+    0.55,
+    0.45
    ],
    "role_fishery": [
-    0.42,
-    0.37
+    0.43,
+    0.35
    ],
    "role_livestock": [
-    0.01,
-    0.15
+    0.03,
+    0.24
    ],
    "role_recharge_domestic": [
-    0.27,
-    0.38
+    0.28,
+    0.39
    ]
   },
   "Pisciculture": {
-   "n": 2227,
+   "n": 1513,
    "role_irrigation": [
-    0.69,
-    0.44
+    0.28,
+    0.23
    ],
    "role_drought_protection": [
-    0.39,
-    0.54
+    0.42,
+    0.51
    ],
    "role_fishery": [
-    0.51,
-    0.33
+    0.5,
+    0.31
    ],
    "role_livestock": [
     0.01,
-    0.16
+    0.25
    ],
    "role_recharge_domestic": [
-    0.31,
-    0.35
+    0.32,
+    0.37
    ]
   },
   "Ground water recharge": {
-   "n": 3627,
+   "n": 2632,
    "role_irrigation": [
-    0.47,
-    0.62
-   ],
-   "role_drought_protection": [
-    0.51,
-    0.45
-   ],
-   "role_fishery": [
-    0.36,
-    0.45
-   ],
-   "role_livestock": [
-    0.12,
-    0.07
-   ],
-   "role_recharge_domestic": [
-    0.36,
-    0.31
-   ]
-  },
-  "Domestic/Drinking": {
-   "n": 499,
-   "role_irrigation": [
-    0.58,
-    0.53
+    0.22,
+    0.28
    ],
    "role_drought_protection": [
     0.48,
+    0.49
+   ],
+   "role_fishery": [
+    0.33,
+    0.44
+   ],
+   "role_livestock": [
+    0.21,
+    0.1
+   ],
+   "role_recharge_domestic": [
+    0.37,
+    0.32
+   ]
+  },
+  "Domestic/Drinking": {
+   "n": 371,
+   "role_irrigation": [
+    0.28,
+    0.24
+   ],
+   "role_drought_protection": [
+    0.51,
     0.48
    ],
    "role_fishery": [
-    0.39,
-    0.39
+    0.38,
+    0.38
    ],
    "role_livestock": [
-    0.05,
-    0.11
+    0.1,
+    0.17
    ],
    "role_recharge_domestic": [
-    0.33,
-    0.34
+    0.36,
+    0.35
    ]
   }
  },
  "type": {
   "Water consv schemes/percolation tanks/check-dams": {
-   "headwater_pond": 477,
-   "farm_pond": 325,
-   "onstream_tank": 267,
-   "small_onstream_pond": 221,
-   "river_reach": 209,
-   "canal_fed": 88,
-   "village_pond": 85
+   "headwater_pond": 382,
+   "farm_pond": 259,
+   "onstream_tank": 224,
+   "small_onstream_pond": 197,
+   "river_reach": 161,
+   "canal_fed": 72,
+   "village_pond": 57
   },
   "Tank": {
-   "farm_pond": 462,
-   "headwater_pond": 370,
-   "village_pond": 220,
-   "onstream_tank": 186,
-   "canal_fed": 178,
-   "river_reach": 79,
-   "small_onstream_pond": 59
+   "farm_pond": 367,
+   "headwater_pond": 289,
+   "onstream_tank": 146,
+   "village_pond": 139,
+   "canal_fed": 113,
+   "river_reach": 56,
+   "small_onstream_pond": 49
   },
   "Lakes": {
-   "farm_pond": 15,
-   "village_pond": 4,
+   "farm_pond": 9,
+   "village_pond": 3,
    "headwater_pond": 3,
    "river_reach": 1,
    "canal_fed": 1
   },
-  "Reservoirs": {
-   "village_pond": 8,
-   "farm_pond": 4,
-   "headwater_pond": 3,
-   "river_reach": 3,
-   "onstream_tank": 2,
-   "canal_fed": 1
-  },
   "Ponds": {
-   "farm_pond": 1556,
-   "village_pond": 536,
-   "headwater_pond": 252,
-   "canal_fed": 233,
-   "river_reach": 95,
-   "onstream_tank": 82,
-   "small_onstream_pond": 82
+   "farm_pond": 1083,
+   "village_pond": 296,
+   "headwater_pond": 179,
+   "canal_fed": 135,
+   "river_reach": 66,
+   "small_onstream_pond": 58,
+   "onstream_tank": 57
   },
   "Others": {
    "farm_pond": 10,
-   "headwater_pond": 6,
+   "headwater_pond": 4,
+   "river_reach": 2,
+   "small_onstream_pond": 2,
+   "onstream_tank": 2,
+   "canal_fed": 2,
+   "village_pond": 1
+  },
+  "Reservoirs": {
+   "farm_pond": 4,
+   "headwater_pond": 3,
    "river_reach": 3,
-   "small_onstream_pond": 3,
-   "canal_fed": 3,
-   "onstream_tank": 2
+   "village_pond": 3,
+   "canal_fed": 2,
+   "onstream_tank": 1
   }
  }
 }
