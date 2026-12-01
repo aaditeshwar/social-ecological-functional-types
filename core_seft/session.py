@@ -286,6 +286,30 @@ class Session:
         self._activate()
         return self.fetch_tehsils(state, district, self._tehsils(state, district), include=include, force=force)
 
+    # ------------------------------------------------------------------ every unit of a tehsil
+    def tehsil_mws(self, state, district, tehsil, fetch=True):
+        """Every micro-watershed of a tehsil: stresses (status, intensity, severity, posterior, band, signals),
+        signal values and thresholds, intro note and the fields it is written from, mix, context, schemes.
+        Returns {'kind', 'state', 'district', 'tehsil', 'library_version', 'knowledge_version', 'n', 'mws': [...]}."""
+        from .tehsil import tehsil_mws
+        self._activate()
+        return tehsil_mws(self, state, district, tehsil, fetch=fetch)
+
+    def tehsil_villages(self, state, district, tehsil, fetch=True):
+        """Every village of a tehsil (by census tehsil): intro note and its fields, population, development gaps
+        and far services, and its micro-watersheds (share, intro note, triggered stresses). {..., 'villages': [...]}"""
+        from .tehsil import tehsil_villages
+        self._activate()
+        return tehsil_villages(self, state, district, tehsil, fetch=fetch)
+
+    def tehsil_waterbodies(self, state, district, tehsil, fetch=True):
+        """Every waterbody of a tehsil (by the tehsil that holds its centre): type, status, every rule (status,
+        on, intensity, posterior, band and the signal values it reads), roles, recorded works, intro note and its
+        fields. Fetches the tehsil's waterbody layers on a miss. {..., 'waterbodies': [...]} (largest first)"""
+        from .tehsil import tehsil_waterbodies
+        self._activate()
+        return tehsil_waterbodies(self, state, district, tehsil, fetch=fetch)
+
     # ------------------------------------------------------------------ saved results (data_dir/computed)
     def waterbodies(self, state, district, tehsil=None, fetch=True):
         """The waterbodies of a tehsil (or of every cached tehsil of the district), largest first, as
@@ -491,11 +515,11 @@ class Session:
             'note': self._wb_unit_note(bodies, K, state, district, tehsil=tehsil),
         }
 
-    def _works(self, district):
+    def _works(self, district, fetch=False):
         """Recorded intervention years by waterbody id (str), from the registries' linked records in this district."""
         from seft.util import slug
         out = {}
-        for doc in self._registries():
+        for doc in self._registries(fetch=fetch):
             for r in doc.get('interventions') or []:
                 w = r.get('waterbody') or {}
                 if w.get('wb_id') is not None and r.get('year') and slug(w.get('district') or '') == slug(district):
@@ -634,7 +658,7 @@ class Session:
                 except (UnknownEntity, CacheMiss):
                     home = None
         return present_waterbody(b, K, home, versions, answers=answers, detail=detail,
-                                 A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district).get(str(b.get('wb_id'))))
+                                 A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district, fetch=fetch).get(str(b.get('wb_id'))))
 
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
                answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):
@@ -705,8 +729,29 @@ class Session:
             r['note'] = structure_note(r)
         return SuitabilityResult(res, note_suitability(res))
 
-    def _registries(self):
-        """Registries from <data_dir>/registries and the repository's data/registries (same id: data_dir wins)."""
+    def fetch_registries(self, force=False, ref=None, repo=None):
+        """Download the intervention registries (recorded works linked to waterbody ids) from the repository on
+        GitHub into <data_dir>/registries/: only files missing or changed since the last download, all with
+        force=True. ref: branch, tag or commit (default main). Returns {file: 'downloaded'|'unchanged'}."""
+        from . import registries as RG
+        self._activate()
+        out = RG.fetch(Path(self.data_dir) / 'registries', repo=repo or RG.REPO, ref=ref or RG.REF, force=force,
+                       log=self.log)
+        self._reg_checked = True
+        return out
+
+    def _registries(self, fetch=False):
+        """Registries from <data_dir>/registries and the repository's data/registries (same id: data_dir wins).
+        fetch=True: when neither folder has one, download them from GitHub once in this session (fetch_registries)."""
+        if fetch and not getattr(self, '_reg_checked', False):
+            self._reg_checked = True
+            have = any(d.is_dir() and any(d.glob('*.json')) for d in (ROOT / 'data' / 'registries', Path(self.data_dir) / 'registries'))
+            if not have:
+                try:
+                    self.fetch_registries()
+                except Exception as e:      # offline, rate-limited: recorded works stay unknown, nothing else fails
+                    self.log(f'intervention registries not downloaded ({type(e).__name__}: {e}); '
+                             'call Session.fetch_registries() or copy data/registries/*.json into ' + str(Path(self.data_dir) / 'registries'))
         out = {}
         for d in (ROOT / 'data' / 'registries', Path(self.data_dir) / 'registries'):
             if d.is_dir():
@@ -794,7 +839,7 @@ class Session:
             self._ensure(state, district, [tehsil], fetch=fetch, layers=True)
         elif not self._cached_tehsils(state, district, 'waterbody'):
             self._ensure(state, district, self._tehsils(state, district), fetch=fetch, layers=True)
-        regs = self._registries()
+        regs = self._registries(fetch=fetch)
         screened = any(any((r.get('location') or {}).get('district') == district for r in d['interventions']) for d in regs)
         versions = self._versions()
         allrecs = self._district_impact(state, district)

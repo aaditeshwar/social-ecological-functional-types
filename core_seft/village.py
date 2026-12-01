@@ -67,7 +67,7 @@ def analyse_village(session, state, district, uid, tehsil=None, answers=None, fe
         for m, v, a in pr:
             if v == vid:
                 mws_teh.setdefault(m, t)
-    out, stress_ct, labels = [], {}, {}
+    out = []
     for m, share, ha, largest in rows:
         try:
             r = session.analyse('mws', state=state, district=district, tehsil=mws_teh.get(m) or home_t, uid=m,
@@ -77,9 +77,6 @@ def analyse_village(session, state, district, uid, tehsil=None, answers=None, fe
             out.append({'uid': m, 'share': share, 'area_ha': ha, 'largest': largest, 'error': str(e)[:200]})
             continue
         trig = [o for o in r.observed_stresses or [] if o.get('status') == 'triggered']
-        for o in trig:
-            stress_ct[o['id']] = stress_ct.get(o['id'], 0) + 1
-            labels[o['id']] = o.get('label') or o['id']
         out.append({
             'uid': m, 'tehsil': r.tehsil, 'share': share, 'area_ha': ha, 'largest': largest,
             'intro_note': r.intro_note, 'dominant_system': (r.mix or {}).get('dominant'),
@@ -87,7 +84,34 @@ def analyse_village(session, state, district, uid, tehsil=None, answers=None, fe
                                    'intensity': o.get('intensity')} for o in trig],
             'atlas': atlas_link('mws', district, m),
         })
-    tot = sum(pairs[vid].values())
+    env, dev = _env(vid, vi, outline, home_t, pairs[vid], out, S)
+    note = render_note(_note_spec(), env)
+    kv = session._versions()
+    lib, kn = (kv.get('library'), kv.get('knowledge')) if isinstance(kv, dict) else (None, None)
+    res = AnalyseResult(kind='village', state=state, district=district, tehsil=home_t, uid=str(vid),
+                        library_version=lib or '', knowledge_version=kn or '')
+    res.identity = jsonable({'name': env['name'], 'village_id': vid, 'tehsil': home_t, 'area_ha': round(sum(pairs[vid].values()), 1),
+                             'outline': bool(outline), 'atlas': atlas_link('village', district, vid),
+                             'rule': f"micro-watersheds holding at least {env['min_pct']}% of the village, and always the largest"})
+    res.intro_note = note
+    res.villages = [jsonable({'id': vid, 'name': env['name'], 'tehsil': home_t, 'population': vi.get('pop'),
+                              'st_population': vi.get('st'), 'sc_population': vi.get('sc'), 'literacy_rate': vi.get('literacy'),
+                              'livestock': vi.get('livestock'), 'antyodaya': vi.get('anty'),
+                              'facilities': vi.get('fac'), 'development': dev})]
+    res.mws = jsonable(out)
+    res.outline = (outline or {}).get('geom')
+    return res
+
+
+def _env(vid, vi, outline, home_t, areas, out, S):
+    """The village note's fields: name, area, its micro-watersheds and their triggered stresses, population,
+    development gaps and far services. out: the listed MWS (uid, share, area_ha, observed_stresses, ...)."""
+    stress_ct, labels = {}, {}
+    for x in out:
+        for o in x.get('observed_stresses') or []:
+            stress_ct[o['id']] = stress_ct.get(o['id'], 0) + 1
+            labels[o['id']] = o.get('label') or o['id']
+    tot = sum(areas.values())
     listed = sum(x['area_ha'] for x in out)
     pop, st, sc = vi.get('pop'), vi.get('st'), vi.get('sc')
     stress_items = sorted(stress_ct.items(), key=lambda kv: -kv[1])
@@ -109,22 +133,42 @@ def analyse_village(session, state, district, uid, tehsil=None, answers=None, fe
     env.update({'n_gaps': len(dev['gaps']), 'n_themes': dev['n_themes'],
                 'gap_text': join_and([g.lower() for g in dev['gaps'][:3]]),
                 'n_far': len(dev['far']), 'far_text': join_and(dev['far'][:3])})
-    note = render_note(_note_spec(), env)
-    kv = session._versions()
-    lib, kn = (kv.get('library'), kv.get('knowledge')) if isinstance(kv, dict) else (None, None)
-    res = AnalyseResult(kind='village', state=state, district=district, tehsil=home_t, uid=str(vid),
-                        library_version=lib or '', knowledge_version=kn or '')
-    res.identity = jsonable({'name': env['name'], 'village_id': vid, 'tehsil': home_t, 'area_ha': round(tot, 1),
-                             'outline': bool(outline), 'atlas': atlas_link('village', district, vid),
-                             'rule': f"micro-watersheds holding at least {env['min_pct']}% of the village, and always the largest"})
-    res.intro_note = note
-    res.villages = [jsonable({'id': vid, 'name': env['name'], 'tehsil': home_t, 'population': pop,
-                              'st_population': st, 'sc_population': sc, 'literacy_rate': vi.get('literacy'),
-                              'livestock': vi.get('livestock'), 'antyodaya': vi.get('anty'),
-                              'facilities': vi.get('fac'), 'development': dev})]
-    res.mws = jsonable(out)
-    res.outline = (outline or {}).get('geom')
-    return res
+    return env, dev
+
+
+def mws_entry(m, share, ha, largest, row, district):
+    """A listed micro-watershed of a village, from a tehsil.mws_row (None when its tehsil is not cached)."""
+    if row is None:
+        return {'uid': m, 'share': share, 'area_ha': ha, 'largest': largest,
+                'error': 'its tehsil is not in the cache'}
+    trig = [o for o in row['observed_stresses'] if o.get('status') == 'triggered']
+    return {'uid': m, 'tehsil': row['tehsil'], 'share': share, 'area_ha': ha, 'largest': largest,
+            'intro_note': row['intro_note'], 'dominant_system': (row['mix'] or {}).get('dominant'),
+            'observed_stresses': [{'id': o['id'], 'label': o.get('label'), 'type': o.get('type'),
+                                   'intensity': o.get('intensity')} for o in trig],
+            'atlas': atlas_link('mws', district, m)}
+
+
+def village_row(vid, vi, outline, home_t, areas, out, spec, keys, district=None):
+    """One village for Session.tehsil_villages: the same note and fields as analyse(kind='village')."""
+    from .tehsil import note_fields
+    env, dev = _env(vid, vi, outline, home_t, areas, out, settings_cached())
+    return jsonable({
+        'uid': str(vid), 'name': env['name'], 'tehsil': home_t, 'area_ha': round(sum(areas.values()), 1),
+        'intro_note': render_note(spec, env) or None, 'note_fields': note_fields(spec, env, keys),
+        'population': vi.get('pop'), 'st_population': vi.get('st'), 'sc_population': vi.get('sc'),
+        'literacy_rate': vi.get('literacy'),
+        'development': {k: dev.get(k) for k in ('gaps', 'far', 'n_themes') if k in dev},
+        'mws': out, 'centroid': (outline or {}).get('centroid'),
+        'atlas': atlas_link('village', district, vid) if district else None,
+    })
+
+
+_S = None
+def settings_cached():
+    global _S
+    if _S is None: _S = V.settings()
+    return _S
 
 
 # ------------------------------------------------------------------ report bundle
