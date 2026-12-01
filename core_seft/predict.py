@@ -50,8 +50,8 @@ class Predictor:
     def _wb(self, state, district, uid, tehsil, fetch):
         S = self.s
         teh = S._tehsils_for_query('waterbody', state, district, tehsil=tehsil, uid=uid, fetch=fetch)
-        B = S._score_wb(state, district, teh, fetch=fetch)
-        return S._find_wb(B, uid, state, district), teh
+        S._score_wb(state, district, teh, fetch=fetch)
+        return S._find_wb(S._district_wb(state, district), uid, state, district), teh
 
     def _mws_at(self, state, district, lat, lon):
         """MWS (and tehsil) holding a point, from the cached geometry."""

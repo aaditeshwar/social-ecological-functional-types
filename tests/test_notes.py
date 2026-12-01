@@ -40,11 +40,11 @@ def test_wb_dedupe_by_boundary():
     B = [{'wb_id': 1, 'district': 'D', 'tehsil': 'A', 'centroid': [1.5, 0.5], 'area_ha': 1, 'mws': {}},
          {'wb_id': 1, 'district': 'D', 'tehsil': 'B', 'centroid': [1.5, 0.5], 'area_ha': 1, 'mws': {}},   # in B: keep B
          {'wb_id': 2, 'district': 'D', 'tehsil': 'A', 'centroid': [1.5, 0.2], 'area_ha': 1, 'mws': {}},   # only listed in A, lies in B: move
-         {'wb_id': 3, 'district': 'D', 'tehsil': 'A', 'centroid': [2.5, 0.5], 'area_ha': 1, 'mws': {}},   # lies in X, not in the run: drop
-         {'wb_id': 4, 'district': 'D', 'tehsil': 'A', 'centroid': [0.5, 0.5], 'area_ha': 1, 'mws': {}},
-         {'wb_id': 5, 'district': 'D', 'tehsil': 'A', 'centroid': [9, 9], 'area_ha': 1, 'mws': {}}]       # outside all: keep
+        {'wb_id': 3, 'district': 'D', 'tehsil': 'A', 'centroid': [2.5, 0.5], 'area_ha': 1, 'mws': {}},   # lies in X, not in the run: keep, label X
+        {'wb_id': 4, 'district': 'D', 'tehsil': 'A', 'centroid': [0.5, 0.5], 'area_ha': 1, 'mws': {}},
+        {'wb_id': 5, 'district': 'D', 'tehsil': 'A', 'centroid': [9, 9], 'area_ha': 1, 'mws': {}}]       # outside all: keep
     out = dedupe(B, log=lambda m: None, shapes=S)
-    assert [(b['wb_id'], b['tehsil']) for b in out] == [(1, 'B'), (2, 'B'), (4, 'A'), (5, 'A')]
+    assert [(b['wb_id'], b['tehsil']) for b in out] == [(1, 'B'), (2, 'B'), (3, 'X'), (4, 'A'), (5, 'A')]
 
 
 def test_intro_render_matches_page_formatting():

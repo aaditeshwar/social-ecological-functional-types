@@ -237,7 +237,8 @@ class Session:
             except CacheMiss:
                 B = None
             if B:
-                hits = sorted({b['tehsil'] for b in B if str(b.get('wb_id')) == str(uid)})
+                hits = sorted({b['tehsil'] for b in B if str(b.get('wb_id')) == str(uid)
+                               or str(uid) in {str(x) for x in (b.get('fragment_ids') or [])}})
                 if hits:
                     return hits
         hits = []
@@ -510,8 +511,14 @@ class Session:
     def _find_wb(self, bodies, uid, state, district):
         want = str(uid)
         hits = [b for b in bodies if str(b.get('wb_id')) == want]
+        if not hits:  # merged fragments keep the largest fragment's id
+            hits = [b for b in bodies if want in {str(x) for x in (b.get('fragment_ids') or [])}]
         if not hits:
-            raise UnknownEntity(f'waterbody {uid} is not in {state}/{district}')
+            raise UnknownEntity(
+                f'waterbody {uid} is not in the scored {state}/{district} set '
+                f'({len(bodies)} waterbodies). Live tehsil layers can omit an id that the repo cache still has; '
+                f'analyse a uid from this fetch, or omit uid= for the tehsil average.'
+            )
         hits.sort(key=lambda b: (0 if b.get('zoi_match') in ('wb_id', 'location') else 1, -(b.get('area_ha') or 0)))
         return hits[0]
 
@@ -583,8 +590,10 @@ class Session:
             return rollup(recs, kn['G'], kn['T'], kn['SC'], kn['IV'], versions,
                           kind, state, district, tehsil=tehsil if kind == 'tehsil' else None,
                           waterbodies=wb, A=kn['A'], C=kn['C'])
-        bodies = self._score_wb(state, district, tehsils, fetch=fetch)
-        b = self._find_wb(bodies, uid, state, district)
+        self._score_wb(state, district, tehsils, fetch=fetch)
+        # uid is unique in the district; tehsil= is only the fetch grain. Tehsil layers overlap, so a waterbody
+        # fetched under Basantrai may be assigned to Pathargama (the boundary that holds its centre).
+        b = self._find_wb(self._district_wb(state, district), uid, state, district)
         from seft.wb.assess import assess
         from seft.wb.score import load_knowledge
         K = load_knowledge()
@@ -600,7 +609,10 @@ class Session:
             try:
                 home = self._find_mws(recs, b['home_mws'], state, district)
             except UnknownEntity:
-                home = None
+                try:
+                    home = self._find_mws(self._district_mws(state, district)[0], b['home_mws'], state, district)
+                except (UnknownEntity, CacheMiss):
+                    home = None
         return present_waterbody(b, K, home, versions, answers=answers, detail=detail,
                                  A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district).get(str(b.get('wb_id'))))
 
@@ -756,7 +768,8 @@ class Session:
         from seft.impact.notes import render, rules as note_rules
         S = REG.settings(); R = note_rules(); labels, _ = type_labels()
         if uid is not None:
-            self._tehsils_for_query('waterbody', state, district, uid=uid, fetch=fetch)
+            tehs = self._tehsils_for_query('waterbody', state, district, tehsil=tehsil, uid=uid, fetch=fetch)
+            self._score_wb(state, district, tehs, fetch=fetch)
         elif tehsil:
             self._ensure(state, district, [tehsil], fetch=fetch, layers=True)
         elif not self._cached_tehsils(state, district, 'waterbody'):
@@ -773,30 +786,31 @@ class Session:
                     'average': unit_stats(sel, S, unit, R), 'records': [r for r in allrecs if not tehsil or r['tehsil'] == tehsil],
                     'registries': [d['registry']['id'] for d in regs], 'versions': versions}
         k = str(uid)
-        B = self._district_wb(state, district)
-        body = next((b for b in B if str(b['wb_id']) == k), None)
-        if body is None:
-            raise UnknownEntity(f'waterbody {uid} is not in {state}/{district}')
-        reg = self._impact_registered(district, {k})
+        body = self._find_wb(self._district_wb(state, district), uid, state, district)
+        keys = {k, str(body.get('wb_id'))} | {str(x) for x in (body.get('fragment_ids') or [])}
+        reg = self._impact_registered(district, keys)
         source, xs, scr = None, None, screened
         if intervention:
             iv = dict(intervention)
             if not iv.get('year'): raise UnknownEntity('intervention needs a year (hydrological year, e.g. 2023 for 2023-24)')
             xs = [{'year': int(iv['year']), 'volume_m3': iv.get('volume_m3'), 'ids': ['supplied'], 'quality_flags': []}]
             source = 'supplied'
-            if k in reg:
-                same = sorted({x['year'] for x in reg[k]}) == [int(iv['year'])]
+            rid = next((x for x in keys if x in reg), None)
+            if rid:
+                same = sorted({x['year'] for x in reg[rid]}) == [int(iv['year'])]
                 source = 'supplied (matches the registry)' if same else 'supplied (the registry lists other works on this waterbody)'
-        elif k in reg:
-            xs, source = reg[k], 'registry'
+        else:
+            rid = next((x for x in keys if x in reg), None)
+            if rid:
+                xs, source = reg[rid], 'registry'
         if not xs:
             return {'kind': 'waterbody-impact', 'waterbody': self._wb_info(body), 'records': [], 'source': None,
                     'message': 'No intervention is known for this waterbody. Pass intervention={"type": "desilting", "year": 2023, "volume_m3": ...}.',
                     'versions': versions}
         if source == 'registry':
-            recs = [dict(r) for r in allrecs if str(r['wb_id']) == k]     # estimated with the district, saved
+            recs = [dict(r) for r in allrecs if str(r['wb_id']) in keys]     # estimated with the district, saved
         else:
-            recs = self._impact_records(state, district, k, xs, scr)
+            recs = self._impact_records(state, district, str(body['wb_id']), xs, scr)
         cache = {}
         for r in recs:
             g = pick_group(r, ok, S, labels, cache)   # district and type; else rainfall regime and type (works cached here)

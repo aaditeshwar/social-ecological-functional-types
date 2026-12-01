@@ -102,8 +102,8 @@ def dedupe(B, log=print, shapes=None):
     """CoRE Stack tehsil layers overlap at tehsil borders, so a waterbody can come in with two or more tehsils, or
     with a tehsil it is not in. Each waterbody (wb_id) is kept once, in the tehsil whose boundary holds its centre:
     1. a record whose centre lies in its own tehsil; else
-    2. if the centre lies in another fetched tehsil of the district: moved there when that tehsil is in this run,
-       dropped when it is not (it belongs to a tehsil outside the run); else
+    2. if the centre lies in another tehsil of the district: labelled with that tehsil (moved, when that tehsil is
+       also in this run; still kept when it is not, so a uid lookup after fetching a neighbour's layer does not miss it); else
     3. (no boundary holds it, or no boundaries) the record in its home micro-watershed's tehsil, else the largest."""
     from shapely.geometry import Point
     shapes = tehsil_shapes(B) if shapes is None else shapes
@@ -111,7 +111,7 @@ def dedupe(B, log=print, shapes=None):
     for b in B: loaded[b['district']].add(b['tehsil'])
     groups = collections.defaultdict(list)
     for i, b in enumerate(B): groups[b['wb_id']].append(i)
-    keep, moved, dropped = {}, 0, 0
+    keep, moved, outside = {}, 0, 0
     for ids in groups.values():
         b0 = B[ids[0]]; S = shapes.get(b0['district']) or {}
         def inside(b, t):
@@ -121,8 +121,9 @@ def dedupe(B, log=print, shapes=None):
         if own: keep[own[0]] = None; continue
         other = next((t for t in S if inside(b0, t)), None) if S else None
         if other is not None:
-            if other in loaded[b0['district']]: keep[ids[0]] = other; moved += 1
-            else: dropped += 1
+            keep[ids[0]] = other
+            if other in loaded[b0['district']]: moved += 1
+            else: outside += 1
             continue
         home = [i for i in ids if B[i]['tehsil'] == (B[i].get('mws') or {}).get('mws_tehsil')]
         keep[home[0] if home else max(ids, key=lambda i: (B[i]['area_ha'], -i))] = None
@@ -132,10 +133,10 @@ def dedupe(B, log=print, shapes=None):
         if keep[i] is not None: b = dict(b, tehsil=keep[i])
         out.append(b)
     n = len(B) - len(out)
-    if n or moved:
+    if n or moved or outside:
         log(f'  waterbodies by tehsil boundary: {len(B)} records -> {len(out)} waterbodies '
             f'({sum(len(v) > 1 for v in groups.values())} listed in more than one tehsil layer, {moved} moved to the tehsil '
-            f'that holds them, {dropped} in tehsils outside this run dropped)')
+            f'that holds them, {outside} labelled with a tehsil not in this run)')
     return out
 
 def score_all(cfg, log=print, pools=None, pool_districts=None, pool_tehsils=None, ctx=None, kdir=None):

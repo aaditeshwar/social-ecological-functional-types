@@ -140,6 +140,18 @@ class SessionOfflineTests(unittest.TestCase):
         from core_seft import UnknownEntity
         with self.assertRaises(UnknownEntity):
             s.analyse('mws', state='Jharkhand', district='Godda', uid='12_313813', fetch=True)
+        with self.assertRaises(UnknownEntity):
+            s.analyse('waterbody-impact', state='Maharashtra', district='Pune', uid='7806220', fetch=True)
+        with self.assertRaises(CacheMiss):
+            s.analyse('waterbody-impact', state='Maharashtra', district='Pune', tehsil='Daund',
+                      uid='7806220', fetch=False)
+
+    def test_find_wb_by_fragment_id(self):
+        from core_seft import Session
+        s = Session(data_dir=str(REPO / 'data'), log=lambda *a, **k: None)
+        bodies = [{'wb_id': 99, 'fragment_ids': [7806220, 99], 'area_ha': 0.8, 'zoi_match': 'location'}]
+        b = s._find_wb(bodies, '7806220', 'Maharashtra', 'Pune')
+        self.assertEqual(b['wb_id'], 99)
 
     def test_mws_scope_is_tehsil_not_district(self):
         from seft.util import raw_dir, set_data_root
@@ -195,6 +207,15 @@ class SessionOfflineTests(unittest.TestCase):
         self.assertIn('must_ask', r.questions[0])
         self.assertTrue(any(q.get('form') == 'waterbody' for q in r.commons_connect))
         self.assertTrue(r.identity.get('type_label'))
+        # tehsil= is the fetch grain, not a filter: 9628377 is listed in Basantrai's layer but sits in Pathargama
+        r2 = s.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai',
+                       uid='9628377', fetch=False)
+        self.assertEqual(str(r2.uid), '9628377')
+        self.assertEqual(r2.tehsil, 'Pathargama')
+        r3 = s.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai',
+                       uid='9611481', fetch=False)
+        self.assertEqual(str(r3.uid), '9611481')
+        self.assertEqual(r3.tehsil, 'Basantrai')
 
 
 if __name__ == '__main__':

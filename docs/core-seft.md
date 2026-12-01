@@ -1,6 +1,6 @@
 # core-seft
 
-`core-seft` scores **districts**, **tehsils**, **micro-watersheds (MWS)** and **waterbodies** from CoRE Stack data. It returns the same public summary the Explore pages show: notes, mix, landscape context, villages, matched schemes, **intervention suggestions** (suited / possible), evidence, and (for an MWS or waterbody) **atlas and Commons Connect questions ranked by must-ask score**. The payload is meant to sit inside field apps such as Commons Connect (planning a visit) or Know Your Landscape (an entity briefing).
+`core-seft` scores **districts**, **tehsils**, **micro-watersheds (MWS)**, **waterbodies** and **villages** from CoRE Stack data. It returns the same public summary the Explore pages show: notes, mix, landscape context, villages, matched schemes, **intervention suggestions** (suited / possible), evidence, and (for an MWS or waterbody) **atlas and Commons Connect questions ranked by must-ask score**. The payload is meant to sit inside field apps such as Commons Connect (planning a visit) or Know Your Landscape (an entity briefing).
 
 Two clocks:
 
@@ -39,28 +39,76 @@ On Windows use `python -m pip` rather than `pip` if Application Control blocks `
 ```python
 from core_seft import Session
 
-s = Session(data_dir="data", api_key=None)    # api_key default: CORE_STACK_API_KEY
-s.refresh_knowledge()                         # optional; ships a default pack
+s = Session()                                 # cache: ~/core-seft-data
+# s = Session(data_dir="data")                # repo example tehsils (Godda, Pune)
+# s.refresh_knowledge()                       # copy the pack bundled with this install (0.4.0)
+# s.refresh_knowledge("0.4.0")                # or pin the GitHub Release zip
 
-r = s.analyse("district", state="Jharkhand", district="Godda")
-r = s.analyse("tehsil", state="Jharkhand", district="Godda", tehsil="Basantrai")
+# Tehsil (or, for kind="district", every tehsil) is downloaded on first miss, then reused.
+# Needs CORE_STACK_API_KEY only on a miss. fetch=False raises CacheMiss instead.
+
 r = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813")
-r = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="9628377")
-r = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813",
-              answers={"sys_irrigated_share": "low"})
-print(r.mix["dominant"], [i["name"] for i in r.interventions[:5]])
-
-# a village: the micro-watersheds it falls in, with their summaries
-r = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)   # census village code; tehsil optional
+print(r.library_version, r.knowledge_version)
 print(r.intro_note)
-for m in r.mws:          # uid, tehsil, share (of the village), area_ha, largest, intro_note, observed_stresses, atlas
-    print(m["uid"], m["share"], m["observed_stresses"])
+print(r.mix["dominant"], r.mix.get("dominant_label"))
+print(r.context)
+print([n["label"] for n in r.notes[:5]])
+print([x["name"] for x in r.schemes[:5]])
+print([(x["fit"], x["name"]) for x in r.interventions[:5]])
+print("must-ask atlas", (r.must_ask_summary or {}).get("atlas"))
+if r.questions:
+    print(r.questions[0]["id"], r.questions[0].get("must_ask"))
+if r.commons_connect:
+    print(r.commons_connect[0]["form"], r.commons_connect[0]["id"], r.commons_connect[0].get("must_ask"))
 
-# impact of an intervention on a waterbody (registry record, or the intervention passed here)
-r = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="7806220")
-r = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="7805722",
-              intervention={"type": "desilting", "year": 2023, "volume_m3": 10000})
-r = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund")   # average of the tehsil
+# community answers rebuild mix / stresses / works (not a patch)
+r2 = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813",
+               answers={"sys_irrigated_share": "low"})
+print("after answers", r2.mix["dominant"], r2.answers_applied)
+
+# village pond in the same MWS / tehsil as 12_313813 (9628377 is Pathargama; tehsil= is only the fetch grain)
+w = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="9611481")
+print(w.intro_note)
+print(w.identity.get("type_label"), w.status, w.tehsil)
+
+t = s.analyse("tehsil", state="Jharkhand", district="Godda", tehsil="Basantrai")
+print(t.identity, t.mix["dominant"])
+
+d = s.analyse("district", state="Jharkhand", district="Godda")
+print(d.identity, d.mix["dominant"])
+
+# village: census code; the micro-watersheds it falls in
+v = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)
+print(v.intro_note)
+for m in v.mws:
+    print(m["uid"], m.get("share"), m.get("observed_stresses"))
+dev = v.villages[0]["development"]
+print("gaps", dev.get("gaps"), "far", dev.get("far"))
+
+# HTML briefings only (not the cache). Cache stays at ~/core-seft-data. embed=False keeps files small.
+page = s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai",
+                uid="12_313813", persona="facilitator")
+page.save("reports/mws_12_313813.html", embed=False)
+wb_page = s.report("waterbody", state="Jharkhand", district="Godda", uid="9611481")
+wb_page.save("reports/wb_9611481.html", embed=False)
+bundle = s.report("village", state="Jharkhand", district="Godda", uid=357120, persona="officer")
+bundle.save("reports/village_357120_officer/", embed=False)  # index.html + one HTML per overlapping MWS
+
+# Pune / Daund is a second fetch. Do not pin a waterbody uid: live GeoServer ids differ from the repo snapshot.
+# Recorded works need data/registries (not in the wheel): copy into ~/core-seft-data/registries/.
+imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund")
+print(imp.get("average"))
+print(len(imp.get("records") or []), "records", imp.get("registries"))
+
+# predicted effect of a proposed pond, and which structures suit a site
+p = s.predict_impact("new_pond", state="Maharashtra", district="Pune", tehsil="Daund", mws="18_63286",
+                     type="farm_pond", area_ha=0.3, lined=True)
+print(p.get("note"), p.get("predicted"))
+suit = s.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4,
+                           "drainage_distance_m": 100, "land_use": "single kharif", "soil_group": "C"},
+                          state="Maharashtra", district="Pune", tehsil="Daund", mws="18_63286", area_ha=0.3)
+print(suit.note)
+print([(x["structure"], x["verdict"]) for x in suit])
 ```
 
 `kind="waterbody-impact"` returns a plain dict. For a waterbody: `waterbody` (id, type, area, MWS, location),
@@ -78,7 +126,7 @@ needs no estimation.
 
 Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=..., api_key=...)`.
 
-Every call needs **state and district** (CoRE Stack spelling). Tehsil is required for `kind="tehsil"`. For MWS and waterbody, pass **both** `tehsil=` and `uid=` — that is the call that downloads one tehsil on a miss. Omitting `tehsil=` still works if that uid is already in `data_dir`. `analyse` never searches India for a uid.
+Every call needs **state and district** (CoRE Stack spelling). Tehsil is required for `kind="tehsil"`. For MWS and waterbody, pass **both** `tehsil=` and `uid=` — that is the call that downloads one tehsil on a miss. Omitting `tehsil=` still works if that uid is already in `data_dir`. `analyse` never searches India for a uid. CoRE Stack tehsil layers overlap: a waterbody fetched under `tehsil="Basantrai"` may be assigned to a neighbour (the polygon that holds its centre). Lookup is by `uid` across the district, so that still returns the waterbody; `r.tehsil` is the assigned tehsil.
 
 `fetch=True` (default): download **and cache** any missing tehsils, then score. The grain is **tehsil** for `kind="tehsil"|"mws"|"waterbody"`, and **all tehsils of the district** for `kind="district"`. `fetch=False` raises `CacheMiss` instead of hitting the network. A waterbody query may also fetch GeoServer layers for that tehsil. District queries do not fetch waterbody layers unless `include="waterbody"`.
 
@@ -213,19 +261,20 @@ Waterbody reports follow the same personas: plain notes and Commons Connect step
 import core_seft as cs
 
 # a proposed farm pond in a micro-watershed (or lat=/lon=, or waterbody= for an existing one)
-p = cs.predict_impact("new_pond", state="Maharashtra", district="Pune", mws="18_63286",
+p = cs.predict_impact("new_pond", state="Maharashtra", district="Pune", tehsil="Daund", mws="18_63286",
                       type="farm_pond", area_ha=0.3, lined=True)
 p["predicted"]            # cropping intensity around the pond, percentage points
 p["group"], p["similar"]  # the fifth of assessed ponds it falls in (mean, 95% range, p10-p90) and the most similar ponds
 
 # desilting an existing waterbody
-d = cs.predict_impact("desilting", state="Maharashtra", district="Pune", waterbody=7806220, volume_m3=5000)
+d = cs.predict_impact("desilting", state="Maharashtra", district="Pune", tehsil="Daund",
+                      waterbody=7805722, volume_m3=5000)
 d["predicted"], d["range95_single"]   # weeks of water a year
 
 # which structures suit a site, with predicted impact where the model covers the structure
 s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "drainage_distance_m": 100,
                          "land_use": "single kharif", "soil_group": "C"},
-                        state="Maharashtra", district="Pune", mws="18_63286", area_ha=0.3)
+                        state="Maharashtra", district="Pune", tehsil="Daund", mws="18_63286", area_ha=0.3)
 [(x["structure"], x["verdict"]) for x in s]
 ```
 
