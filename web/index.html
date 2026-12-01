@@ -262,9 +262,10 @@ const DATA_BASES=["../data/computed/atlas/","data/",""];
 const SERVE_MSG="Open the atlas through a web server: run <code>python -m seft.cli atlas</code> from the repository (it serves the repository and opens this page). Browsers do not let a page opened from disk read its data files.";
 async function fetchJson(rel){
   if(location.protocol==="file:") throw new Error("opened from disk (file://)");
-  let last="";
-  for(const base of DATA_BASES){try{const r=await fetch(base+rel); if(r.ok) return await r.json(); last=base+rel+" "+r.status;}catch(e){last=base+rel+" "+(e&&e.message||e);}}
-  throw new Error("not found: "+rel+(last?" ("+last+")":""));
+  const tried=[];
+  for(const base of DATA_BASES){const u=new URL(base+rel,location.href).href;
+    try{const r=await fetch(u); if(r.ok) return await r.json(); tried.push(u+" "+r.status);}catch(e){tried.push(u+" "+(e&&e.message||e));}}
+  throw new Error("not found: "+rel+" (tried "+tried.join(", ")+")");
 }
 async function loadData(name){
   if(window.SEFT_DATA[name]) return window.SEFT_DATA[name];

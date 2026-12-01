@@ -127,6 +127,21 @@ python -m pytest -q                # the tests read the example tehsils
 with `atlas` (or any static server at the repository root, then `/web/index.html`): browsers do not let a page
 opened from disk read other files. The notebooks in `notebooks/` also run on the example tehsils.
 
+On a web server (Apache, nginx), the page fetches `../data/computed/atlas/` relative to itself, so serve the
+repository root and open `/web/index.html` under it. If the server maps a URL straight to `web/` (say
+`Alias /seft /srv/seft/web`), `../` leaves that URL and the data 404; map the atlas folder as the page's `data/`
+instead, before the `/seft` alias:
+
+```apache
+Alias /seft/data /srv/seft/data/computed/atlas
+Alias /seft      /srv/seft/web
+<Directory /srv/seft/data/computed/atlas>
+    Require all granted
+</Directory>
+```
+
+(or `ln -s ../data/computed/atlas web/data`, with `Options FollowSymLinks`).
+
 On Windows, use `python -m pip` rather than `pip`. Windows Application Control often blocks `.venv\Scripts\pip.exe`. After `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1`, run `python -m pip install -r requirements.txt`. If `python` is not on PATH in that shell, use `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. Set the API key in PowerShell with `$env:CORE_STACK_API_KEY = "..."` and, if needed, `$env:CORE_STACK_API_VERSION = "v2"`. These last only for that session.
 
 ### Modules, locations files and commands
