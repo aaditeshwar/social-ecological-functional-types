@@ -14,7 +14,7 @@ def main(src, out=None, log=print):
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from openpyxl.utils import get_column_letter
-    out = Path(out or ROOT / 'out' / 'WaterStructure_Suitability_Rules_v2.xlsx'); out.parent.mkdir(parents=True, exist_ok=True)
+    out = Path(out or ROOT / 'data' / 'computed' / 'WaterStructure_Suitability_Rules_v2.xlsx'); out.parent.mkdir(parents=True, exist_ok=True)
     I=json.load(open(ROOT / 'knowledge' / 'interventions.json',encoding='utf-8')); IV={x['id']:x for x in I['interventions']}
     S={s['id']:s for s in json.load(open(ROOT / 'knowledge' / 'sources.json',encoding='utf-8'))['sources']}
     ws0=openpyxl.load_workbook(src)['RULES']

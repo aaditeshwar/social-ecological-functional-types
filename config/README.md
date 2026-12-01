@@ -44,5 +44,5 @@ edited by hand catch up too. A new district in a dependency gets the role `cover
 existing pools or ground-truth district are listed under `coverage_tehsils`: they are fetched and scored, but
 left out of the pools sample and the ground-truth comparison (`seft.util.with_role`, `role_tehsils`).
 `wb-fetch` and `wb-run` end by listing waterbody districts that have no watershed bundle yet
-(`web/data/d_<district>.json`), with the commands that build it (`fetch`, then `run --merge`).
+(`data/computed/atlas/d_<district>.json`), with the commands that build it (`fetch`, then `run --merge`).
 Districts fetched on demand by core-seft are recorded in `<data_dir>/index.json`, one list for all modules.

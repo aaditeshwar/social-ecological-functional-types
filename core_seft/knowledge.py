@@ -98,8 +98,10 @@ def refresh(dest, version='latest', src=None):
 
 
 def dump_pools_from_atlas(web_data=None, dest=None):
-    """Write knowledge/pools.json from the published atlas indexes (maintainer helper)."""
-    web_data = Path(web_data or ROOT / 'web' / 'data')
+    """Write knowledge/pools.json from the pools in an atlas's indexes (data/computed/atlas; older builds only:
+    run --update-pools and wb-run --update-pools write pools.json themselves)."""
+    from seft.util import atlas_dir
+    web_data = Path(web_data or atlas_dir())
     dest = Path(dest or bundled_knowledge() / 'pools.json')
     mws = json.loads((web_data / 'index.json').read_text(encoding='utf-8')).get('pools') or {}
     wb = {}

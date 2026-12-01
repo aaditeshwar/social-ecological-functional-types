@@ -1,13 +1,13 @@
 """`python -m seft.cli wb-run`: the waterbody atlas run, mirroring `run` for watersheds.
 
 For every tehsil in the locations file (default config/waterbody/locations.json):
-build waterbodies from the cached GeoServer layers (seft.wb.build), take the home MWS's context from the
-watershed pipeline (seft.wb.context), score signals, roles and rules (seft.wb.score), and write
-  out/waterbody/csv/wb_<district>.csv     one row per waterbody
-  out/waterbody/web/index.json            knowledge, districts, counts and firing rates
-  out/waterbody/web/w_<district>.json     waterbodies of one district for the frontend
-then copy the web bundles and the CSV tables to web/data/waterbody/ (with --merge, districts not in this run
-are kept), as `run` does with out/web and out/csv for watersheds.
+build waterbodies from the cached GeoServer layers (seft.wb.build), take the home MWS's context from the saved
+watershed results (seft.computed; the watershed pipeline runs when they are missing), score signals, roles and
+rules (seft.wb.score), save each district's waterbodies in data/computed/<state>/<district>/waterbody.json.gz
+(seft.computed, read by the library) and write the atlas bundles to data/computed/atlas/waterbody/:
+  index.json            knowledge, districts, counts and firing rates
+  w_<district>.json     waterbodies of one district for the page
+With --merge, districts not in this run are kept in the atlas, as `run` does for watersheds.
 """
 import collections, csv, json, math, re, shutil
 from pathlib import Path
@@ -19,10 +19,8 @@ from .indicators import compute, year_reference
 from .score import load_knowledge, base_env, pool_thresholds, score, scheme_links, iv_names, iv_env
 from ..interventions import suggest
 
-OUT = ROOT / 'out' / 'waterbody'
 ARCH = [a['id'] for a in load_json(ROOT / 'knowledge' / 'archetypes.json')['archetypes']]
 WEB_VARS = ['years_wet', 'k_fill', 'kr_mean', 'krz_mean', 'rel_slope', 'drought_fill_ratio', 'zoi_ci_mean', 'catchment_ratio']
-WEB = ROOT / 'web' / 'data' / 'waterbody'
 VAR_OUT = ['years_wet', 'is_new', 'regular', 'k_fill', 'kr_mean', 'krz_mean', 'retention_kr', 'retention_krz', 'k_early',
            'k_late', 'rel_slope', 'rel_late_to_early', 'drought_fill_ratio', 'catchment_ratio', 'zoi_ci_mean',
            'zoi_ci_slope', 'zoi_multi_crop_share', 'fish_village_share', 'surface_irrigation_share']
@@ -140,18 +138,27 @@ def dedupe(B, log=print, shapes=None):
             f'that holds them, {dropped} in tehsils outside this run dropped)')
     return out
 
-def score_all(cfg, log=print, pools=None, pool_districts=None, pool_tehsils=None):
-    """Build and score every waterbody of the locations. Returns (bodies, stats, types, K, pools)."""
+def score_all(cfg, log=print, pools=None, pool_districts=None, pool_tehsils=None, ctx=None, kdir=None):
+    """Build and score every waterbody of the locations. Returns (bodies, stats, types, K, pools).
+    ctx: MWS context by uid (seft.computed.mws_context of the scored MWS); by default the saved MWS results of
+    each district (data/computed) when they cover the same tehsils, else the watershed pipeline is run here."""
     K = load_knowledge()
-    B, stats, types = build_all(cfg, log=log)
+    B, stats, types = build_all(cfg, log=log, **({'kdir': kdir} if kdir else {}))
     scope = {t['id'] for t in types['types'] if t['in_scope']}
-    log('  landscape context: running the watershed pipeline for these tehsils')
-    ctx = mws_context(cfg, log=log)
+    if ctx is None:
+        ctx = _saved_context(cfg, log)
     prof, drought = build_profiles(cfg)
     attach(B, ctx, prof)
     B = dedupe(B, log=log)
     ref = year_reference(B, scope)
-    for b in B: b['vars'] = compute(b, prof, drought, ref)
+    from ..impact.farmpond import note_fields, settings as fp_settings
+    try: FS = fp_settings()
+    except FileNotFoundError: FS = None          # a knowledge pack older than 0.3.x has no impact/farmponds.json
+    for b in B:
+        b['vars'] = compute(b, prof, drought, ref)
+        if FS:
+            dw = {int(y): (FS['drought']['min_weeks'] if v else 0) for y, v in (drought.get(b.get('home_mws')) or {}).items()}
+            b['fp_note'] = note_fields(b.get('k'), b.get('kr'), b.get('krz'), b.get('type'), dw, FS)
     if pools is None:
         pools = pool_thresholds([base_env(b, b['vars']) for b in B if b['type'] in scope
                                  and (pool_districts is None or b['district'] in pool_districts)
@@ -161,6 +168,27 @@ def score_all(cfg, log=print, pools=None, pool_districts=None, pool_tehsils=None
         else: b['signals'], b['roles'], b['rules'] = {}, {}, {}
         b['status'] = status(b)
     return B, stats, types, K, pools
+
+def _saved_context(cfg, log=print):
+    """MWS context from the saved MWS results of each district (seft.computed), computing and saving them when they
+    are missing or out of date; districts whose locations differ from the cached tehsils run the pipeline here."""
+    from .. import computed as CP
+    out, rest = {}, []
+    for d in cfg['districts']:
+        cached = CP.cached_tehsils(d['state'], d['district'], 'mws', d['tehsils'])
+        if sorted(cached) == sorted(d['tehsils']):
+            v, why = CP.read(d['state'], d['district'], 'mws', d['tehsils'])
+            if v is None:
+                log(f"  {d['district']}: scoring the MWS ({why})")
+                v = CP.compute_mws(d['state'], d['district'], d['tehsils'])
+                CP.write(d['state'], d['district'], 'mws', d['tehsils'], list(v), by='wb-run')
+            out.update(CP.mws_context(v[0]))
+        else:
+            rest.append(d)
+    if rest:
+        log('  landscape context: running the watershed pipeline for ' + ', '.join(d['district'] for d in rest))
+        out.update(mws_context({'districts': rest}, log=log))
+    return out
 
 def _rule_cell(r):
     return r['intensity'] if r['status'] == 'triggered' else ('' if r['status'] == 'not applicable' else (0 if r['status'] == 'not triggered' else 'NA'))
@@ -218,8 +246,9 @@ def rates(bodies, K, scope):
         out[r['id']] = {'label': r['label'], 'applicable': app, 'triggered': st['triggered'], 'insufficient': st['insufficient data']}
     return out
 
-def write_outputs(B, stats, types, K, pools, cfg, out=None, log=print):
-    out = Path(out or OUT); (out / 'csv').mkdir(parents=True, exist_ok=True); (out / 'web').mkdir(parents=True, exist_ok=True)
+def write_outputs(B, stats, types, K, pools, cfg, out, log=print):
+    """index.json and w_<district>.json into out (a staging folder)."""
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
     scope = {t['id'] for t in types['types'] if t['in_scope']}
     by = collections.defaultdict(list)
     for b in B: by[b['district']].append(b)
@@ -228,31 +257,29 @@ def write_outputs(B, stats, types, K, pools, cfg, out=None, log=print):
         bs = by.get(d['district'], []); s = slug(d['district'])
         if not bs: continue
         rp = recent_ponds(bs, scope)
-        rows = [csv_row(b, K, rp) for b in bs]
-        with open(out / 'csv' / f'wb_{s}.csv', 'w', newline='', encoding='utf-8') as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
         mws = {b['home_mws']: {c: _num(b['mws'].get(c)) for c in CTX_OUT + mws_ids} for b in bs if b['mws']}
         for u, (n, a) in rp.items():
             if u in mws: mws[u]['recent_ponds'] = n; mws[u]['recent_ponds_ha'] = a
-        (out / 'web' / f'w_{s}.json').write_text(json.dumps({'district': d['district'], 'state': d['state'], 'mws': mws,
+        (out / f'w_{s}.json').write_text(json.dumps({'district': d['district'], 'state': d['state'], 'mws': mws,
             'waterbodies': [web_record(b, K, env_ids) for b in bs]}, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
         districts.append({'district': d['district'], 'state': d['state'], 'slug': s, 'tehsils': d['tehsils'], 'n': len(bs),
                           'by_type': dict(collections.Counter(b['type'] for b in bs)),
                           'by_status': dict(collections.Counter(b['status'] for b in bs if b['type'] in scope)),
                           'recent_ponds': sum(n for n, _ in rp.values()), 'recent_pond_mws': len(rp),
                           'rules': rates(bs, K, scope)})
-        log(f"  {d['district']}: {len(bs)} waterbodies -> csv/wb_{s}.csv, web/w_{s}.json")
+        log(f"  {d['district']}: {len(bs)} waterbodies")
     index = {'knowledge': K, 'types': types, 'web_vars': WEB_VARS, 'env_ids': env_ids, 'mws_ids': mws_ids,
              'type_fields': ['wb_type', 'on_drainage', 'n_mws', 'has_drainage_fields', 'catchment_ratio'], 'status': STATUS, 'districts': districts, 'tehsil_stats': stats,
              'pools': {k: {t: [_num(a), _num(c)] for t, (a, c) in v.items()} for k, v in pools.items()},
              'rules': rates(B, K, scope)}
-    (out / 'web' / 'index.json').write_text(json.dumps(index, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
+    (out / 'index.json').write_text(json.dumps(index, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
     return index
 
-def build_web(src=None, dest=None, merge=False, log=print):
-    """Copy out/waterbody/web to web/data/waterbody, as seft.webdata.build does for watersheds."""
-    from ..webdata import write_js
-    src = Path(src or OUT / 'web'); dest = Path(dest or WEB); dest.mkdir(parents=True, exist_ok=True)
+def build_web(src, dest=None, merge=False, log=print):
+    """Move the staged bundles into the atlas folder (data/computed/atlas/waterbody), as seft.webdata.build does
+    for watersheds."""
+    from ..util import atlas_dir
+    src = Path(src); dest = Path(dest or atlas_dir() / 'waterbody'); dest.mkdir(parents=True, exist_ok=True)
     index = json.loads((src / 'index.json').read_text(encoding='utf-8'))
     if merge and (dest / 'index.json').exists():
         old = json.loads((dest / 'index.json').read_text(encoding='utf-8'))
@@ -262,26 +289,28 @@ def build_web(src=None, dest=None, merge=False, log=print):
         if kept: log('  kept from earlier runs: ' + ', '.join(d['district'] for d in kept))
     names = ['index'] + [f"w_{d['slug']}" for d in index['districts']]
     for n in names:
-        if n == 'index': text = json.dumps(index, separators=(',', ':'), ensure_ascii=False)
-        else:
-            f = src / f'{n}.json'
-            if not f.exists(): continue
-            text = f.read_text(encoding='utf-8')
-        (dest / f'{n}.json').write_text(text, encoding='utf-8')
-        write_js(f'wb_{n}', text, dest)
+        if n == 'index':
+            (dest / 'index.json').write_text(json.dumps(index, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
+        elif (src / f'{n}.json').exists():
+            shutil.copyfile(src / f'{n}.json', dest / f'{n}.json')
     if not merge:
-        for f in list(dest.glob('w_*.json')) + list(dest.glob('wb_w_*.js')):
-            stem = f.stem[3:] if f.stem.startswith('wb_') else f.stem
-            if stem not in names: f.unlink()
-    csv_src = src.parent / 'csv'
-    if csv_src.exists():                  # per-district tables for download, as web/data/csv for watersheds
-        (dest / 'csv').mkdir(exist_ok=True)
-        keep = {f"wb_{d['slug']}.csv" for d in index['districts']}
-        for f in csv_src.glob('wb_*.csv'): shutil.copy2(f, dest / 'csv' / f.name)
-        if not merge:
-            for f in (dest / 'csv').glob('wb_*.csv'):
-                if f.name not in keep: f.unlink()
+        for f in dest.glob('w_*.json'):
+            if f.stem not in names: f.unlink()
     log(f'  wrote {len(names)} bundles to {dest}: {", ".join(d["district"] for d in index["districts"])}')
+
+def save_computed(B, cfg, log=print, by='wb-run'):
+    """Each district's scored waterbodies into data/computed (seft.computed), when its locations match the cached
+    tehsils (results depend on the tehsils loaded) and the published pools were used."""
+    from .. import computed as CP
+    by_d = collections.defaultdict(list)
+    for b in B: by_d[(b['state'], b['district'])].append(b)
+    n = 0
+    for d in cfg['districts']:
+        key = (d['state'], d['district'])
+        if sorted(CP.cached_tehsils(*key, 'waterbody', d['tehsils'])) != sorted(d['tehsils']):
+            continue
+        CP.write(*key, 'waterbody', d['tehsils'], by_d.get(key, []), by=by); n += 1
+    log(f'  saved the scored waterbodies of {n} district(s) in {CP.store_dir()}')
 
 def main(cfg_path=None, out=None, merge=False, web=True, update_pools=False, log=print):
     """update_pools: recompute the waterbody pools over the 'pools' districts of the locations file (all must be
@@ -312,6 +341,10 @@ def main(cfg_path=None, out=None, merge=False, web=True, update_pools=False, log
     else:
         log('  scoring with the published waterbody pools (knowledge/pools.json); --update-pools to recompute')
         B, stats, types, K, pools = score_all(cfg, log=log, pools={k: {t: tuple(x) for t, x in v.items()} for k, v in pub.items()})
-    write_outputs(B, stats, types, K, pools, cfg, out, log=log)
-    if web: build_web(Path(out or OUT) / 'web', merge=merge, log=log)
+    save_computed(B, cfg, log=log)
+    if web:
+        import tempfile
+        with tempfile.TemporaryDirectory() as stage:
+            write_outputs(B, stats, types, K, pools, cfg, stage, log=log)
+            build_web(stage, merge=merge, log=log)
     return B

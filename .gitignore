@@ -33,15 +33,6 @@ data/raw/maharashtra/pune/*
 # geometry cache written by fetch (the example tehsils' geometry is data/geo/geometry_examples.json)
 data/geo/geometry_raw.json
 
-# atlas data: built by run, wb-run, impact-run and impact-farmpond (or `examples`); only the Commons Connect
-# forms, which refresh-knowledge writes from knowledge/commons_connect.json, are kept
-web/data/*
-!web/data/commons_connect.json
-!web/data/commons_connect.js
-
-# outputs: built locally, except the evaluation reports of groundtruth and wb-census
-out/*
-!out/groundtruth/
-!out/waterbody/
-out/waterbody/*
-!out/waterbody/census/
+# computed results, the atlas page's bundles and command outputs: data/computed/ (seft.computed); built by
+# run, wb-run, impact-run, impact-farmpond (or `examples`) and by the core_seft library
+data/computed/

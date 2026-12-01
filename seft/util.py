@@ -50,6 +50,17 @@ def dump_json(o, p, compact=True):
     with open(p, 'w', encoding='utf-8') as f:
         json.dump(o, f, separators=(',', ':') if compact else None, indent=None if compact else 1, ensure_ascii=False)
 
+def computed_dir():
+    """Everything the commands and the library compute (gitignored): seft.computed's per-district results, the
+    atlas page's bundles (atlas/) and command outputs (impact/, priority/, ...)."""
+    return data_root() / 'computed'
+
+def atlas_dir():
+    """The atlas page's bundles; web/index.html reads ../data/computed/atlas/."""
+    return computed_dir() / 'atlas'
+
+RESULTS = ROOT / 'docs' / 'results'   # evaluation reports kept in git (groundtruth, census, impact reviews)
+
 def raw_dir(state, district, tehsil):
     return data_root() / 'raw' / slug(state) / slug(district) / slug(tehsil)
 
@@ -59,7 +70,7 @@ def atlas_mws_pools():
     if p.exists():
         d = load_json(p)
         return d.get('mws', d)
-    ip = ROOT / 'web' / 'data' / 'index.json'
+    ip = atlas_dir() / 'index.json'
     return load_json(ip).get('pools') if ip.exists() else None
 
 def atlas_wb_pools():
@@ -68,7 +79,7 @@ def atlas_wb_pools():
         d = load_json(p)
         if d.get('waterbody'):
             return d['waterbody']
-    ip = ROOT / 'web' / 'data' / 'waterbody' / 'index.json'
+    ip = atlas_dir() / 'waterbody' / 'index.json'
     return load_json(ip).get('pools') if ip.exists() else None
 
 ROLES = ('pools', 'groundtruth', 'coverage')

@@ -6,7 +6,8 @@ watershed geometry of Basantrai tehsil (Godda), copies the repository to a tempo
     seft.cli add  ->  fetch  ->  audit  ->  validate  ->  run --merge
 
 against it. The mock cuts the lulc_vector response short, so the GeoServer back-fill is exercised too.
-It checks that the new district lands in web/data next to the eight sample districts.
+It checks that the new district lands in the atlas (data/computed/atlas) and that its scored MWS are saved
+(data/computed/<state>/<district>/mws.json.gz).
 
     python tests/test_offline.py
 """
@@ -223,7 +224,7 @@ def main():
     base = f'http://127.0.0.1:{srv.server_address[1]}'
     tmp = Path(tempfile.mkdtemp(prefix='seft_test_'))
     work = tmp / 'seft'
-    shutil.copytree(REPO, work, ignore=shutil.ignore_patterns('__pycache__', 'raw', 'responses', 'tests'))
+    shutil.copytree(REPO, work, ignore=shutil.ignore_patterns('__pycache__', 'raw', 'responses', 'tests', 'computed'))
     env = dict(os.environ, CORE_STACK_API_KEY='test-key', CORE_STACK_API_BASE=base,
                CORE_STACK_GEOSERVER=base + '/geoserver', PYTHONPATH=str(work), NO_PROXY='127.0.0.1,localhost',
                no_proxy='127.0.0.1,localhost')
@@ -240,13 +241,15 @@ def main():
         out = run('audit', '--locations', loc)
         assert '1 of 1 tehsils complete' in out, 'audit should report the back-filled tehsil as complete'
         run('validate')
-        before = len(json.loads((work / 'web' / 'data' / 'index.json').read_text())['districts'])
+        atlas = work / 'data' / 'computed' / 'atlas'
+        before = len(json.loads((atlas / 'index.json').read_text())['districts']) if (atlas / 'index.json').exists() else 0
         run('run', '--locations', loc, '--merge')
-        idx = json.loads((work / 'web' / 'data' / 'index.json').read_text())
+        idx = json.loads((atlas / 'index.json').read_text())
         names = [d['district'] for d in idx['districts']]
         assert DISTRICT in names and len(names) == before + 1, names
-        b = json.loads((work / 'web' / 'data' / 'd_testpur.json').read_text())
-        assert len(b['mws']) == len(MWS) and (work / 'web' / 'data' / 'd_testpur.js').exists()
+        b = json.loads((atlas / 'd_testpur.json').read_text())
+        assert len(b['mws']) == len(MWS) and not list(atlas.glob('*.js')), 'JSON bundles only'
+        assert (work / 'data' / 'computed' / 'teststate' / 'testpur' / 'mws.json.gz').exists(), 'scored MWS saved'
         raw = work / 'data' / 'raw' / 'teststate' / 'testpur' / 'demo'
         lulc = json.loads((raw / 'lulc_vector.json').read_text())
         assert lulc['source'] == 'geoserver_backfill' and lulc['n_rows'] == len(MWS), 'lulc back-fill'
@@ -256,7 +259,7 @@ def main():
                   'literacy', 'st_share', 'soil_n_low_frac', 'nrega_works_per_1000ha', 'shg_coverage', 'bank_distance_km', 'n_upstream'):
             assert any(m['i'][vi.index(v)] is not None for m in b['mws']), f'{v} is empty: schema mapping failed'
         print(f'\nOK: {len(MWS)} MWS fetched, lulc back-filled, atlas now has {len(names)} districts: {", ".join(names)}')
-        print(f'Test copy kept at {work} (open web/index.html there to see the synthetic district).')
+        print(f'Test copy kept at {work} (python -m seft.cli atlas there shows the synthetic district).')
     finally:
         srv.shutdown()
 

@@ -3,8 +3,8 @@
 Needs the registry linked to atlas waterbodies (impact-link, or this command links first) and the waterbody
 layers and tehsil data of the tehsils listed in config/impact/locations.json (wb-fetch; wb-run for the MWS
 context used in the averages by rainfall regime, aquifer and so on).
-Writes out/impact/records.json, averages.json, review.md and web/ bundles, then copies the bundles to
-web/data/waterbody/ (impact.json, imp_<district>.json).
+Writes data/computed/impact/ (records.json, averages.json, review.md) and the atlas bundles in
+data/computed/atlas/waterbody/ (impact.json, imp_<district>.json).
 """
 import collections, json, math, random, shutil
 from pathlib import Path
@@ -18,8 +18,13 @@ from .pool import Pool, pool_years, mws_years, bundle_ctx, CTX_KEYS
 from .estimate import Estimator, OUTCOMES
 from .notes import render, signed, years_text, rules as note_rules
 
-OUT = ROOT / 'out' / 'impact'
-WEB = ROOT / 'web' / 'data' / 'waterbody'
+def _out():
+    from ..util import computed_dir
+    return computed_dir() / 'impact'
+
+def _web():
+    from ..util import atlas_dir
+    return atlas_dir() / 'waterbody'
 
 def type_labels():
     T = load_json(knowledge_dir() / 'waterbody' / 'types.json')
@@ -232,8 +237,8 @@ def finalize(recs, S, R=None, labels=None, log=print):
     return AV
 
 def finalize_only(out=None, web=True, log=print):
-    """Rebuild verdicts, notes, averages and bundles from out/impact/records.json (no estimation)."""
-    S = REG.settings(); out = Path(out or OUT)
+    """Rebuild verdicts, notes, averages and bundles from data/computed/impact/records.json (no estimation)."""
+    S = REG.settings(); out = Path(out or _out())
     recs = json.loads((out / 'records.json').read_text(encoding='utf-8'))
     AV = finalize(recs, S, log=log)
     write(recs, AV, REG.load_all(), S, out, web, log)
@@ -247,7 +252,7 @@ def _finite(o):
     return o
 
 def write(recs, AV, regs, S, out=None, web=True, log=print):
-    out = Path(out or OUT); (out / 'web').mkdir(parents=True, exist_ok=True)
+    out = Path(out or _out()); out.mkdir(parents=True, exist_ok=True)
     recs, AV = _finite(recs), _finite(AV)
     (out / 'records.json').write_text(json.dumps(recs, indent=1, ensure_ascii=False), encoding='utf-8')
     (out / 'averages.json').write_text(json.dumps(AV, indent=1, ensure_ascii=False), encoding='utf-8')
@@ -262,18 +267,13 @@ def write(recs, AV, regs, S, out=None, web=True, log=print):
            'districts': [{'district': d, 'slug': slug(d), 'n_waterbodies': len(v), 'n_records': sum(len(x) for x in v.values())} for d, v in sorted(by.items())],
            'averages': AV, 'panel': load_notes().get('panel', {})}
     files = {'impact': idx, **{f'imp_{slug(d)}': {'district': d, 'waterbodies': v} for d, v in by.items()}}
-    for n, o in files.items():
-        (out / 'web' / f'{n}.json').write_text(json.dumps(o, separators=(',', ':'), ensure_ascii=False, allow_nan=False), encoding='utf-8')
-    log(f'  wrote {out}/records.json ({len(recs)} records), averages.json, review.md, web/ ({len(files)} bundles)')
+    log(f'  wrote {out}/records.json ({len(recs)} records), averages.json, review.md')
     if web:
-        from ..webdata import write_js
-        WEB.mkdir(parents=True, exist_ok=True)
-        for f in WEB.glob('imp_*.json'): f.unlink()
-        for f in WEB.glob('wb_imp_*.js'): f.unlink()
-        for n in files:
-            text = (out / 'web' / f'{n}.json').read_text(encoding='utf-8')
-            (WEB / f'{n}.json').write_text(text, encoding='utf-8'); write_js(f'wb_{n}', text, WEB)
-        log(f'  copied to {WEB.relative_to(ROOT)}')
+        W = _web(); W.mkdir(parents=True, exist_ok=True)
+        for f in W.glob('imp_*.json'): f.unlink()
+        for n, o in files.items():
+            (W / f'{n}.json').write_text(json.dumps(o, separators=(',', ':'), ensure_ascii=False, allow_nan=False), encoding='utf-8')
+        log(f'  wrote {len(files)} bundles to {W}')
 
 def review(recs, AV, S):
     """A short Markdown summary for deciding on pooling, estimators and thresholds."""

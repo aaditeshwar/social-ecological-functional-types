@@ -42,20 +42,20 @@ def site_suitability(values=None, **kw):
 
 
 def analyse(kind, *, state, district, tehsil=None, uid=None, answers=None, fetch=True, include=None, detail='summary',
-            intervention=None):
+            intervention=None, recompute=False):
     if _DEFAULT is None:
         configure()
     return _DEFAULT.analyse(kind, state=state, district=district, tehsil=tehsil, uid=uid, intervention=intervention,
-                            answers=answers, fetch=fetch, include=include, detail=detail)
+                            answers=answers, fetch=fetch, include=include, detail=detail, recompute=recompute)
 
 
 def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator', answers=None, fetch=True,
-           include=None, detail=None, embed_maps=False, map_timeout=30):
+           include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):
     if _DEFAULT is None:
         configure()
     return _DEFAULT.report(kind, state=state, district=district, tehsil=tehsil, uid=uid, persona=persona,
                            answers=answers, fetch=fetch, include=include, detail=detail,
-                           embed_maps=embed_maps, map_timeout=map_timeout)
+                           embed_maps=embed_maps, map_timeout=map_timeout, recompute=recompute)
 
 
 class Session:
@@ -67,10 +67,15 @@ class Session:
         self.api_key = api_key or os.environ.get('CORE_STACK_API_KEY')
         self._knowledge_override = Path(knowledge_dir).expanduser() if knowledge_dir else None
         self.log = log if log is not None else (lambda *a, **k: None)
-        self._mws = {}          # (state, district, tehsils_tuple) -> (records, villages, clusters, meta)
-        self._wb = {}           # (state, district, tehsils_tuple) -> bodies
+        # In-memory layer over <data_dir>/computed (seft.computed): results of each district, computed over every
+        # tehsil of it in the cache, with the stamp they were computed from. Lives as long as this object.
+        self._mws = {}          # (state, district) -> (stamp, (records, villages, clusters, meta))
+        self._wb = {}           # (state, district) -> (stamp, bodies)
+        self._imp = {}          # (state, district) -> (stamp, impact records); ('pool', state, district) -> estimator
         self._kn = None         # loaded knowledge objects
         self._tokens = []
+        self._recompute = False # analyse(..., recompute=True): ignore saved results once per district in this call
+        self._fresh = set()
 
     @property
     def library_version(self):
@@ -94,6 +99,7 @@ class Session:
         refresh_pack(dest, version=version, src=bundled_knowledge())
         self._knowledge_override = dest
         self._kn = None
+        self.clear_memory()          # saved results stamped with the old pack are recomputed when next needed
         return dest
 
     def _activate(self):
@@ -174,23 +180,21 @@ class Session:
                 out.append((s, d, t, 'swb_layers'))
         return out
 
-    def _cached_tehsils(self, state, district):
-        """Official tehsil labels that already have lulc_vector.json under data_dir."""
-        from seft.util import slug
-        d = Path(self.data_dir) / 'raw' / slug(state) / slug(district)
-        if not d.is_dir():
-            return []
-        out = []
-        for p in sorted(d.iterdir()):
-            f = p / 'lulc_vector.json'
-            if not f.exists():
-                continue
-            try:
-                t = load_json(f).get('tehsil')
-            except Exception:
-                t = None
-            out.append(t or p.name)
-        return out
+    def _known_tehsils(self, state, district):
+        """Official tehsil labels from the locations files or data_dir/index.json (no API call)."""
+        for cfg_path in (ROOT / 'config' / 'locations.json', ROOT / 'config' / 'waterbody' / 'locations.json',
+                         Path(self.data_dir) / 'index.json'):
+            if cfg_path.exists():
+                for d in load_json(cfg_path).get('districts', []):
+                    if d.get('state') == state and d.get('district') == district:
+                        return list(d.get('tehsils') or [])
+        return None
+
+    def _cached_tehsils(self, state, district, part='mws'):
+        """Official tehsil labels with lulc_vector.json under data_dir ('mws'), or the waterbody layers too."""
+        from seft import computed as CP
+        set_data_root(self.data_dir)
+        return CP.cached_tehsils(state, district, part, self._known_tehsils(state, district))
 
     def _tehsil_has_mws(self, state, district, tehsil, uid):
         p = raw_dir(state, district, tehsil) / 'lulc_vector.json'
@@ -227,6 +231,15 @@ class Session:
             return [tehsil]
         if tehsil:
             return [tehsil]
+        if kind == 'waterbody':
+            try:                     # the district's computed waterbodies, when up to date, say where it is
+                B = self._district_wb(state, district, compute=False)
+            except CacheMiss:
+                B = None
+            if B:
+                hits = sorted({b['tehsil'] for b in B if str(b.get('wb_id')) == str(uid)})
+                if hits:
+                    return hits
         hits = []
         for t in self._cached_tehsils(state, district):
             if kind == 'mws' and self._tehsil_has_mws(state, district, t, uid):
@@ -245,8 +258,9 @@ class Session:
             f'Pass tehsil= so only that tehsil is downloaded.'
         )
 
-    def fetch_tehsils(self, state, district, tehsils, include=None):
-        """Download the named tehsils into data_dir. Waterbody layers when include='waterbody'."""
+    def fetch_tehsils(self, state, district, tehsils, include=None, force=False):
+        """Download the named tehsils into data_dir. Waterbody layers when include='waterbody'. force=True downloads
+        again what is already cached (as `fetch --force`); the district's saved results then count as out of date."""
         self._activate()
         if not self.api_key:
             raise CacheMiss('Set CORE_STACK_API_KEY or pass api_key= to Session before fetching.')
@@ -254,24 +268,117 @@ class Session:
         tehsils = list(tehsils)
         cfg = self._cfg(state, district, tehsils)
         miss = self._missing(cfg, layers=(include == 'waterbody'))
-        if any(m[3] == 'lulc_vector' for m in miss):
+        if force or any(m[3] == 'lulc_vector' for m in miss):
             from seft.fetch import fetch_all
-            fetch_all(cfg, log=self.log)
-        if include == 'waterbody' and self._missing(cfg, layers=True):
+            fetch_all(cfg, force=force, log=self.log)
+        if include == 'waterbody' and (force or self._missing(cfg, layers=True)):
             from seft.wb.layers import fetch_all_layers
-            fetch_all_layers(cfg, api=False, log=self.log)
+            fetch_all_layers(cfg, force=force, api=False, log=self.log)
         self._write_index(state, district, tehsils)
         self._invalidate(state, district)
         return cfg
 
-    def fetch_district(self, state, district, include=None):
+    def fetch_district(self, state, district, include=None, force=False):
         """Download every tehsil of this district into data_dir. Waterbody layers when include='waterbody'."""
         self._activate()
-        return self.fetch_tehsils(state, district, self._tehsils(state, district), include=include)
+        return self.fetch_tehsils(state, district, self._tehsils(state, district), include=include, force=force)
+
+    # ------------------------------------------------------------------ saved results (data_dir/computed)
+    def status(self, state, district):
+        """What is cached and computed for a district: for each part ('mws', 'waterbody', 'impact') the tehsils it
+        covers, whether the saved results are up to date (else why not), when and by what they were computed, and
+        whether this session holds them in memory."""
+        from seft import computed as CP
+        self._activate()
+        out = CP.status(state, district, self._known_tehsils(state, district), self.knowledge_dir)
+        for part, mem in (('mws', self._mws), ('waterbody', self._wb), ('impact', self._imp)):
+            out[part]['in_memory'] = (state, district) in mem
+        return out
+
+    def recompute(self, state, district, parts=('mws', 'waterbody', 'impact')):
+        """Recompute and save a district's results from the raw cache and the current knowledge pack (as `run`,
+        `wb-run` and impact for that district), whatever their stamps say. Parts whose data are not cached are
+        skipped. Returns status()."""
+        self._activate()
+        self.clear_memory(state, district)
+        self._recompute, self._fresh = True, set()
+        try:
+            if 'mws' in parts or 'waterbody' in parts or 'impact' in parts:
+                self._district_mws(state, district)
+            if ('waterbody' in parts or 'impact' in parts) and self._cached_tehsils(state, district, 'waterbody'):
+                self._district_wb(state, district)
+                if 'impact' in parts:
+                    self._district_impact(state, district)
+        finally:
+            self._recompute, self._fresh = False, set()
+        return self.status(state, district)
+
+    def refresh(self, state, district, tehsils=None, include=None):
+        """Download a district's tehsils again (all cached ones, or those named) and recompute its results."""
+        self._activate()
+        tehsils = list(tehsils or self._cached_tehsils(state, district) or self._tehsils(state, district))
+        if include is None and self._cached_tehsils(state, district, 'waterbody'):
+            include = 'waterbody'
+        self.fetch_tehsils(state, district, tehsils, include=include, force=True)
+        return self.recompute(state, district)
+
+    def clear_memory(self, state=None, district=None):
+        """Forget results held in memory (all, or one district's). Saved files are kept."""
+        for mem in (self._mws, self._wb, self._imp):
+            for k in [k for k in mem if state is None or (k[-2:] == (state, district))]:
+                del mem[k]
+
+    def _stamp_ok(self, mem, key, part, tehs):
+        from seft import computed as CP
+        hit = mem.get(key)
+        if hit is None or (self._recompute and (part, key) not in self._fresh):
+            return None
+        now = CP.stamp(key[0], key[1], tehs, part, self.knowledge_dir)
+        return hit[1] if CP.why_stale(hit[0], now) is None else None
+
+    def _load_or_compute(self, mem, state, district, part, tehs, compute_fn, compute=True):
+        from seft import computed as CP
+        key = (state, district)
+        v = self._stamp_ok(mem, key, part, tehs)
+        if v is not None:
+            return v
+        if not (self._recompute and (part, key) not in self._fresh):
+            v, why = CP.read(state, district, part, tehs, self.knowledge_dir)
+        else:
+            v, why = None, 'recompute requested'
+        if v is None:
+            if not compute:
+                return None
+            self.log(f'{district}: computing {part} for {len(tehs)} cached tehsil(s) ({why})')
+            v = compute_fn()
+            CP.write(state, district, part, tehs, v, self.knowledge_dir, by=f'core-seft {self.library_version}')
+            self._fresh.add((part, key))
+        mem[key] = (CP.stamp(state, district, tehs, part, self.knowledge_dir), v)
+        return v
+
+    def _district_mws(self, state, district, compute=True):
+        """(records, villages, clusters, meta) of every cached tehsil of the district."""
+        from seft import computed as CP
+        tehs = self._cached_tehsils(state, district)
+        if not tehs:
+            raise CacheMiss(f'nothing cached for {state}/{district}')
+        v = self._load_or_compute(self._mws, state, district, 'mws', tehs,
+                                  lambda: list(CP.compute_mws(state, district, tehs, self.knowledge_dir, self.log)), compute)
+        return tuple(v) if v is not None else None
+
+    def _district_wb(self, state, district, compute=True):
+        """Scored waterbodies of every cached tehsil of the district that has the waterbody layers."""
+        from seft import computed as CP
+        tehs = self._cached_tehsils(state, district, 'waterbody')
+        if not tehs:
+            raise CacheMiss(f'no waterbody layers cached for {state}/{district}')
+        def fn():
+            recs = self._district_mws(state, district)[0]
+            return CP.compute_waterbodies(state, district, tehs, recs, self.knowledge_dir, self.log)
+        return self._load_or_compute(self._wb, state, district, 'waterbody', tehs, fn, compute)
 
     def _invalidate(self, state, district):
-        self._mws = {k: v for k, v in self._mws.items() if k[:2] != (state, district)}
-        self._wb = {k: v for k, v in self._wb.items() if k[:2] != (state, district)}
+        self.clear_memory(state, district)
 
     def _write_index(self, state, district, tehsils):
         p = Path(self.data_dir) / 'index.json'
@@ -310,20 +417,16 @@ class Session:
             raise CacheMiss(f'lulc_vector still missing after fetch for {state}/{district}: {bits}')
         return cfg
 
-    def _scope_key(self, state, district, tehsils):
-        return (state, district, tuple(sorted(tehsils)))
-
     def _score_mws(self, state, district, tehsils, fetch=True):
-        key = self._scope_key(state, district, tehsils)
-        if key in self._mws:
-            return self._mws[key]
-        cfg = self._ensure(state, district, tehsils, fetch=fetch, layers=False)
-        pools = atlas_mws_pools()
-        recs, vill, cl, meta = run(cfg, knowledge_dir=self.knowledge_dir, log=self.log, pools=pools)
-        for r in recs:
-            r['n_villages'] = len((cl.get(r['district']) or {}).get(r['uid'], []))
-        self._mws[key] = (recs, vill, cl, meta)
-        return self._mws[key]
+        """The district's scored MWS (computed over every cached tehsil, saved in data_dir/computed), restricted to
+        the MWS that lie in these tehsils. Fetches missing tehsils first when fetch=True."""
+        self._ensure(state, district, tehsils, fetch=fetch, layers=False)
+        recs, vill, cl, meta = self._district_mws(state, district)
+        want = set(tehsils)
+        if want >= set(self._cached_tehsils(state, district)):
+            return recs, vill, cl, meta
+        sel = [r for r in recs if want & set(r.get('tehsils') or [r.get('tehsil')])]
+        return sel, vill, cl, meta
 
     def _find_mws(self, recs, uid, state, district):
         want = str(uid)
@@ -395,54 +498,14 @@ class Session:
         return render(rules('waterbody').get('unit'), wb_unit_env(sel, label, K, set(self._works(district)))) or None
 
     def _score_wb(self, state, district, tehsils, fetch=True):
-        key = self._scope_key(state, district, tehsils)
-        if key in self._wb:
-            return self._wb[key]
-        cfg = self._ensure(state, district, tehsils, fetch=fetch, layers=True)
-        recs, _, _, _ = self._score_mws(state, district, tehsils, fetch=fetch)
-        from seft.wb.build import build_all
-        from seft.wb.context import attach
-        from seft.wb.villages import build_profiles
-        from seft.wb.indicators import compute, year_reference
-        from seft.wb.score import load_knowledge, score, base_env
-        from seft.wb.run import status as wb_status
-        K = load_knowledge()
-        B, stats, types = build_all(cfg, kdir=self.knowledge_dir / 'waterbody', log=self.log)
-        ctx = {}
-        for r in recs:
-            row = {f'ctx_{k}': v for k, v in (r.get('ctx') or {}).items()}
-            row.update({f'share_{k}': v for k, v in (r.get('mix') or {}).get('shares', {}).items()})
-            row.update({f'mws_{k}': v for k, v in (r.get('ind') or {}).items()})
-            row['mws_area_ha'] = r.get('area')
-            row['dominant_system'] = (r.get('mix') or {}).get('dominant')
-            row['mws_tehsil'] = r.get('tehsil')
-            ctx[r['uid']] = row
-        prof, drought = build_profiles(cfg)
-        attach(B, ctx, prof)
-        from seft.wb.run import dedupe
-        B = dedupe(B, log=lambda m: None)
-        scope = {t['id'] for t in types['types'] if t['in_scope']}
-        ref = year_reference(B, scope)
-        from seft.impact.farmpond import note_fields, settings as fp_settings
-        try: FS = fp_settings()
-        except FileNotFoundError: FS = None          # a knowledge pack older than 0.3.x has no impact/farmponds.json
-        for b in B:
-            b['vars'] = compute(b, prof, drought, ref)
-            if FS:
-                dw = {int(y): (FS['drought']['min_weeks'] if v else 0) for y, v in (drought.get(b.get('home_mws')) or {}).items()}
-                b['fp_note'] = note_fields(b.get('k'), b.get('kr'), b.get('krz'), b.get('type'), dw, FS)
-        pools = atlas_wb_pools()
-        if not pools:
-            from seft.wb.score import pool_thresholds
-            pools = pool_thresholds([base_env(b, b['vars']) for b in B if b['type'] in scope], K)
-        for b in B:
-            if b['type'] in scope:
-                b['signals'], b['roles'], b['rules'] = score(b, b['vars'], K, pools)
-            else:
-                b['signals'], b['roles'], b['rules'] = {}, {}, {}
-            b['status'] = wb_status(b)
-        self._wb[key] = B
-        return B
+        """The district's scored waterbodies (every cached tehsil with layers, saved in data_dir/computed),
+        restricted to these tehsils. Fetches missing tehsils and layers first when fetch=True."""
+        self._ensure(state, district, tehsils, fetch=fetch, layers=True)
+        B = self._district_wb(state, district)
+        want = set(tehsils)
+        if want >= set(self._cached_tehsils(state, district, 'waterbody')):
+            return B
+        return [b for b in B if b.get('tehsil') in want]
 
     def _find_wb(self, bodies, uid, state, district):
         want = str(uid)
@@ -453,7 +516,17 @@ class Session:
         return hits[0]
 
     def analyse(self, kind, *, state, district, tehsil=None, uid=None, answers=None,
-                fetch=True, include=None, detail='summary', intervention=None):
+                fetch=True, include=None, detail='summary', intervention=None, recompute=False):
+        """recompute=True ignores the district's saved results (data_dir/computed) and computes them again."""
+        self._recompute, self._fresh = bool(recompute), set()
+        try:
+            return self._analyse(kind, state=state, district=district, tehsil=tehsil, uid=uid, answers=answers,
+                                 fetch=fetch, include=include, detail=detail, intervention=intervention)
+        finally:
+            self._recompute, self._fresh = False, set()
+
+    def _analyse(self, kind, *, state, district, tehsil=None, uid=None, answers=None,
+                 fetch=True, include=None, detail='summary', intervention=None):
         if kind not in KINDS:
             raise UnknownEntity(f'kind must be one of {KINDS}, not {kind!r}')
         if kind == 'waterbody-impact':
@@ -532,7 +605,7 @@ class Session:
                                  A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district).get(str(b.get('wb_id'))))
 
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
-               answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30):
+               answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):
         """Briefing HTML/JSON for one MWS or waterbody. Calls analyse; does not change its contract.
 
         persona: facilitator, expert or officer (knowledge/report/personas.json). embed_maps=True fetches every
@@ -541,6 +614,8 @@ class Session:
         reachable (images that fail keep their live link)."""
         if kind not in REPORT_KINDS:
             raise UnknownEntity(f'report kind must be one of {REPORT_KINDS}, not {kind!r}')
+        if recompute:
+            self.recompute(state, district)
         return build_report(self, kind, state=state, district=district, tehsil=tehsil, uid=uid,
                             persona=persona, answers=answers, fetch=fetch, include=include, detail=detail,
                             embed_maps=embed_maps, map_timeout=map_timeout)
@@ -607,64 +682,102 @@ class Session:
                     doc = load_json(p); out[doc['registry']['id']] = doc
         return list(out.values())
 
-    def _impact(self, state, district, tehsil=None, uid=None, intervention=None, fetch=True):
-        """Impact of an intervention on a waterbody (uid), or averages over the registered works of a district or
-        tehsil. Controls come from every cached tehsil of the district (plus the waterbody's own tehsil)."""
+    def _impact_registered(self, district, ids=None):
+        """{wb_id: [works]} of the registries' records linked to waterbodies of this district (ids: limit to these)."""
         import collections
-        from seft.impact import registry as REG
-        from seft.impact.pool import Pool, pool_years, mws_years
-        from seft.impact.estimate import Estimator
-        from seft.impact.run import assess_waterbody, note_env, type_labels, unit_stats, treated_map, pick_group, usable
-        from seft.impact.pool import CTX_KEYS
-        from seft.impact.notes import render, rules as note_rules
-        S = REG.settings(); R = note_rules(); labels, scope = type_labels()
-        tehs = set(self._cached_tehsils(state, district))
-        if uid is not None:
-            tehs |= set(self._tehsils_for_query('waterbody', state, district, uid=uid, fetch=fetch))
-        elif tehsil:
-            tehs |= {tehsil}
-        tehs = sorted(t for t in tehs if (raw_dir(state, district, t) / LAYERS_FILE).exists()) or \
-            sorted(self._tehsils_for_query('waterbody' if uid else 'tehsil', state, district, tehsil=tehsil, uid=uid, fetch=fetch))
-        key = ('impact', self._scope_key(state, district, tehs))
-        if key not in self._wb:
-            B = self._score_wb(state, district, tehs, fetch=fetch)
-            ms = {}
-            for t in tehs: ms.update(mws_years(state, district, t))
-            pool = Pool(B, pool_years(B), scope, None, ms)
-            regs = self._registries()
-            self._wb[key] = (pool, regs, Estimator(pool, S, treated_map(regs, pool)))
-        pool, regs, E = self._wb[key]
+        from seft.util import slug
         reg = collections.defaultdict(list)
-        for doc in regs:
+        for doc in self._registries():
             for r in doc['interventions']:
                 w = r.get('waterbody') or {}
-                if w.get('wb_id') is not None and r.get('year') and str(w['wb_id']) in pool.index:
-                    reg[str(w['wb_id'])].append({'year': r['year'], 'volume_m3': r.get('volume_m3'), 'ids': [r['id']],
-                                                 'quality_flags': r.get('quality_flags') or []})
+                if w.get('wb_id') is None or not r.get('year') or slug(w.get('district') or '') != slug(district):
+                    continue
+                if ids is not None and str(w['wb_id']) not in ids:
+                    continue
+                reg[str(w['wb_id'])].append({'year': r['year'], 'volume_m3': r.get('volume_m3'), 'ids': [r['id']],
+                                             'quality_flags': r.get('quality_flags') or []})
+        return reg
+
+    def _impact_estimator(self, state, district):
+        """(pool, estimator) over every cached waterbody of the district: the controls of the impact estimates.
+        Built only when estimates are computed, not when saved ones are read."""
+        key = ('pool', state, district)
+        if key not in self._imp:
+            from seft.impact import registry as REG
+            from seft.impact.pool import Pool, pool_years, mws_years
+            from seft.impact.estimate import Estimator
+            from seft.impact.run import type_labels, treated_map
+            S = REG.settings(); _, scope = type_labels()
+            B = self._district_wb(state, district)
+            ms = {}
+            for t in self._cached_tehsils(state, district, 'waterbody'):
+                ms.update(mws_years(state, district, t))
+            pool = Pool(B, pool_years(B), scope, None, ms)
+            self._imp[key] = (pool, Estimator(pool, S, treated_map(self._registries(), pool)))
+        return self._imp[key]
+
+    def _impact_records(self, state, district, wb, xs, screened):
+        from seft.impact import registry as REG
+        from seft.impact.pool import CTX_KEYS
+        from seft.impact.run import assess_waterbody, type_labels
+        S = REG.settings(); labels, _ = type_labels()
+        pool, E = self._impact_estimator(state, district)
+        i = pool.index[wb]
+        info = self._wb_info(pool.bodies[i])
+        ctx = {c: (pool.ctx[i] or {}).get(c) for c in CTX_KEYS}
+        return [{**info, 'ctx': ctx, **rec} for rec in assess_waterbody(E, i, xs, S, labels, screened=screened)]
+
+    @staticmethod
+    def _wb_info(b):
+        c = b.get('centroid') or [None, None]
+        return {'wb_id': str(b['wb_id']), 'state': b.get('state'), 'district': b.get('district'), 'tehsil': b.get('tehsil'),
+                'mws': b.get('home_mws'), 'type': b.get('type'), 'area': round(float(b.get('area_ha') or 0.0), 2),
+                'xy': [round(float(x), 5) if x is not None else None for x in c]}
+
+    def _district_impact(self, state, district, compute=True):
+        """Estimates for every registered work in the district (saved in data_dir/computed): the group means and
+        unit averages draw on them. A district with no registered works needs no estimation at all."""
+        tehs = self._cached_tehsils(state, district, 'waterbody')
+        if not tehs:
+            raise CacheMiss(f'no waterbody layers cached for {state}/{district}')
+        def fn():
+            reg = self._impact_registered(district)
+            if not reg:
+                return []
+            ids = {str(b['wb_id']) for b in self._district_wb(state, district)}
+            return [r for k, xs in sorted(reg.items()) if k in ids for r in self._impact_records(state, district, k, xs, True)]
+        return self._load_or_compute(self._imp, state, district, 'impact', tehs, fn, compute)
+
+    def _impact(self, state, district, tehsil=None, uid=None, intervention=None, fetch=True):
+        """Impact of an intervention on a waterbody (uid), or averages over the registered works of a district or
+        tehsil. Controls come from every cached tehsil of the district."""
+        from seft.impact import registry as REG
+        from seft.impact.run import note_env, type_labels, unit_stats, pick_group, usable
+        from seft.impact.notes import render, rules as note_rules
+        S = REG.settings(); R = note_rules(); labels, _ = type_labels()
+        if uid is not None:
+            self._tehsils_for_query('waterbody', state, district, uid=uid, fetch=fetch)
+        elif tehsil:
+            self._ensure(state, district, [tehsil], fetch=fetch, layers=True)
+        elif not self._cached_tehsils(state, district, 'waterbody'):
+            self._ensure(state, district, self._tehsils(state, district), fetch=fetch, layers=True)
+        regs = self._registries()
         screened = any(any((r.get('location') or {}).get('district') == district for r in d['interventions']) for d in regs)
         versions = self._versions()
-        def wb_info(i):
-            return {'wb_id': pool.key[i], 'state': pool.state[i], 'district': pool.district[i], 'tehsil': pool.tehsil[i],
-                    'mws': pool.mws[i], 'type': pool.type[i], 'area': round(float(pool.area[i]), 2),
-                    'xy': [round(float(c), 5) for c in pool.lonlat[i]]}
-        def records_for(k, xs, scr):
-            i = pool.index[k]; info = wb_info(i)
-            ctx = {c: (pool.ctx[i] or {}).get(c) for c in CTX_KEYS}
-            return [{**info, 'ctx': ctx, **rec} for rec in assess_waterbody(E, i, xs, S, labels, screened=scr)]
-        gkey = ('impact-group', key)
-        if gkey not in self._wb:            # every registered work of the district, for group means and unit averages
-            self._wb[gkey] = [r for k, xs in sorted(reg.items()) for r in records_for(k, xs, True)]
-        allrecs = self._wb[gkey]
+        allrecs = self._district_impact(state, district)
         ok = [r for r in allrecs if usable(r)]
         if uid is None:
-            sel = [r for r in ok if not tehsil or r['tehsil'] == tehsil]
             unit = f'{tehsil} tehsil' if tehsil else f'{district} district'
+            sel = [r for r in ok if not tehsil or r['tehsil'] == tehsil]
             return {'kind': 'waterbody-impact', 'unit': unit, 'state': state, 'district': district, 'tehsil': tehsil,
                     'average': unit_stats(sel, S, unit, R), 'records': [r for r in allrecs if not tehsil or r['tehsil'] == tehsil],
                     'registries': [d['registry']['id'] for d in regs], 'versions': versions}
         k = str(uid)
-        if k not in pool.index:
+        B = self._district_wb(state, district)
+        body = next((b for b in B if str(b['wb_id']) == k), None)
+        if body is None:
             raise UnknownEntity(f'waterbody {uid} is not in {state}/{district}')
+        reg = self._impact_registered(district, {k})
         source, xs, scr = None, None, screened
         if intervention:
             iv = dict(intervention)
@@ -677,14 +790,17 @@ class Session:
         elif k in reg:
             xs, source = reg[k], 'registry'
         if not xs:
-            return {'kind': 'waterbody-impact', 'waterbody': wb_info(pool.index[k]), 'records': [], 'source': None,
+            return {'kind': 'waterbody-impact', 'waterbody': self._wb_info(body), 'records': [], 'source': None,
                     'message': 'No intervention is known for this waterbody. Pass intervention={"type": "desilting", "year": 2023, "volume_m3": ...}.',
                     'versions': versions}
-        recs = records_for(k, xs, scr)
+        if source == 'registry':
+            recs = [dict(r) for r in allrecs if str(r['wb_id']) == k]     # estimated with the district, saved
+        else:
+            recs = self._impact_records(state, district, k, xs, scr)
         cache = {}
         for r in recs:
             g = pick_group(r, ok, S, labels, cache)   # district and type; else rainfall regime and type (works cached here)
             r['note'] = render('waterbody', note_env(r, r, S, labels, g), R)
             r['group'] = g
-        return {'kind': 'waterbody-impact', 'waterbody': wb_info(pool.index[k]), 'records': recs, 'source': source,
+        return {'kind': 'waterbody-impact', 'waterbody': self._wb_info(body), 'records': recs, 'source': source,
                 'screened': scr, 'registries': [d['registry']['id'] for d in regs], 'versions': versions}

@@ -72,14 +72,61 @@ waterbodies are kept out of the controls; without one every other waterbody is a
 `registries`. For a district or tehsil: `average` (n, mean, 95% range, likely gains and losses, the note) and
 `records`. Registries are read from `<data_dir>/registries/` and the repository's `data/registries/`. Controls
 come from every cached tehsil of the district plus the waterbody's own tehsil; fetch neighbouring tehsils first
-for waterbodies near a tehsil edge. The first call in a district builds the pool and computes every registered
-work there (tens of seconds); later calls reuse it.
+for waterbodies near a tehsil edge. The first call in a district estimates every registered work there and saves
+the estimates (see below); later calls, in this or a later session, read them. A district with no registered work
+needs no estimation.
 
 Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=..., api_key=...)`.
 
 Every call needs **state and district** (CoRE Stack spelling). Tehsil is required for `kind="tehsil"`. For MWS and waterbody, pass **both** `tehsil=` and `uid=` — that is the call that downloads one tehsil on a miss. Omitting `tehsil=` still works if that uid is already in `data_dir`. `analyse` never searches India for a uid.
 
 `fetch=True` (default): download **and cache** any missing tehsils, then score. The grain is **tehsil** for `kind="tehsil"|"mws"|"waterbody"`, and **all tehsils of the district** for `kind="district"`. `fetch=False` raises `CacheMiss` instead of hitting the network. A waterbody query may also fetch GeoServer layers for that tehsil. District queries do not fetch waterbody layers unless `include="waterbody"`.
+
+## Where results are kept, and refreshing them
+
+The library computes a district's results once and keeps them in two layers:
+
+| Layer | Where | Lives | Holds |
+|---|---|---|---|
+| Saved results | `<data_dir>/computed/<state>/<district>/mws.json.gz`, `waterbody.json.gz`, `impact.json.gz` | on disk, across sessions | the district's scored MWS (with villages and clusters), its built and scored waterbodies, and the estimates for its registered works |
+| Memory | the `Session` object (`s._mws`, `s._wb`, `s._imp`: Python dictionaries keyed by state and district) | until the object is discarded or the kernel restarts | the same results once read or computed, so repeat calls take milliseconds |
+
+On a request the library looks in memory, then in the saved files, and computes only when neither is up to date.
+Results are computed per district over **every cached tehsil of it**, whatever the request asks about: a district's
+rainfall normal, village aggregates and waterbody year reference depend on the tehsils loaded, so this gives the same
+numbers as the atlas for the same cache. A request for one MWS or tehsil returns the part of the district result it
+needs. The atlas commands (`run`, `wb-run`) write the same files, so a cache built with them is ready for the
+library. With `data_dir="data"` in this repository, both use `data/computed/`.
+
+Each saved file carries a stamp of what it was computed from: the tehsils and the modification time of their raw
+files, a hash of the knowledge pack (its rules and its pools), a hash of the `seft` code and, for impact, of the
+registries. When any of these changes (a re-fetched tehsil, a new tehsil in the cache, an edited or refreshed
+knowledge pack, recomputed pools, a newer library) the file is out of date and is recomputed when next needed;
+nothing has to be cleared by hand. Saved results never include community answers: `answers=` re-scores a copy.
+
+| Method | What it does | Command-line counterpart |
+|---|---|---|
+| `s.status(state, district)` | for each part (`mws`, `waterbody`, `impact`): the cached tehsils, `up to date` or why not, when and by what it was computed, whether it is in memory | `audit` (for the raw cache) |
+| `s.recompute(state, district, parts=...)` | recompute and save from the raw cache and the current knowledge pack, whatever the stamps say | `run`, `wb-run`, `impact-run` |
+| `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (layers too when cached), then `recompute` | `fetch --force` + `run` |
+| `s.fetch_tehsils(..., force=True)`, `s.fetch_district(..., force=True)` | download again; the saved results become out of date | `fetch --force` |
+| `s.analyse(..., recompute=True)`, `s.report(..., recompute=True)` | ignore the saved results of that district for this call | |
+| `s.clear_memory(state=None, district=None)` | forget the in-memory layer (all, or one district); files stay | |
+| `s.refresh_knowledge()` | install the bundled knowledge pack in `data_dir/knowledge`; saved results stamped with the old pack are recomputed when next needed | |
+
+Recomputing the pools themselves (`run --update-pools`) needs every pools district and stays a command; the
+library sees the new pools through the knowledge stamp.
+
+```python
+s = Session(data_dir="data")
+s.status("Maharashtra", "Pune")       # {'mws': {'tehsils': [...], 'state': 'up to date', ...}, 'waterbody': ..., 'impact': ...}
+s.recompute("Maharashtra", "Pune")    # after editing knowledge/ (or just let the next call do it)
+s.refresh("Maharashtra", "Pune")      # CoRE Stack regenerated its data: download again and recompute
+```
+
+How long a first request takes is mostly the district's size: about 5 to 20 seconds for a district of a few
+tehsils, a minute or two for a large one (Pune's ten tehsils: 1,238 MWS and 11,000 waterbodies). Reading saved
+results takes about a second for a small district.
 
 ## Result fields
 
@@ -125,7 +172,7 @@ bundle.save("kapeta_officer/")           # index.html + mws_<uid>.html, linked
 ```
 
 The atlas carries the selection in its address: `?atlas=vl&district=Godda&tehsil=Basantrai&village=357120` (and `?atlas=ws&district=…&mws=…`, `?atlas=wb&district=…&wb=…`). In a claude.ai artifact, where only an anchor reaches the page, the same selection is written as `#v-godda-357120`, `#m-godda-12-313813` or `#w-godda-<waterbody>`.
-- Data: the village datasets come with `python -m seft.cli fetch` as before (README, "Data and commands"); `fetch` now also caches the village outlines per tehsil (`data/raw/<state>/<district>/<tehsil>/village_geometries.json.gz`). Without them `analyse("village")` still works but returns no `outline`, and the report map has no village boundary. `run` writes the Village Atlas bundles (`web/data/v_<district>.json`) next to the district bundles.
+- Data: the village datasets come with `python -m seft.cli fetch` as before (README, "Data and commands"); `fetch` now also caches the village outlines per tehsil (`data/raw/<state>/<district>/<tehsil>/village_geometries.json.gz`). Without them `analyse("village")` still works but returns no `outline`, and the report map has no village boundary. `run` writes the Village Atlas bundles (`data/computed/atlas/v_<district>.json`) next to the district bundles.
 - Parcels without a census code (detached *kita*, *arazi*, *chak* parts) have no census or intersection data and are not listed.
 
 ## Report
@@ -206,13 +253,13 @@ s = cs.site_suitability({"slope_pct": 3, "stream_order": 2, "catchment_ha": 4, "
 
 **Models.** `core_seft/models/farmpond.json.gz` (about 0.4 MB: 100 trees per type as plain arrays, the cut points
 and observed effects of each fifth, and the table of assessed structures) and `core_seft/models/desilting.json.gz`
-(about 10 kB). Predicting needs numpy only. Rebuild them with the impact commands (they also write copies to
-`out/impact/`):
+(about 10 kB). Predicting needs numpy only. Rebuild them with the impact commands (over every impact district;
+`impact-farmpond --examples` and a partial `impact-model` never replace them):
 
 ```bash
 python -m seft.cli impact-farmpond   # new ponds and tanks: estimates, atlas bundles and farmpond.json.gz
 python -m seft.cli impact-run        # desilting estimates and bundles (from the registries)
-python -m seft.cli impact-model      # desilting.json.gz from the published desilting bundles
+python -m seft.cli impact-model      # desilting.json.gz from the atlas's desilting bundles
 ```
 
 The forest settings (trees, leaf size, folds) are `heterogeneity` in `knowledge/impact/farmponds.json`.

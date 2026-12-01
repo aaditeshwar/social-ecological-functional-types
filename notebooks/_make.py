@@ -162,6 +162,13 @@ print("intro_note:", r.intro_note)
 # s2.refresh_knowledge()   # copies the bundled pack into data_dir/knowledge
 # Needs CORE_STACK_API_KEY and the network:
 # s.analyse("district", state="Jharkhand", district="Godda", fetch=True)'''),
+    md('## Saved results and refreshing them\n\nThe first request in a district computes its results over every cached tehsil and saves them in `data_dir/computed/<state>/<district>/` (`mws`, `waterbody`, `impact`), so later requests, in this or any later session, read them in about a second. Each file is stamped with what it was computed from (the raw files, the knowledge pack with its pools, the code); when any of these changes, the file is recomputed when next needed. `status()` shows the state, `recompute()` forces a rebuild, `refresh()` downloads the district again and rebuilds, `clear_memory()` empties the in-memory layer, and `analyse(..., recompute=True)` ignores the saved results for one call.'),
+    code('''import json
+print(json.dumps(s2.status("Jharkhand", "Godda"), indent=1))
+# s2.recompute("Jharkhand", "Godda")          # rebuild from the raw cache and the current knowledge pack
+# s2.refresh("Jharkhand", "Godda")            # download again (needs CORE_STACK_API_KEY), then rebuild
+# s2.analyse("mws", state="Jharkhand", district="Godda", uid="12_313813", recompute=True)
+s2.clear_memory()                              # the saved files stay'''),
 ])
 
 write('05_impact_and_predict.ipynb', [
@@ -194,7 +201,7 @@ try:
     print("predicted weeks", d["predicted"], "range95_single", d.get("range95_single"))
 except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError, TypeError) as e:
     print("predict desilting skipped:", type(e).__name__, e)'''),
-    code('''# Observed impact of registered works in a tehsil (first call in a district can take tens of seconds).
+    code('''# Observed impact of registered works in a tehsil (the first call in a district computes and saves its results; later calls read them).
 try:
     imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", fetch=False)
     if isinstance(imp, dict):

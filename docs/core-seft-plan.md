@@ -155,7 +155,7 @@ v1 can keep one `geometry_raw.json` (as now). Splitting geo by district is an op
 
 * `knowledge/*.json`
 * `knowledge/waterbody/*.json`
-* `pools.json` — published percentile thresholds from the reference sample (from `web/data/index.json` / waterbody index)
+* `pools.json` — published percentile thresholds from the reference sample, with their provenance (written by `run --update-pools` / `wb-run --update-pools`)
 * `manifest.json` — `version`, `date`, `min_library`, `datasets_required`
 
 **Maintainer workflow**
@@ -410,7 +410,7 @@ Add:
 * `docs/core-seft-plan.md` — this file.
 * Later: `docs/core-seft.md` user README (install, `analyse`, packs) — to be written as the first implementation step, from the “Target README” outline below.
 
-Keep: `web/`, `out/`, `seft/cli.py`, `knowledge/`, `tests/test_offline.py`. Atlas remain the maintainer product; `core-seft` is how other software calls the same engine.
+Keep: `web/`, `seft/cli.py`, `knowledge/`, `tests/test_offline.py` (computed results and the atlas bundles live in `data/computed/`, shared by the commands and the library). Atlas remain the maintainer product; `core-seft` is how other software calls the same engine.
 
 Plumbing change: `seft.util.ROOT` / `raw_dir` must honour a cache root for library use. CLI default remains the repo.
 

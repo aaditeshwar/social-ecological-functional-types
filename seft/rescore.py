@@ -1,11 +1,12 @@
 """Re-score the atlas from the indicator values stored in its bundles, without raw API data.
 
-    python -m seft.rescore            # web/data -> out/web, out/csv (MWS tables) -> web/data
+    python -m seft.rescore            # the atlas bundles in data/computed/atlas, re-scored in place
 
 Use this after editing signals.json, causal_graph.json, taxonomy.json, questions.json or schemes.json
 when the raw tehsil data are not cached. Indicators, contexts and the system mix are taken from the
 bundles as they are (variables added since the bundles were built are missing until the data are
-fetched again and `seft.cli run` is used). Village tables are kept from the previous run.
+fetched again and `seft.cli run` is used). Thresholds are the published pools (knowledge/pools.json). The saved
+results of seft.computed are not touched; they are recomputed from the raw cache when next needed.
 """
 import argparse, math
 from pathlib import Path
@@ -67,35 +68,30 @@ def records_from_bundles(src, A, V):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--src', default=str(ROOT / 'web' / 'data'))
+    from .util import atlas_dir, atlas_mws_pools
+    ap.add_argument('--src', default=str(atlas_dir()))
     ap.add_argument('--knowledge', default=str(ROOT / 'knowledge'))
-    ap.add_argument('--out', default=str(ROOT / 'out'))
-    ap.add_argument('--no-web', action='store_true')
     a = ap.parse_args(argv)
-    kd = Path(a.knowledge); src = Path(a.src); out = Path(a.out)
+    kd = Path(a.knowledge); src = Path(a.src)
     A = load_archetypes(kd / 'archetypes.json')
     G = load_graph(kd / 'causal_graph.json'); S = load_signals(kd / 'signals.json'); T = load_taxonomy(kd / 'taxonomy.json')
     Q = load_questions(kd / 'questions.json'); SC = load_schemes(kd / 'schemes.json')
     from .indicators import load_variables, _order
     V = _order(load_variables(kd / 'variables.json'))
     index, recs, villages, clusters = records_from_bundles(src, A, V)
-    pools = pooled_percentiles(S, [r['env'] for r in recs])
+    pools = atlas_mws_pools() or pooled_percentiles(S, [r['env'] for r in recs])
     for r in recs: score(r, G, Q, S, T, SC, pools)
-    from .export import write_csv, write_web, _knowledge
+    from .export import write_web, _knowledge
     K = _knowledge(kd)
-    files = write_csv(recs, None, K, out / 'csv')
-    print(f'rescored {len(recs)} MWS; wrote {len(files)} MWS tables to {out / "csv"}')
-    if a.no_web: return recs
+    print(f'rescored {len(recs)} MWS')
     cfg = {'districts': [{'state': d['state'], 'district': d['district'], 'tehsils': d['tehsils']} for d in index['districts']]}
     rf = {d['district']: d.get('rain_factor', 1.0) for d in index['districts']}
     meta = {'rain_factors': rf, 'pools': pools, 'signal_thresholds': threshold_table(S, pools)}
-    write_web(recs, villages, clusters, meta, K, cfg, out / 'web')
-    # keep the previous village tables next to the new MWS tables
-    import shutil
-    for f in (src / 'csv').glob('villages_*.csv'):
-        if not (out / 'csv' / f.name).exists(): shutil.copy(f, out / 'csv' / f.name)
+    import tempfile
     from .webdata import build
-    build(out / 'web', src, out / 'csv')
+    with tempfile.TemporaryDirectory() as stage:
+        write_web(recs, villages, clusters, meta, K, cfg, stage)
+        build(stage, src)
     return recs
 
 if __name__ == '__main__':

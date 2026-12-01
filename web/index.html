@@ -253,20 +253,22 @@ function mixList(shares,ids,min=0.02){
   return `<div class="mixlist">${rows.map(([a,v])=>`<div><span><i style="background:${ARCH[a].color}"></i>${esc(ARCH[a].label)}</span><span class="num">${(v*100).toFixed(0)}%</span></div>`).join("")}</div>`;
 }
 /* ---------- data loading ----------
-   Bundles live in data/ next to this page (built by `python -m seft.webdata`).
-   Over http(s) the page fetches data/<name>.json. Opened straight from disk (file://), browsers block
-   fetch, so it loads data/<name>.js instead, which sets window.SEFT_DATA[<name>]. A page published with
-   the bundles beside it (no data/ folder) is also supported. */
+   Bundles are JSON files built by `python -m seft.cli run` (and wb-run, impact-run, impact-farmpond) into
+   data/computed/atlas/ at the repository root, which this page reads as ../data/computed/atlas/ when the repository
+   is served (`python -m seft.cli atlas`). A page published with its bundles beside it (data/ or the same folder) is
+   also supported. Browsers block reading files from a page opened from disk (file://), so the page must be served. */
 window.SEFT_DATA=window.SEFT_DATA||{};
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("missing "+src));document.head.appendChild(s);});}
+const DATA_BASES=["../data/computed/atlas/","data/",""];
+const SERVE_MSG="Open the atlas through a web server: run <code>python -m seft.cli atlas</code> from the repository (it serves the repository and opens this page). Browsers do not let a page opened from disk read its data files.";
+async function fetchJson(rel){
+  if(location.protocol==="file:") throw new Error("opened from disk (file://)");
+  let last="";
+  for(const base of DATA_BASES){try{const r=await fetch(base+rel); if(r.ok) return await r.json(); last=base+rel+" "+r.status;}catch(e){last=base+rel+" "+(e&&e.message||e);}}
+  throw new Error("not found: "+rel+(last?" ("+last+")":""));
+}
 async function loadData(name){
   if(window.SEFT_DATA[name]) return window.SEFT_DATA[name];
-  if(location.protocol!=="file:"){
-    for(const base of ["data/",""]){try{const r=await fetch(base+name+".json"); if(r.ok) return (window.SEFT_DATA[name]=await r.json());}catch(e){}}
-  }
-  await loadScript("data/"+name+".js");
-  if(!window.SEFT_DATA[name]) throw new Error("data/"+name+".js did not define the bundle");
-  return window.SEFT_DATA[name];
+  return (window.SEFT_DATA[name]=await fetchJson(name+".json"));
 }
 async function loadBundle(slug){
   if(BUNDLES[slug]) return BUNDLES[slug];
@@ -1181,27 +1183,16 @@ async function saveFile(name,data){
     catch(e){toast("Could not save "+name);} return;}
   try{await dl.save({filename:name,data}); toast("Saved "+name);}catch(e){ if(e&&e.code==="declined") return; toast("Could not save "+name+(e&&e.message?": "+e.message:""));}
 }
-async function saveUrl(name){
-  /* CSV tables sit in data/csv/ locally, or beside the page when published */
-  if(location.protocol==="file:"){const a=document.createElement("a");a.href="data/csv/"+name;a.download=name;document.body.appendChild(a);a.click();a.remove();return;}
-  toast("Preparing "+name+"…");
-  for(const p of ["data/csv/"+name,name]){try{const r=await fetch(p); if(!r.ok) continue; await saveFile(name,await r.blob()); return;}catch(e){}}
-  toast("Could not find "+name+". Run python -m seft.webdata to copy the CSV tables into web/data/csv.");
-}
 function toast(msg){let t=$("#toast"); if(!t){t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;font-size:.85rem;z-index:9;max-width:90vw"; document.body.appendChild(t);} t.textContent=msg; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>t.hidden=true,4000);}
 
 function renderData(m){
-  const files=[["mws_all.csv","All watersheds: indicators, context, system shares, observed-stress status and intensity, causal-pathway status, intensity, severity and probability, schemes (one row per MWS)"],["villages_all.csv","All villages: census and livestock values, assigned MWS and overlap share"]];
-  (IDX._all||IDX.districts).forEach(d=>{files.push([`mws_${d.slug}.csv`,`${d.district}: watersheds`]);files.push([`villages_${d.slug}.csv`,`${d.district}: villages`]);});
   const kfiles=["variables","contexts","archetypes","signals","taxonomy","causal_graph","schemes","questions","interventions","notes","sources"].filter(f=>K[f]);
-  m.innerHTML=`<div class="doc"><h2>Data downloads</h2>
-    <p>Everything shown in the atlas can be saved: first the knowledge files that hold the logic, then the result tables. Watershed tables carry every indicator in <code>variables.json</code>, the context class on each dimension, the share of each system archetype, the status and intensity of each observed stress within each production system, and the status, intensity (0–100), severity and probability of each causal pathway. Missing values are blank.</p>
+  m.innerHTML=`<div class="doc"><h2>Data</h2>
+    <p>The atlas is an example of what the <code>core-seft</code> library computes. The knowledge files that hold the logic can be saved here; the results themselves are computed from CoRE Stack data with the library or the commands of the repository (<code>python -m seft.cli</code>), which save them in <code>data/computed/</code>.</p>
     <p class="note" id="dlnote"></p>
     <div><div class="eyebrow">Knowledge files (editable logic)</div><p class="note">The rules, thresholds, weights, schemes and questions behind every result. Their structure is described in Methodology › Knowledge files.</p>${kfiles.map(f=>`<div class="dl"><span><b class="mono">${f}.json</b><br><span class="note">${esc((KSCHEMA.find(x=>x.file===f+".json")||{}).role||"")}</span></span><button class="btn ghost" data-k="${f}">Save</button></div>`).join("")}</div>
-    <div><div class="eyebrow">Tables</div>${files.map(([f,l])=>`<div class="dl"><span><b class="mono">${f}</b><br><span class="note">${esc(l)}</span></span><button class="btn ghost" data-f="${f}">Save</button></div>`).join("")}</div>
     <div><div class="eyebrow">Community answers</div><p class="note">Answers you enter in Explore are kept in this browser. Save them to share with your team or to run the Python pipeline with <code>--answers</code>; load a saved file to restore them.</p><div class="filters"><button class="btn ghost" id="dsave">Save all answers (JSON)</button><label class="btn ghost" for="dload" style="cursor:pointer">Load answers…</label><input type="file" id="dload" accept=".json,application/json" hidden></div></div>
-    <div><div class="eyebrow">Code</div><p class="note">The Python package (<span class="mono">seft_repo.zip</span>) was delivered alongside this atlas. Run <code>python -m seft.cli run</code> to rebuild every table and these bundles; <code>python -m seft.cli fetch</code> pulls new districts from the API.</p></div></div></div>`;
-  m.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>saveUrl(b.dataset.f));
+    <div><div class="eyebrow">Code</div><p class="note">In the repository, <code>python -m seft.cli examples</code> builds this atlas from the example tehsils kept in git; <code>python -m seft.cli fetch</code> and <code>run</code> add districts from the CoRE Stack API; <code>python -m seft.cli atlas</code> serves the page.</p></div></div></div>`;
   m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>saveFile(b.dataset.k+".json",JSON.stringify(K[b.dataset.k],null,1)));
   $("#dsave").onclick=saveAnswers; $("#dload").onchange=e=>{if(e.target.files[0])loadAnswers(e.target.files[0])};
   
@@ -1509,7 +1500,7 @@ function renderMethod(m){
 }
 
 /* ================= Waterbody atlas =================
-   Data: data/waterbody/index.json and w_<district>.json (wb_index / wb_w_<district>.js from file://), built by
+   Data: waterbody/index.json and w_<district>.json in the atlas folder (data/computed/atlas/), built by
    `python -m seft.cli wb-run`. MWS outlines and tehsils come from the watershed bundles (d_<district>).
    The scoring below mirrors seft/wb/build.py (types), seft/wb/score.py (signals, roles, rules) and
    seft/wb/assess.py (community answers), so a type answer can re-score a waterbody in the browser. */
@@ -1535,11 +1526,9 @@ function wIndex(){
 }
 async function loadWbData(name){
   const key="wb_"+name; if(window.SEFT_DATA[key]) return window.SEFT_DATA[key];
-  if(location.protocol!=="file:"){
-    for(const base of ["data/waterbody/","waterbody/"]){try{const r=await fetch(base+name+".json"); if(r.ok) return (window.SEFT_DATA[key]=await r.json()); console.warn("[atlas]",base+name+".json",r.status);}catch(e){console.warn("[atlas]",base+name+".json",e&&e.message||e);}}
-  }
-  for(const base of ["data/waterbody/","waterbody/"]){try{await loadScript(base+key+".js"); if(window.SEFT_DATA[key]) return window.SEFT_DATA[key];}catch(e){}}
-  throw new Error("data/waterbody/"+key+".js did not load");
+  try{return (window.SEFT_DATA[key]=await fetchJson("waterbody/"+name+".json"));}
+  catch(e){ if(location.protocol==="file:") throw e;
+    try{return (window.SEFT_DATA[key]=await fetchJson(name+".json"));}catch(x){throw e;} }   /* published flat */
 }
 function wDist(){return WIDX.districts.find(d=>d.district===W.district)}
 async function wImpIndex(){if(WIMP_TRIED) return WIMP; WIMP_TRIED=true;
@@ -2616,29 +2605,20 @@ function renderWbMethod(m){
 }
 function renderWbData(m){
   const kf=["types","variables","signals","roles","rules","questions","schemes","interventions","notes","sources"].filter(f=>WK[f]);
-  m.innerHTML=`<div class="doc"><h2>Data downloads</h2>
-    <p>The knowledge files that hold the logic, then one table per district with one row per waterbody: identity, type, status, size, drainage, home MWS and its context, recent ponds in the MWS, variables, roles, the intensity of each rule (blank: not applicable; 0: not triggered; NA: insufficient data) and the schemes linked to its triggered rules. Built by <code>python -m seft.cli wb-run</code>.</p>
+  m.innerHTML=`<div class="doc"><h2>Data</h2>
+    <p>The knowledge files that hold the logic can be saved here. The waterbody results are computed with the <code>core-seft</code> library or <code>python -m seft.cli wb-run</code>, which save them in <code>data/computed/</code>.</p>
     <div><div class="eyebrow">Knowledge files (editable logic)</div>${kf.map(f=>`<div class="dl"><span><b class="mono">${f}.json</b><br><span class="note">${esc((WKSCHEMA.find(x=>x.file===f+".json")||{}).role||"")}</span></span><button class="btn ghost" data-wk="${f}">Save</button></div>`).join("")}</div>
-    <div><div class="eyebrow">Tables</div>${(WIDX._all||WIDX.districts).map(d=>`<div class="dl"><span><b class="mono">wb_${d.slug}.csv</b><br><span class="note">${esc(d.district)}, ${esc(d.state)} · ${d.n.toLocaleString("en-IN")} waterbodies</span></span><button class="btn ghost" data-wf="wb_${d.slug}.csv">Save</button></div>`).join("")}</div>
     <div><div class="eyebrow">Community answers</div><p class="note">Answers you enter in Explore are kept in this browser. Save them to share with your team or to run <code>python -m seft.cli wb-assess --answers waterbody_answers.json</code>; load a saved file to restore them.</p><div class="filters"><button class="btn ghost" id="wdsave">Save all answers (JSON)</button><label class="btn ghost" for="wdload" style="cursor:pointer">Load answers…</label><input type="file" id="wdload" accept=".json,application/json" hidden></div></div>
     <div class="block"><h3>Rebuild locally</h3><pre class="kex">python -m seft.cli wb-add  --state ... --district ... --tehsils ...   # add tehsils to config/waterbody/locations.json
 python -m seft.cli wb-fetch          # watershed data + waterbody and zone-of-influence layers
 python -m seft.cli wb-validate       # check knowledge/waterbody/*.json
-python -m seft.cli wb-run --merge    # build, score, write out/waterbody and web/data/waterbody
+python -m seft.cli wb-run --merge    # build, score, save in data/computed and the atlas
 python -m seft.cli wb-census         # compare with the Water Body Census
 python -m seft.cli wb-assess --answers waterbody_answers.json   # results with community answers
 python -m seft.cli impact-run        # desilting impact from the registries
 python -m seft.cli impact-farmpond   # new farm ponds: effect on cropping, lined/unlined class, older structures</pre></div></div>`;
-  m.querySelectorAll("[data-wf]").forEach(b=>b.onclick=()=>saveWbCsv(b.dataset.wf));
   m.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>saveFile(b.dataset.wk+".json",JSON.stringify(WK[b.dataset.wk],null,1)));
   $("#wdsave").onclick=wSaveAnswers; $("#wdload").onchange=e=>{if(e.target.files[0]) wLoadAnswers(e.target.files[0])};
-}
-async function saveWbCsv(name){
-  /* local: web/data/waterbody/csv/; published: waterbody/ beside the page */
-  if(location.protocol==="file:"){const a=document.createElement("a");a.href="data/waterbody/csv/"+name;a.download=name;document.body.appendChild(a);a.click();a.remove();return;}
-  toast("Preparing "+name+"…");
-  for(const p of ["data/waterbody/csv/"+name,"waterbody/"+name,name]){try{const r=await fetch(p); if(!r.ok) continue; await saveFile(name,await r.blob()); return;}catch(e){}}
-  toast("Could not find "+name+". Run python -m seft.cli wb-run to build it.");
 }
 function renderWb(){
   const m=$("#main");
@@ -2648,7 +2628,7 @@ function renderWb(){
   if(WIDX&&WIMP_TRIED) return go();
   if(WIDX) return wImpIndex().then(()=>{$("#asub").textContent=atlasSub(); go();});
   m.innerHTML=`<div class="loading">Loading the waterbody atlas…</div>`;
-  loadWbData("index").then(async x=>{WIDX=x; WK=x.knowledge; wIndex(); applyViews(); await wImpIndex(); $("#asub").textContent=atlasSub(); go();}).catch(e=>{m.innerHTML=`<div class="loading"><p><b>The waterbody data did not load.</b></p><p>Build them with <code>python -m seft.cli wb-run</code>, which writes <code>web/data/waterbody/</code>.</p><p class="note">${esc(e.message||e)}</p></div>`;});
+  loadWbData("index").then(async x=>{WIDX=x; WK=x.knowledge; wIndex(); applyViews(); await wImpIndex(); $("#asub").textContent=atlasSub(); go();}).catch(e=>{m.innerHTML=`<div class="loading"><p><b>The waterbody data did not load.</b></p><p>${location.protocol==="file:"?SERVE_MSG:"Build them with <code>python -m seft.cli wb-run</code> (or <code>examples</code>), which writes <code>data/computed/atlas/waterbody/</code>."}</p><p class="note">${esc(e.message||e)}</p></div>`;});
 }
 
 /* ================= Interventions (knowledge/interventions.json, shared by both atlases) =================
@@ -3094,7 +3074,7 @@ function ccRenderMethod(m){
       <li><b>Bands.</b> ${P.bands.map(b=>`${esc(b.label)} at ${b.min} or more`).join(", ")}. Must-ask and useful questions are shown; the rest are collapsed.</li>
       <li><b>Conditions.</b> ${esc(P.env)}</li></ul>
     <h3>Answers</h3><p>Answers are kept in this browser. Answers that match an atlas question are applied at once, so the system mix, the stresses, the scores and the suggested work types change as the visit goes on. The same answers appear in the Watersheds and Waterbodies atlases. Save them as JSON to use with <code>python -m seft.cli assess</code> or <code>wb-assess</code>.</p>
-    <p class="note">The scores are also written by <code>python -m seft.cli priority</code> (seft/priority.py), from the data alone, to <code>out/priority/&lt;district&gt;.csv</code>.</p></div></div>`;}
+    <p class="note">The scores are also written by <code>python -m seft.cli priority</code> (seft/priority.py), from the data alone, to <code>data/computed/priority/&lt;district&gt;.csv</code>.</p></div></div>`;}
 
 /* ---------- must-ask scores explained, for the Community questions and Methodology tabs of both atlases ---------- */
 function prMethodBlock(kind){
@@ -3396,7 +3376,7 @@ window.addEventListener("popstate",()=>{applySel(parseSel());});
   renderTabs(); $("#main").innerHTML=`<div class="loading">Loading the atlas…</div>`;
   try{ [IDX,CCD]=await Promise.all([loadData("index"),loadData("commons_connect").catch(()=>null)]); K=IDX.knowledge; indexKnowledge(); applyViews();
     if(!(await applySel(parseSel()).catch(()=>false))) render(); }
-  catch(e){ $("#main").innerHTML=`<div class="loading"><p><b>The atlas data did not load.</b></p><p>The page looks for <code>data/index.json</code> (or <code>data/index.js</code> when opened directly from disk) in the folder that holds this page. The atlas data are built locally and are not kept in git. In a fresh clone, <code>python -m seft.cli examples</code> builds the atlas for the example tehsils shipped with the repository (no API key needed); <code>fetch</code> then <code>run</code> add more districts (see the README, \u201cData and commands\u201d).</p><p class="note">${esc(e.message||e)}</p></div>`; }
+  catch(e){ $("#main").innerHTML=`<div class="loading"><p><b>The atlas data did not load.</b></p><p>${location.protocol==="file:"?SERVE_MSG:"The page reads <code>data/computed/atlas/index.json</code> at the repository root. The atlas data are built locally and are not kept in git: in a fresh clone, <code>python -m seft.cli examples</code> builds the atlas for the example tehsils shipped with the repository (no API key needed), and <code>fetch</code> then <code>run</code> add more districts (README, \u201cData and commands\u201d)."}</p><p class="note">${esc(e.message||e)}</p></div>`; }
 })();
 </script>
 

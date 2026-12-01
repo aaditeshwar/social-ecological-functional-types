@@ -140,12 +140,12 @@ def village_mws(inter, min_share):
 
 
 def write_web(cfg=None, outdir=None, log=print, prune=False):
-    """web/data/v_<district>.json (+ .js for file://): for each village with a census code, its outline, the
-    MWS it lists (rule above) with share and hectares, and its tehsil; plus the rule and note spec."""
+    """v_<district>.json in the atlas folder (data/computed/atlas): for each village with a census code, its
+    outline, the MWS it lists (rule above) with share and hectares, and its tehsil; plus the rule and note spec."""
     from pathlib import Path
-    from .util import ROOT, slug, dump_json
+    from .util import ROOT, slug, dump_json, atlas_dir
     cfg = cfg or load_locations(ROOT / 'config' / 'locations.json')
-    outdir = Path(outdir or ROOT / 'web' / 'data')
+    outdir = Path(outdir or atlas_dir())
     S = settings()
     kd = knowledge_dir()
     spec = load_json(kd / 'villages.json') if (kd / 'villages.json').exists() else {}
@@ -184,15 +184,11 @@ def write_web(cfg=None, outdir=None, log=print, prune=False):
                   'version': spec.get('version')}
         name = f'v_{slug(district)}'
         dump_json(bundle, outdir / f'{name}.json')
-        with open(outdir / f'{name}.js', 'w', encoding='utf-8') as f:
-            f.write('window.SEFT_DATA=window.SEFT_DATA||{};window.SEFT_DATA[' + json.dumps(name) + ']=')
-            json.dump(bundle, f, separators=(',', ':'))
-            f.write(';\n')
         written.append(name)
         log(f'  {district}: {len(rows)} villages, {(outdir / (name + ".json")).stat().st_size // 1024} KB')
     if prune:   # as for the district bundles: drop village bundles of districts no longer in the worklist
         keep = set(written)
-        for f in list(outdir.glob('v_*.json')) + list(outdir.glob('v_*.js')):
+        for f in outdir.glob('v_*.json'):
             if f.stem not in keep:
                 f.unlink()
     return written

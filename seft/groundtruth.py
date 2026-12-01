@@ -30,7 +30,7 @@ from pathlib import Path
 from .util import ROOT, load_json, dump_json, raw_dir
 
 GT_DIR = ROOT / 'config' / 'groundtruth'
-OUT_DIR = ROOT / 'out' / 'groundtruth'
+OUT_DIR = ROOT / 'docs' / 'results' / 'groundtruth'
 
 # ---------------------------------------------------------------- ground truth and locations
 def flatten(truth):
@@ -137,9 +137,9 @@ def score(items, cfg, pools_from='atlas', log=print):
     want = {it['uid'] for it in items}
     pools = None
     if pools_from == 'atlas':
-        ip = ROOT / 'web' / 'data' / 'index.json'
-        if ip.exists(): pools = load_json(ip).get('pools')
-        if not pools: log('  no atlas pools in web/data/index.json; pooling over the ground-truth tehsils')
+        from .util import atlas_mws_pools
+        pools = atlas_mws_pools()
+        if not pools: log('  no published pools (knowledge/pools.json); pooling over the ground-truth tehsils')
     recs, _, _, meta = run(cfg, log=log, pools=pools, keep=lambda r: r['uid'] in want)
     SR = load_sheet_rules()
     by = {}
@@ -247,7 +247,7 @@ def combinations(items, by, mapping):
 
 def sample_rates(mapping, log=print):
     """Share of the atlas sample MWS (the pools districts of config/locations.json) where each rule set and combination fires.
-    Cached in out/groundtruth/sample_rates.json, keyed by a hash of the knowledge files."""
+    Cached in docs/results/groundtruth/sample_rates.json, keyed by a hash of the knowledge files."""
     import hashlib
     h = hashlib.sha1()
     for f in sorted((ROOT / 'knowledge').glob('*.json')) + [GT_DIR / 'pathways.json']:
@@ -259,7 +259,8 @@ def sample_rates(mapping, log=print):
         if c.get('key') == key: return c['rates']
     from .pipeline import run
     from .sheet import load_sheet_rules, evaluate_sheet
-    pools = load_json(ROOT / 'web' / 'data' / 'index.json').get('pools')
+    from .util import atlas_mws_pools
+    pools = atlas_mws_pools()
     log('  scoring the atlas sample for firing rates (cached afterwards) ...')
     from .util import with_role
     recs, _, _, _ = run(with_role(load_json(ROOT / 'config' / 'locations.json'), 'pools'), log=lambda *a: None, pools=pools)

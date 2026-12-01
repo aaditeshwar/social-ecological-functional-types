@@ -22,7 +22,7 @@ def _iv():
 
 def run(locations=None, knowledge_dir=None, log=print, answers=None, pools=None, keep=None, pool_filter=None):
     """answers: optional {mws_uid: {question_id: option_id}} from community meetings.
-    pools: fixed pooled-percentile thresholds (e.g. the atlas's, from web/data/index.json) instead of
+    pools: fixed pooled-percentile thresholds (the published ones, knowledge/pools.json) instead of
     pooling over this run; used to score new locations with the same thresholds as the atlas.
     keep: optional callable(record) -> bool; records it rejects are dropped before scoring.
     pool_filter: optional callable(record) -> bool; when the pools are computed here, only these records are pooled
