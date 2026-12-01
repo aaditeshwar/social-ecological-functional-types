@@ -125,6 +125,12 @@ def _crop(src, cropable, n):
     with np.errstate(invalid='ignore', divide='ignore'):
         return {'ci': (s + 2 * d + 3 * t) / c, 'multi': (d + t) / cropped, 'nonkharif': (d + t + snk) / c, 'cropped': cropped / c}
 
+def cropable_ever(z):
+    """The zone's cropland ever cropped. CoRE Stack names the field by its year span
+    (total_cropable_area_ever_hydroyear_2017_2024, then ..._2017_2025 in the November 2026 layers)."""
+    k = max((k for k in z if k.startswith('total_cropable_area_ever_hydroyear')), default=None)
+    return z.get(k) if k else None
+
 def load_panel(wcfg, years, log=print):
     from ..wb.build import build_tehsil
     from ..wb.run import dedupe, in_run
@@ -138,7 +144,7 @@ def load_panel(wcfg, years, log=print):
             bs, _ = build_tehsil(dd['state'], dd['district'], t, types, log=lambda *a: None); nt += 1
             for b in bs:
                 z = b.get('zoi') or {}
-                b['zoi'] = {k: z.get(k) for k in CROP_KEYS + ['total_cropable_area_ever_hydroyear_2017_2024', 'zoi_area', 'cropping_intensity']} if z else None
+                b['zoi'] = dict({k: z.get(k) for k in CROP_KEYS + ['zoi_area', 'cropping_intensity']}, cropable_ever=cropable_ever(z)) if z else None
                 B.append({k: b.get(k) for k in keep})
             for name in ('croppingintensity_annual.json', 'croppingdrought_kharif.json'):
                 p = d / name
@@ -189,11 +195,11 @@ def make_units(B, MWS, S, log=print):
             share = np.mean(np.array(nb), axis=0)
             valid = [y for y in Y[:yi[E]] if share[yi[y]] >= A['neighbour_wet_share'] and not dwk.get(y, 0) >= DW]
         z = b.get('zoi')
-        zo = _crop(z, z.get('total_cropable_area_ever_hydroyear_2017_2024'), NY) if z and z.get('cropping_intensity') else None
+        zo = _crop(z, z.get('cropable_ever'), NY) if z and z.get('cropping_intensity') else None
         U.append({'id': b['wb_id'], 'type': b['type'], 'state': b['state'], 'district': b['district'], 'tehsil': b['tehsil'], 'mws': m,
                   'area': b['area_ha'], 'xy': b.get('centroid'), 'E': E, 'persist': persist, 'valid_pre': valid, 'zoi': zo,
                   'zoi_area': (z or {}).get('zoi_area'), 'so': b.get('stream_order'), 'catch': b.get('catchment_ha'),
-                  'cropable': (z or {}).get('total_cropable_area_ever_hydroyear_2017_2024'), 'zraw': z,
+                  'cropable': (z or {}).get('cropable_ever'), 'zraw': z,
                   'k': b.get('k'), 'kr': b.get('kr'), 'krz': b.get('krz'),
                   'dweeks': np.array([float(dwk.get(y, np.nan)) for y in Y]), 'mwsb': _mwsb(m, MWS, Y)})
     # background: the home MWS's cropping without the ZoI cropland of waterbodies that appeared from first_appearance
@@ -202,7 +208,7 @@ def make_units(B, MWS, S, log=print):
         z = u['zraw']
         if not z or not u['mws'] or u['E'] < S['years']['first_appearance'] or not z.get('cropping_intensity'): continue
         for k in CROP_KEYS: sub[u['mws']][k] += _arr(z.get(k), NY, zero=True)
-        sub[u['mws']]['cropable'] += z.get('total_cropable_area_ever_hydroyear_2017_2024') or 0
+        sub[u['mws']]['cropable'] += z.get('cropable_ever') or 0
     bg = {}
     for m, M in MWS.items():
         if not M.get('crop'): continue

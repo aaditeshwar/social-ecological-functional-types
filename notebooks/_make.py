@@ -93,7 +93,7 @@ write('02_analyse_waterbody.ipynb', [
     md('# Analyse a waterbody\n\nNeeds watershed datasets **and** `swb_layers.json.gz` for Godda in `data/raw`.\n\n`intro_note` covers type, size, water presence, likely uses and stresses. `kind="waterbody-impact"` is a separate call: recorded works (or a supplied intervention) against similar untreated waterbodies.'),
     code(SETUP + '''
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
-r = s.analyse("waterbody", state="Jharkhand", district="Godda", uid="9628377", fetch=False)
+r = s.analyse("waterbody", state="Jharkhand", district="Godda", uid="4327904", fetch=False)
 print(r.identity)
 print("intro_note:", r.intro_note)
 print("type", r.type, "status", r.status)
@@ -106,7 +106,7 @@ print("interventions", [(x["fit"], x["name"]) for x in r.interventions[:8]])''')
     code('''# Impact of a recorded work on this waterbody (registry), or skip if this district has none.
 from core_seft import CacheMiss, CoreSeftError
 try:
-    imp = s.analyse("waterbody-impact", state="Jharkhand", district="Godda", uid="9628377", fetch=False)
+    imp = s.analyse("waterbody-impact", state="Jharkhand", district="Godda", uid="4327904", fetch=False)
     print("kind", type(imp).__name__ if not isinstance(imp, dict) else "dict")
     if isinstance(imp, dict):
         print("source", imp.get("source"), "screened", imp.get("screened"))
@@ -118,7 +118,7 @@ try:
 except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
     print("waterbody-impact skipped:", type(e).__name__, e)
 # With a supplied intervention instead of the registry:
-# s.analyse("waterbody-impact", state="Jharkhand", district="Godda", uid="9628377",
+# s.analyse("waterbody-impact", state="Jharkhand", district="Godda", uid="4327904",
 #           intervention={"type": "desilting", "year": 2023, "volume_m3": 10000}, fetch=False)'''),
 ])
 
@@ -197,7 +197,7 @@ except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
     code('''# Desilting: needs an existing waterbody and volume_m3.
 try:
     d = s.predict_impact("desilting", state="Maharashtra", district="Pune",
-                         waterbody=7806220, volume_m3=5000, fetch=False)
+                         waterbody=3229973, volume_m3=5000, fetch=False)
     print("predicted weeks", d["predicted"], "range95_single", d.get("range95_single"))
 except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError, TypeError) as e:
     print("predict desilting skipped:", type(e).__name__, e)'''),
@@ -314,10 +314,10 @@ for g in ft["groups"]:
     ("12_301208", "Sundarpahari", "forest degradation"),
 ]
 WB = [
-    ("9611481", "village pond: siltation, fishery"),
-    ("9595704", "canal-fed: siltation / fishery"),
-    ("9633707", "canal tail shortfall"),
-    ("9628042", "river dry-season loss"),
+    ("4264202", "village pond: siltation, fishery"),
+    ("4263446", "canal-fed: siltation / fishery"),
+    ("4327869", "canal tail shortfall"),
+    ("4265201", "river dry-season loss"),
 ]
 written = []
 for uid, teh, why in MWS:

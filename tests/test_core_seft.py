@@ -141,10 +141,10 @@ class SessionOfflineTests(unittest.TestCase):
         with self.assertRaises(UnknownEntity):
             s.analyse('mws', state='Jharkhand', district='Godda', uid='12_313813', fetch=True)
         with self.assertRaises(UnknownEntity):
-            s.analyse('waterbody-impact', state='Maharashtra', district='Pune', uid='7806220', fetch=True)
+            s.analyse('waterbody-impact', state='Maharashtra', district='Pune', uid='3229973', fetch=True)
         with self.assertRaises(CacheMiss):
             s.analyse('waterbody-impact', state='Maharashtra', district='Pune', tehsil='Daund',
-                      uid='7806220', fetch=False)
+                      uid='3229973', fetch=False)
 
     def test_find_wb_by_fragment_id(self):
         from core_seft import Session
@@ -201,20 +201,20 @@ class SessionOfflineTests(unittest.TestCase):
         from core_seft import Session
         s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
                     log=lambda *a, **k: None)
-        r = s.analyse('waterbody', state='Jharkhand', district='Godda', uid='9628377', fetch=False)
+        r = s.analyse('waterbody', state='Jharkhand', district='Godda', uid='4327904', fetch=False)
         self.assertEqual(r.kind, 'waterbody')
         self.assertTrue(r.questions)
         self.assertIn('must_ask', r.questions[0])
         self.assertTrue(any(q.get('form') == 'waterbody' for q in r.commons_connect))
         self.assertTrue(r.identity.get('type_label'))
-        # tehsil= is the fetch grain, not a filter: 9628377 is listed in Basantrai's layer but sits in Pathargama
+        # tehsil= is the fetch grain, not a filter: 4327904 is listed in Basantrai's layer but sits in Pathargama
         r2 = s.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai',
-                       uid='9628377', fetch=False)
-        self.assertEqual(str(r2.uid), '9628377')
+                       uid='4327904', fetch=False)
+        self.assertEqual(str(r2.uid), '4327904')
         self.assertEqual(r2.tehsil, 'Pathargama')
         r3 = s.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai',
-                       uid='9611481', fetch=False)
-        self.assertEqual(str(r3.uid), '9611481')
+                       uid='4264443', fetch=False)
+        self.assertEqual(str(r3.uid), '4264443')
         self.assertEqual(r3.tehsil, 'Basantrai')
 
 

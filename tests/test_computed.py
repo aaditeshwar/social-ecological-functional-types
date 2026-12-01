@@ -76,8 +76,8 @@ class SessionLayer(unittest.TestCase):
             self.assertEqual(r1.intro_note, r2.intro_note)
             s2.clear_memory()
             from core_seft import UnknownEntity
-            with self.assertRaises(UnknownEntity) as cm:          # a new-numbering id against the old snapshot
-                s2.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai', uid='4264216', fetch=False)
+            with self.assertRaises(UnknownEntity) as cm:          # an id of the numbering before November 2026
+                s2.analyse('waterbody', state='Jharkhand', district='Godda', tehsil='Basantrai', uid='9611481', fetch=False)
             self.assertIn('waterbodies(', str(cm.exception))
             L = s2.waterbodies('Jharkhand', 'Godda', 'Basantrai', fetch=False)
             self.assertTrue(L and L[0]['area_ha'] >= L[-1]['area_ha'])

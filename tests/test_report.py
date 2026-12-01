@@ -246,7 +246,7 @@ class ReportSessionTests(unittest.TestCase):
         if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'swb_layers.json.gz').exists():
             self.skipTest('Godda waterbody layers not present')
         page = self.s.report('waterbody', state='Jharkhand', district='Godda',
-                             uid='9628377', persona='officer', fetch=False)
+                             uid='4327904', persona='officer', fetch=False)
         d = page.to_dict()
         self.assertEqual(d['kind'], 'waterbody')
         self.assertEqual(d['persona'], 'officer')
