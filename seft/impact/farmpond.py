@@ -125,11 +125,8 @@ def _crop(src, cropable, n):
     with np.errstate(invalid='ignore', divide='ignore'):
         return {'ci': (s + 2 * d + 3 * t) / c, 'multi': (d + t) / cropped, 'nonkharif': (d + t + snk) / c, 'cropped': cropped / c}
 
-def cropable_ever(z):
-    """The zone's cropland ever cropped. CoRE Stack names the field by its year span
-    (total_cropable_area_ever_hydroyear_2017_2024, then ..._2017_2025 in the November 2026 layers)."""
-    k = max((k for k in z if k.startswith('total_cropable_area_ever_hydroyear')), default=None)
-    return z.get(k) if k else None
+from ..wb.layers import cropable_ever   # noqa: E402  (the ZoI cropland field, under either year span)
+
 
 def load_panel(wcfg, years, log=print):
     from ..wb.build import build_tehsil

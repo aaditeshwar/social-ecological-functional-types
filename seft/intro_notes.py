@@ -166,13 +166,14 @@ def unit_env(recs, label, A, C, T, SC):
 
 # ---------------------------------------------------------------- waterbodies
 
-def _weeks(b):
-    """Weeks of water per year from the yearly seasonal shares, rounded to whole % as in the atlas bundles."""
+def _weeks(b, n=None):
+    """Weeks of water per year from the yearly seasonal shares, rounded to whole % as in the atlas bundles.
+    n: years in the series (2017-2024 before the November 2026 layers, 2017-2025 since)."""
     out = []
-    for i in range(len(YEARS)):
-        k = (b.get('k') or [None] * 8)[i] if i < len(b.get('k') or []) else None
+    for i in range(n or len(YEARS)):
+        k = b['k'][i] if i < len(b.get('k') or []) else None
         if k is None or (isinstance(k, float) and math.isnan(k)): out.append(None); continue
-        v = [(b.get(s) or [None] * 8)[i] if i < len(b.get(s) or []) else None for s in ('k', 'kr', 'krz')]
+        v = [b[s][i] if i < len(b.get(s) or []) else None for s in ('k', 'kr', 'krz')]
         v = [0 if x is None or (isinstance(x, float) and math.isnan(x)) else _r(x) for x in v]
         out.append(17.3 * sum(v) / 100)
     return out
@@ -198,10 +199,13 @@ def wb_env(b, K, works=None, intervention_label='desilting'):
     types = {t['id']: t for t in K['types']['types']}
     T = types.get(b.get('type')) or {'label': b.get('type') or 'waterbody', 'in_scope': False}
     env = dict(b.get('vars') or {})
-    wk = _weeks(b); we, wl = _mean(wk[:4]), _mean(wk[4:])
+    yrs = [int(y) for y in (b.get('years') or YEARS)]
+    wk = _weeks(b, len(yrs)); we, wl = _mean(wk[:4]), _mean(wk[4:])
+    span = lambda ys: f'{ys[0]}-{ys[-1]}' if len(ys) > 1 else (str(ys[0]) if ys else '')
     env.update(type=b.get('type'), type_label=plain_label(T['label']).lower(), in_scope=bool(T.get('in_scope')),
                status=_status_code(b), area_ha=round(b.get('area_ha') or 0, 2), stream_order=b.get('stream_order'),
-               n_years=len(YEARS), tehsil=b.get('tehsil'), weeks_mean=_mean(wk), weeks_early=we, weeks_late=wl,
+               n_years=len(yrs), early_span=span(yrs[:4]), late_span=span(yrs[4:]),
+               tehsil=b.get('tehsil'), weeks_mean=_mean(wk), weeks_early=we, weeks_late=wl,
                weeks_change=(wl - we) if we is not None and wl is not None else None)
     rl = {r['id']: r for r in K['roles']['roles']}
     ro = sorted(((k, round(v or 0, 2)) for k, v in (b.get('roles') or {}).items()), key=lambda x: -x[1])
@@ -240,7 +244,7 @@ def wb_unit_env(bodies, label, K, treated=None):
     env['types_text'] = join_and([f'{tl(t)} ({_group_in(n)})' for t, n in tys[:4]])
     code = [_status_code(b) for b in sc]
     env.update(pct_regular=_pct(code.count('r'), len(sc)), pct_rarely=_pct(code.count('x'), len(sc)), n_recent=code.count('n'))
-    wk = sorted(x for x in (_mean(_weeks(b)) for b in sc) if x is not None)
+    wk = sorted(x for x in (_mean(_weeks(b, len(b.get('years') or YEARS))) for b in sc) if x is not None)
     env['weeks_median'] = wk[len(wk) // 2] if wk else None
     summer = sum(1 for b in sc if ((b.get('vars') or {}).get('krz_mean') or 0) >= 30)
     env.update(n_summer=summer, pct_summer=_pct(summer, len(sc)))

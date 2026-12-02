@@ -6,8 +6,8 @@
    "variables": "every waterbody variable in variables.json, by id (years_wet, first_wet_year, k_mean, kr_mean, krz_mean, retention_kr, retention_krz, k_early, k_late, late_to_early, drought_fill_ratio, zoi_ci_mean, ...); missing values are null",
    "type, type_label, in_scope": "type id after community answers, its label in lower case, and whether the type is assessed",
    "status, status_label": "r (holds water regularly), x (rarely), n (new since 2022), d (never wet); and its label in lower case",
-   "area_ha, stream_order, n_years": "area in ha, Strahler stream order, years in the series (8)",
-   "weeks_mean, weeks_early, weeks_late, weeks_change": "weeks of water a year (17.3 x the sum of the seasonal shares / 100): mean over all years, over 2017-2020, over 2021-2024, and late minus early",
+   "area_ha, stream_order, n_years, early_span, late_span": "area in ha, Strahler stream order, years in the series (2017-2025 since the November 2026 layers), the first four years and the rest as text (2017-2020, 2021-2025)",
+   "weeks_mean, weeks_early, weeks_late, weeks_change": "weeks of water a year (17.3 x the sum of the seasonal shares / 100): mean over all years, over the first four years (early_span), over the rest (late_span), and late minus early",
    "n_roles, roles_text, role_top_label, role_top": "roles at 0.5 or more (count and labels), and the strongest role with its value (0-1)",
    "n_stress, stress_text, n_severe, n_opp, opp_text": "observed stresses that are present after answers (count and up to three labels, strongest first), how many are severe, and the same for opportunities",
    "n_works, works_text": "recorded interventions on this waterbody (count, and type with years)",
@@ -64,11 +64,11 @@
    },
    {
     "when": "status == 'r' and weeks_change >= 4",
-    "text": "It has held water longer in recent years: about {weeks_late} weeks a year in 2021-2024 against {weeks_early} in 2017-2020."
+    "text": "It has held water longer in recent years: about {weeks_late} weeks a year in {late_span} against {weeks_early} in {early_span}."
    },
    {
     "when": "status == 'r' and weeks_change <= -4",
-    "text": "It has held water for less time in recent years: about {weeks_late} weeks a year in 2021-2024 against {weeks_early} in 2017-2020."
+    "text": "It has held water for less time in recent years: about {weeks_late} weeks a year in {late_span} against {weeks_early} in {early_span}."
    },
    {
     "when": "in_scope and n_roles > 0",

@@ -15,6 +15,16 @@ GeoServer runs on port 8443. Run this where that port is reachable (it is not fr
 import datetime, gzip, json, re
 from pathlib import Path
 from ..util import ROOT, load_json, raw_dir, gs_slug, iter_locations
+
+
+def cropable_ever(z):
+    """A zone of influence's cropland ever cropped, in ha. CoRE Stack names the field by its year span
+    (total_cropable_area_ever_hydroyear_2017_2024, then ..._2017_2025 in the November 2026 layers); the older
+    layers also carried it in m2 as `sum`."""
+    if not z: return None
+    k = max((k for k in z if k.startswith('total_cropable_area_ever_hydroyear')), default=None)
+    if k and z.get(k) is not None: return z[k]
+    return z['sum'] / 1e4 if z.get('sum') else None
 from ..fetch import wfs
 
 LAYERS_FILE = 'swb_layers.json.gz'

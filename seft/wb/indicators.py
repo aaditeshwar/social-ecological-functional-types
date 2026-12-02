@@ -41,7 +41,8 @@ def compute(b, prof, drought, ref=None):
     kd = [x for y, x in zip(years, k) if dmap.get(y) is True]
     kn = [x for y, x in zip(years, k) if dmap.get(y) is False]
     z = b.get('zoi') or {}
-    tot = z.get('total_cropable_area_ever_hydroyear') or z.get('sum') and z['sum'] / 1e4
+    from .layers import cropable_ever
+    tot = cropable_ever(z)
     dbl = [(_vals([d])[0] if _vals([d]) else 0) + (_vals([t])[0] if _vals([t]) else 0)
            for d, t in zip(z.get('doubly_cropped_area') or [], z.get('triply_cropped_area') or [])]
     p = prof.get(b.get('home_mws')) or {}
