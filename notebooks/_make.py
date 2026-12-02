@@ -141,6 +141,32 @@ t = s.analyse("tehsil", state="Jharkhand", district="Godda", tehsil="Basantrai",
 print("tehsil intro_note:", t.intro_note)
 print("tehsil mix", t.mix["dominant"], "n_mws", t.identity["n_mws"])
 print("questions", t.questions)'''),
+    md('## Every unit of a tehsil in one call\n\n`s.tehsil_entities(kind, state=, district=, tehsil=)` returns every micro-watershed (`kind="mws"`), village (`"village"`) or waterbody (`"waterbody"` or `"wb"`) of the tehsil, from the district\'s saved results: for a map or a list. Each row has the same `intro_note` as `analyse` for that unit, `note_fields` (the values the note is written from) and the stress or rule outputs. `status` is what the data say, `intensity` (0-100) how strongly, `posterior` the probability that the stress is present (from the data alone here, since no answers are given) and `band` its name: confirmed (0.8+), likely (0.5+), uncertain (0.25+), unlikely. Questions, Commons Connect forms and interventions are left out; `analyse` one unit for those.'),
+    code('''M = s.tehsil_entities("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", fetch=False)
+print(M["kind"], M["n"], "MWS;", M["library_version"], M["knowledge_version"])
+for m in M["entities"][:5]:
+    print(m["uid"], m["mix"]["dominant"], [(o["label"], o["intensity"], o["band"]) for o in m["observed_stresses"]])
+m = M["entities"][0]
+print(m["intro_note"])
+print("note_fields:", sorted(m["note_fields"]))
+print("pathways:", [(p["id"], p["status"], p["intensity"], p["posterior"], p["band"]) for p in m["pathways"][:4]])
+print("signals:", [(x["id"], x["on"], x["value"], x["threshold"]) for x in m["signals"][:4]])'''),
+    code('''V = s.tehsil_entities("village", state="Jharkhand", district="Godda", tehsil="Basantrai", fetch=False)
+print(V["n"], "villages")
+v = V["entities"][0]
+print(v["name"], v["uid"], v["population"])
+print(v["intro_note"])
+print([(x["uid"], round(x["share"], 2), [o["label"] for o in x.get("observed_stresses") or []]) for x in v["mws"]])'''),
+    code('''import collections
+W = s.tehsil_entities("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", fetch=False)
+print(W["n"], "waterbodies (largest first)")
+print(collections.Counter(w["type"] for w in W["entities"]).most_common())
+w = next(w for w in W["entities"] if any(r["on"] for r in w["rules"]))
+print(w["uid"], w["type_label"], w["status"], w["area_ha"], "ha")
+print(w["intro_note"])
+for r in w["rules"]:
+    if r["status"] != "not applicable":
+        print(" ", r["id"], r["status"], "on" if r["on"] else "off", r["intensity"], r["band"], r["signals"])'''),
 ])
 
 write('04_fetch_and_knowledge.ipynb', [

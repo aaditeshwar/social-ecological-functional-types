@@ -16,6 +16,16 @@ print(w.identity.get("type_label"), w.status, w.tehsil)
 v = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)
 print(v.intro_note)
 
+# every MWS, village and waterbody of the tehsil, one call per kind (core-seft 0.4.4+)
+M = s.tehsil_entities("mws", state="Jharkhand", district="Godda", tehsil="Basantrai")
+print(M["n"], "MWS:", [(m["uid"], [(o["label"], o["intensity"], o["band"]) for o in m["observed_stresses"]])
+                       for m in M["entities"][:3]])
+V = s.tehsil_entities("village", state="Jharkhand", district="Godda", tehsil="Basantrai")
+print(V["n"], "villages; first:", V["entities"][0]["name"], "-", V["entities"][0]["intro_note"])
+W = s.tehsil_entities("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai")
+print(W["n"], "waterbodies; largest:", W["entities"][0]["uid"], W["entities"][0]["type"],
+      [r["id"] for r in W["entities"][0]["rules"] if r["on"]])
+
 s.report("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813",
          persona="facilitator").save("reports/mws_12_313813.html", embed=False)
 s.report("waterbody", state="Jharkhand", district="Godda", uid=wb_uid).save(f"reports/wb_{wb_uid}.html", embed=False)
@@ -23,10 +33,11 @@ s.report("village", state="Jharkhand", district="Godda", uid=357120,
          persona="officer").save("reports/village_357120_officer/", embed=False)
 
 # --- Pune / Daund ---
-# 3229891: the Bhandgaon tank desilted in 2024 (old id 7805722 in the registry)
-imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="3229891",
-                intervention={"type": "desilting", "year": 2024, "volume_m3": 30736})
-for rec in imp["records"]:
+# 3229891: the Bhandgaon tank desilted in 2024, a work in the registry (downloaded from GitHub on first use).
+# Until main has the re-linked registry, add intervention={"type": "desilting", "year": 2024, "volume_m3": 30736}.
+imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="3229891")
+print(imp.get("source"), imp.get("message"))
+for rec in imp.get("records") or []:
     print(rec.get("verdict"), rec.get("note"))
 
 d = s.predict_impact("desilting", state="Maharashtra", district="Pune", tehsil="Daund",
