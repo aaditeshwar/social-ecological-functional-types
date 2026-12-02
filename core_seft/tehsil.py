@@ -75,9 +75,18 @@ def tehsil_mws(session, state, district, tehsil, fetch=True):
     recs, _, _, _ = session._score_mws(state, district, tehs, fetch=fetch)
     kn = session._knowledge()
     spec = note_rules('watershed').get('mws'); keys = note_keys(spec)
-    rows = [mws_row(r, kn, spec, keys, district) for r in recs if tehsil in (r.get('tehsils') or [r.get('tehsil')])]
-    rows.sort(key=lambda x: x['uid'])
-    return _header(session, 'mws', state, district, tehsil, rows)
+    rows = []
+    for r in recs:
+        if tehsil in (r.get('tehsils') or [r.get('tehsil')]):
+            row = mws_row(r, kn, spec, keys, district)
+            # home: the tehsil holding most of its village area (seft.load), the only tehsil whose rollup counts it;
+            # shared: it straddles the boundary and its home is a neighbouring tehsil
+            row['in_tehsil'] = 'home' if r.get('tehsil') == tehsil else 'shared'
+            rows.append(row)
+    rows.sort(key=lambda x: (x['in_tehsil'] != 'home', x['uid']))
+    out = _header(session, 'mws', state, district, tehsil, rows)
+    out['n_home'] = sum(x['in_tehsil'] == 'home' for x in rows)
+    return out
 
 
 # ------------------------------------------------------------------ villages

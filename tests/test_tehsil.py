@@ -29,6 +29,8 @@ class TehsilCalls(unittest.TestCase):
         one = self.s.analyse('mws', state='Jharkhand', district='Godda', tehsil='Basantrai', uid='12_313813', fetch=False)
         self.assertEqual(r['intro_note'], one.intro_note)
         self.assertEqual([o['id'] for o in r['observed_stresses']], [o['id'] for o in one.observed_stresses])
+        self.assertEqual(M['n_home'], sum(x['in_tehsil'] == 'home' for x in M['entities']))
+        self.assertTrue(all(x['tehsil'] == 'Basantrai' for x in M['entities'] if x['in_tehsil'] == 'home'))
         self.assertIn('dom_label', r['note_fields']); self.assertIn('stress_text', r['note_fields'])
         self.assertTrue(all('intensity' in p and 'signals_on' in p for p in r['pathways']))
         self.assertTrue(all(o['band'] for o in r['observed_stresses'] if o['posterior'] is not None))
