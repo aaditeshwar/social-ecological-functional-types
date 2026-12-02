@@ -1,5 +1,5 @@
 """core-seft: on-demand analysis of CoRE Stack micro-watersheds, waterbodies, tehsils and districts."""
-__version__ = "0.4.5"
+__version__ = "0.4.6"
 
 from .errors import CacheMiss, CoreSeftError, KnowledgeError, UnknownEntity
 from .session import Session, analyse, configure, predict_impact, site_suitability, report
