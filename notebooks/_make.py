@@ -90,36 +90,30 @@ print("far:", dev["far"])"""),
 ])
 
 write('02_analyse_waterbody.ipynb', [
-    md('# Analyse a waterbody\n\nNeeds watershed datasets **and** `swb_layers.json.gz` for Godda in `data/raw`.\n\n`intro_note` covers type, size, water presence, likely uses and stresses. `kind="waterbody-impact"` is a separate call: recorded works (or a supplied intervention) against similar untreated waterbodies.'),
-    code(SETUP + '''
+    md('# Analyse a waterbody\n\nNeeds watershed datasets **and** `swb_layers.json.gz` for Godda in `data/raw` (both kept in git for the example tehsils). Ids are those of the CoRE Stack layers, renumbered in November 2026; `s.waterbodies("Jharkhand", "Godda", "Basantrai")` lists the ids in a cache.\n\nThe example is `4265298`, a 0.8 ha village pond at Susti in Basantrai (MWS 12_318701) that is shrinking and fails in drought years. `tehsil=` names the tehsil to download on a miss; the waterbody\'s own tehsil is the one that holds its centre.\n\n`intro_note` covers type, size, water presence, likely uses and stresses. `kind="waterbody-impact"` (notebook 05) is a separate call: recorded works, or a supplied intervention, against similar untreated waterbodies.'),
+    code(SETUP + """
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
-r = s.analyse("waterbody", state="Jharkhand", district="Godda", uid="4327904", fetch=False)
-print(r.identity)
+r = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="4265298", fetch=False)
+print({k: r.identity.get(k) for k in ("uid", "type_label", "status", "area_ha", "home_mws", "tehsil", "villages")})
 print("intro_note:", r.intro_note)
-print("type", r.type, "status", r.status)
 print("roles", r.roles)
 print("home mix", (r.mix or {}).get("dominant"))
-print("home context", r.context)
 print("notes", [n["id"] for n in r.notes])
 print("schemes", [x["name"] for x in r.schemes[:8]])
-print("interventions", [(x["fit"], x["name"]) for x in r.interventions[:8]])'''),
-    code('''# Impact of a recorded work on this waterbody (registry), or skip if this district has none.
-from core_seft import CacheMiss, CoreSeftError
-try:
-    imp = s.analyse("waterbody-impact", state="Jharkhand", district="Godda", uid="4327904", fetch=False)
-    print("kind", type(imp).__name__ if not isinstance(imp, dict) else "dict")
-    if isinstance(imp, dict):
-        print("source", imp.get("source"), "screened", imp.get("screened"))
-        recs = imp.get("records") or []
-        print("n records", len(recs))
-        if recs:
-            print("note:", recs[0].get("note"))
-            print("verdict:", recs[0].get("verdict"))
-except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
-    print("waterbody-impact skipped:", type(e).__name__, e)
-# With a supplied intervention instead of the registry:
-# s.analyse("waterbody-impact", state="Jharkhand", district="Godda", uid="4327904",
-#           intervention={"type": "desilting", "year": 2023, "volume_m3": 10000}, fetch=False)'''),
+print("interventions", [(x["fit"], x["name"]) for x in r.interventions[:8]])"""),
+    code("""# Community answers re-assess its rules: villagers say it was desilted recently and still served most
+# fields in the last drought, so neither stress holds up.
+print([(q["id"], q["text"][:80]) for q in r.questions[:6]])
+r2 = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="4265298", fetch=False,
+               answers={"wbq_silt": "little", "wbq_drought": "enough"})
+print("answers", r2.answers_applied)
+print("notes after", [n["id"] for n in r2.notes])
+print("intro_note after:", r2.intro_note)"""),
+    code("""# A waterbody on a tehsil boundary: 4327904 is listed in Basantrai's layer but its centre lies in Pathargama,
+# so it belongs to Pathargama (a 5.6 ha headwater pond that is silting up).
+b = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="4327904", fetch=False)
+print(b.tehsil, b.identity["type_label"], [n["id"] for n in b.notes])
+print(b.intro_note)"""),
 ])
 
 write('03_district_and_tehsil.ipynb', [
@@ -220,21 +214,46 @@ try:
     print("caution:", p.get("caution"))
 except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
     print("predict new_pond skipped:", type(e).__name__, e)'''),
-    code('''# Desilting: needs an existing waterbody and volume_m3.
+    code('''# Desilting: needs an existing waterbody and volume_m3. 3230063 is a 7.6 ha on-stream tank in Daund that is
+# silting up and has no recorded work.
 try:
-    d = s.predict_impact("desilting", state="Maharashtra", district="Pune",
-                         waterbody=3229973, volume_m3=5000, fetch=False)
+    d = s.predict_impact("desilting", state="Maharashtra", district="Pune", tehsil="Daund",
+                         waterbody="3230063", volume_m3=5000, fetch=False)
     print("predicted weeks", d["predicted"], "range95_single", d.get("range95_single"))
+    print(d.get("note"))
 except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError, TypeError) as e:
     print("predict desilting skipped:", type(e).__name__, e)'''),
+    md('## Observed impact of desilting\\n\\nThe works recorded in `data/registries/` (the library downloads them from the repository on GitHub when a data folder has none) are compared with similar untreated waterbodies nearby, before and after the work. Daund has six recorded works: `3229891` (an 8.3 ha tank at Bhandgaon, desilted in 2024) and `3229973` (a 1.1 ha headwater pond at Bharatgaon, desilted in 2023) are two of them.'),
+    code('''for uid in ("3229891", "3229973"):
+    try:
+        imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid=uid, fetch=False)
+        print(uid, "source:", imp.get("source"), imp.get("message") or "")
+        for rec in imp.get("records") or []:
+            print("  verdict:", rec.get("verdict"))
+            print("  ", rec.get("note"))
+    except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
+        print("waterbody-impact skipped:", type(e).__name__, e)
+# A work not in a registry is passed in (here the same Bhandgaon work, as a check):
+# s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", uid="3229891",
+#           intervention={"type": "desilting", "year": 2024, "volume_m3": 30736}, fetch=False)'''),
     code('''# Observed impact of registered works in a tehsil (the first call in a district computes and saves its results; later calls read them).
 try:
     imp = s.analyse("waterbody-impact", state="Maharashtra", district="Pune", tehsil="Daund", fetch=False)
     if isinstance(imp, dict):
         avg = imp.get("average") or {}
         print("n", avg.get("n"), "note:", avg.get("note"))
+        print([(r["wb_id"], r["type"], r["verdict"]) for r in imp.get("records") or []])
 except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
     print("waterbody-impact skipped:", type(e).__name__, e)'''),
+    md('## Observed impact of new farm ponds\\n\\nNew ponds (first wet in 2019 or later) were assessed by `impact-farmpond`: the cropping intensity of their zone of influence before and after, against similar zones without a new pond. The library does not list them one by one (the atlas does), but `predict_impact("new_pond")` returns the most similar assessed ponds with their observed effect, and the group it falls in.'),
+    code('''try:
+    p = s.predict_impact("new_pond", state="Maharashtra", district="Pune", tehsil="Daund", mws="18_63286",
+                         type="farm_pond", area_ha=0.3, lined=True, fetch=False)
+    print("assessed farm ponds in the model:", p["model"]["n"])
+    for x in p["similar"][:5]:
+        print(f"  {x['waterbody']} ({x['district']}): first wet {x['first_wet']}, {x['lining']}, observed {x['effect']:+.1f} points of cropping intensity")
+except (CacheMiss, CoreSeftError, FileNotFoundError, KeyError) as e:
+    print("new_pond skipped:", type(e).__name__, e)'''),
     code('''# Site + predicted impact together, when the MWS is cached.
 try:
     both = s.site_suitability(
