@@ -296,7 +296,9 @@ def write_outputs(B, stats, types, K, pools, cfg, out, log=print):
                           'recent_ponds': sum(n for n, _ in rp.values()), 'recent_pond_mws': len(rp),
                           'rules': rates(bs, K, scope)})
         log(f"  {d['district']}: {len(bs)} waterbodies")
+    yrs = max((b.get('years') or [] for d in by.values() for b in d), key=len, default=[])
     index = {'knowledge': K, 'types': types, 'web_vars': WEB_VARS, 'env_ids': env_ids, 'mws_ids': mws_ids,
+             'years': [int(y) for y in yrs],
              'type_fields': ['wb_type', 'on_drainage', 'n_mws', 'has_drainage_fields', 'catchment_ratio'], 'status': STATUS, 'districts': districts, 'tehsil_stats': stats,
              'pools': {k: {t: [_num(a), _num(c)] for t, (a, c) in v.items()} for k, v in pools.items()},
              'rules': rates(B, K, scope)}

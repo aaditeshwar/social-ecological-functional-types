@@ -190,7 +190,7 @@ function atlasSub(){const t=ATLAS_HEAD[S.atlas][1];
 const ATLAS_HEAD={ws:["Watershed Systems Atlas","Eight districts, 4,598 micro-watersheds. Each watershed is read as a mixture of farming and land-use systems; a causal knowledge graph turns its indicators into stresses, opportunities and matching government schemes."],
   cc:["Commons Connect","A field visit with the atlas: the landscape, resource mapping and planning forms of Commons Connect, with the questions ranked by how likely their answers are to change what the atlas infers."],
   vl:["Village Atlas","Each village with the micro-watersheds it falls in: every micro-watershed that holds at least a tenth of the village, and always the one that holds the most, with their summaries. Open a micro-watershed to see its full panel."],
-  wb:["Waterbody Atlas","Eight districts, 65,000 ponds, tanks and river reaches. Each waterbody is typed, read through eight years of the water it held, and checked for stresses and opportunities with interventions, community questions and schemes."]};
+  wb:["Waterbody Atlas","Eight districts, 65,000 ponds, tanks and river reaches. Each waterbody is typed, read through every year of the water it held, and checked for stresses and opportunities with interventions, community questions and schemes."]};
 
 const TABS=[["explore","Explore"],["graph","Knowledge graph"],["archetypes","System archetypes"],["rules","Observed stresses"],["interventions","Interventions"],["questions","Community questions"],["schemes","Schemes"],["method","Methodology"],["data","Data"]];
 
@@ -758,7 +758,7 @@ function wbNoteEnv(w,b,R){
   const wk=wWeeks(w), mean=a=>{const v=a.filter(x=>x!=null); return v.length?v.reduce((s,x)=>s+x,0)/v.length:null;};
   const we=mean(wk.slice(0,4)), wl=mean(wk.slice(4));
   Object.assign(env,{type:R.type,type_label:plainLabel(T.label).toLowerCase(),in_scope:!!T.in_scope,status:w.st,status_label:plainLabel((WSTC[w.st]||{}).label||"").toLowerCase(),
-    area_ha:w.a,stream_order:w.so,n_years:WYEARS.length,tehsil:w.teh,weeks_mean:mean(wk),weeks_early:we,weeks_late:wl,weeks_change:we!=null&&wl!=null?wl-we:null});
+    area_ha:w.a,stream_order:w.so,n_years:WYEARS.length,early_span:yspan(WYEARS.slice(0,4)),late_span:yspan(WYEARS.slice(4)),tehsil:w.teh,weeks_mean:mean(wk),weeks_early:we,weeks_late:wl,weeks_change:we!=null&&wl!=null?wl-we:null});
   const ro=Object.entries(R.roles||{}).sort((a,c)=>c[1]-a[1]), rl=id=>plainLabel((WROLE[id]||{}).label||id).toLowerCase();
   const strong=ro.filter(([,v])=>v>=0.5);
   Object.assign(env,{n_roles:strong.length,roles_text:joinAnd(strong.map(([id])=>rl(id))),role_top_label:ro[0]&&ro[0][1]>0?rl(ro[0][0]):"",role_top:ro[0]?ro[0][1]:0});
@@ -1510,12 +1510,14 @@ const W={tab:"explore", district:null, tehsil:null, wb:null, mws:null, mode:"typ
 try{const t=localStorage.getItem("wba_tab"); if(t) W.tab=t;}catch(e){}
 const WTABS=[["explore","Explore"],["graph","Knowledge graph"],["types","Waterbody types"],["rules","Observed stresses"],["interventions","Interventions"],["questions","Community questions"],["schemes","Schemes"],["impact","Impact assessment"],["method","Methodology"],["data","Data"]];
 if(!WTABS.some(t=>t[0]===W.tab)) W.tab="explore";
-const WYEARS=[2017,2018,2019,2020,2021,2022,2023,2024];
+let WYEARS=[2017,2018,2019,2020,2021,2022,2023,2024];   /* replaced by index.json years (2017-2025 since the November 2026 layers) */
+const yspan=ys=>ys.length?(ys.length>1?ys[0]+"–"+ys[ys.length-1]:String(ys[0])):"";
 const WTYPE_COL={river_reach:"#3b6fb6",canal_fed:"#7b6aa8",onstream_tank:"#1f7a74",small_onstream_pond:"#5fae9e",headwater_pond:"#a5803a",village_pond:"#c8642f",farm_pond:"#d6a51f",reservoir:"#8a958f",large_river:"#8a958f",unclassified:"#8a958f"};
 const WST_COL={r:"#2c6a9e",x:"#a9b3ae",n:"#e0751c",d:"#d4d9d6"};
 const WSIG={}, WROLE={}, WRULE={}, WTYPE={}, WSCH={}, WVAR={}, WTF={}, WDER={}, WQ={}, WSRC={}; let WSTC={}, WEIDX={}, WALLQ=[];
 const WCTX_DIM={ctx_rainfall:"rainfall",ctx_aquifer:"aquifer",ctx_terrain:"terrain",ctx_gw_category:"gw_category",ctx_canal:"canal",ctx_cropping:"cropping"};
 function wIndex(){
+  if(Array.isArray(WIDX&&WIDX.years)&&WIDX.years.length) WYEARS=WIDX.years.slice();
   WK.signals.signals.forEach(s=>WSIG[s.id]=s); WK.roles.roles.forEach(r=>WROLE[r.id]=r);
   WK.rules.rules.forEach(r=>WRULE[r.id]=r); WK.types.types.forEach(t=>WTYPE[t.id]=t);
   WK.schemes.schemes.forEach(s=>WSCH[s.id]=s); WK.variables.variables.forEach(v=>WVAR[v.id]=v);
@@ -1930,7 +1932,7 @@ function wPane(){
   if(!W.district){
     const tot=WIDX.districts.reduce((s,d)=>s+d.n,0), rp=WIDX.districts.reduce((s,d)=>s+d.recent_ponds,0);
     P.innerHTML=`<div class="block"><div class="eyebrow">Waterbody atlas</div><h2>${tot.toLocaleString("en-IN")} waterbodies in ${WIDX.districts.length} districts</h2>
-      <p>Each waterbody of ${WK.types.min_area_ha} ha or more is typed from its size, drainage position and catchment, read through eight years (2017–2024) of the water it held in kharif, rabi and summer, and checked against ${WK.rules.rules.length} rules for observed stresses and opportunities. Each rule carries interventions, questions to ask the community and the schemes that can fund the work. Community answers can change a waterbody's type and the probability of each stress.</p>
+      <p>Each waterbody of ${WK.types.min_area_ha} ha or more is typed from its size, drainage position and catchment, read through ${WYEARS.length} years (${yspan(WYEARS)}) of the water it held in kharif, rabi and summer, and checked against ${WK.rules.rules.length} rules for observed stresses and opportunities. Each rule carries interventions, questions to ask the community and the schemes that can fund the work. Community answers can change a waterbody's type and the probability of each stress.</p>
       <p>${rp.toLocaleString("en-IN")} waterbodies first held water in 2022 or later and have held water every year since: mostly farm ponds dug recently. They are shown as <b>recent ponds</b>, a sign of where pond-building schemes have reached.</p></div>
       <div class="cards">${WIDX.districts.map(d=>{const st={r:d.by_status.regular||0,x:d.by_status.rarely_wet||0,n:d.by_status.new||0};
         return `<button class="dcard" data-d="${esc(d.district)}"><b>${esc(d.district)}</b><span class="muted">${esc(d.state)} · ${d.tehsils.length} tehsils</span><span>${d.n.toLocaleString("en-IN")} waterbodies · <b>${d.recent_ponds}</b> recent ponds in ${d.recent_pond_mws} MWS</span>${statusBar(st).split("<div class=\"mixlist\">")[0]}</button>`}).join("")}</div>`;
@@ -2225,7 +2227,7 @@ function wPaneWb(P,w,d,b){
   P.innerHTML=`<div class="block"><div class="eyebrow">${esc(d.district)}, ${esc(d.state)}</div><h2>${wName(w)}</h2><div class="chips">${stPill(w.st)}<span class="chip">${esc(T.label)}</span>${changed?'<span class="chip">type from community answers</span>':""}</div>
     ${introNote(WK.notes&&WK.notes.waterbody,wbNoteEnv(w,b,R))}${stNote}<div class="tbl"><table><tbody>${facts.map(([l,v])=>`<tr><th>${l}</th><td>${v}</td></tr>`).join("")}
     <tr><th>Micro-watershed</th><td><button class="btn ghost" id="wgomws" style="padding:1px 8px">MWS ${esc(w.mws||"–")}</button> ${m&&m.recent_ponds?`· ${m.recent_ponds} recent ponds`:""}</td></tr></tbody></table></div></div>
-    <div class="block"><h3>Water held, 2017–2024</h3>${fillChart(w)}
+    <div class="block"><h3>Water held, ${yspan(WYEARS)}</h3>${fillChart(w)}
       ${kv.length?`<div class="tbl"><table><tbody>${kv.map(k=>`<tr><th>${wvref(k)}</th><td class="num">${wVal(k,R.env[k])}</td></tr>`).join("")}</tbody></table></div>`:""}</div>
     ${impBlockWb(w,b)}${fpBlockWb(w,b)}
     <div class="block" id="wtypeq"><div class="eyebrow">Waterbody type</div><h3>${esc(T.label)}</h3><p>${esc(T.description)}</p>
@@ -2452,7 +2454,7 @@ function iaDesilting(){
    <p>${esc(it.about||"")} Desilting should deepen a waterbody, so the question is whether it then holds water for longer. The method follows ${iaCite(["singh2026desilting"])}: each desilted waterbody is compared with similar untreated waterbodies nearby over the same years, and the result is placed among untreated waterbodies run through the same steps.</p>
    <h4>Data and registry</h4>
    <p>Works come from an intervention registry: ${regs.map(r=>`${esc(r.name)} (${r.n.toLocaleString("en-IN")} records, ${r.linked.toLocaleString("en-IN")} matched to atlas waterbodies)`).join("; ")}. Each record gives the location, year and often the volume of silt removed, and is matched to the atlas waterbody whose outline holds or lies nearest its point. A recorded volume that would mean an implausible depth over the waterbody marks a likely wrong match. ${esc(S.year_convention)}</p>
-   <p>Water comes from the CoRE Stack surface water layer (${iaCite(["core_stack"])}): for each waterbody and hydrological year 2017-2024, the share of its largest extent that held water in kharif (k), into rabi (kr) and into summer (krz).</p>
+   <p>Water comes from the CoRE Stack surface water layer (${iaCite(["core_stack"])}): for each waterbody and hydrological year ${yspan(WYEARS)}, the share of its largest extent that held water in kharif (k), into rabi (kr) and into summer (krz).</p>
    <h4>Outcomes</h4><ul>${S.outcomes.map(o=>`<li><b>${esc(o.label)}</b> = <span class="mono">${esc(o.expr)}</span>. ${esc(o.about)}</li>`).join("")}</ul>
    <h4>Controls</h4>
    <p>Up to ${M.n_controls} untreated waterbodies of the same atlas type within ${M.radius_km} km, outside the treated waterbody's own micro-watershed and more than ${M.exclude_near_treated_m} m from any waterbody treated in the same years. Among these candidates the nearest are chosen by Mahalanobis distance (${iaCite(["stuart2010"])}) on: log area, log catchment, stream order, rainfall and drought weeks in the pre years, rabi retention in the pre years, and the weeks of water in each pre year, so that controls had the same water history before the work. Waterbodies desilted later count as controls for the years before their own work (not yet treated). With fewer than ${M.min_controls} controls the work is not assessable. At least ${S.min_pre_years} pre years are needed.</p>
