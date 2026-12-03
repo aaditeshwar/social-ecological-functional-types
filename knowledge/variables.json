@@ -237,7 +237,15 @@
    "unit": "%",
    "label": "Kharif area sown (mean, % of reference)",
    "expr": "mean(drought.kharif_cropped_area)",
-   "description": "Mean kharif cropped area as a percentage of the reference kharif area (drought dataset), so values below 100 mean part of the kharif cropland went unsown."
+   "description": "Mean of the drought dataset's kharif_cropped_area. Since the 1 Dec 2026 data this is each year's kharif area as a % of the MWS's own mean (median 100), not of a reference cropland area, so it no longer measures unsown kharif land; the cropping-regime context uses kharif_sown_share instead."
+  },
+  {
+   "id": "kharif_sown_share",
+   "group": "agriculture",
+   "unit": "%",
+   "label": "Kharif area sown (mean, % of cropland)",
+   "expr": "div(mean(drought.kharif_cropped) * 10000, f_crop * area)",
+   "description": "Mean kharif cropped area (drought dataset, km², × 100 for ha) as a % of the MWS's LULC cropland (f_crop × area). Below 85 means part of the kharif cropland goes unsown. Replaces kharif_sown_mean in the cropping-regime context."
   },
   {
    "id": "dr_modsev_mean",
