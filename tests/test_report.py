@@ -24,7 +24,7 @@ class ReportKnowledgeTests(unittest.TestCase):
         # rules: first match per slot, unconditional default last; tehsil context in slot 1
         self.assertEqual(_rule_maps(pmaps['groundwater.over_extraction'], {'s_soge_stage'})[0],
                          ['lulc_irrigated', 'delta_g'])
-        self.assertEqual(_rule_maps(pmaps['groundwater.over_extraction'], {'ctx_hard_rock', 's_wl_fall'})[0],
+        self.assertEqual(_rule_maps(pmaps['groundwater.over_extraction'], {'ctx_hard_rock', 's_gw_deficit'})[0],
                          ['irrigated_lowland', 'delta_g'])
         self.assertEqual(_rule_maps(pmaps['groundwater.over_extraction'], {'ctx_hard_rock', 'ctx_flat'})[0],
                          ['lulc_irrigated'])

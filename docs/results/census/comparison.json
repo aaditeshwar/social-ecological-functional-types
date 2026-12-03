@@ -189,7 +189,7 @@
     ],
     "wb.siltation": [
      710,
-     16
+     15
     ]
    }
   }
@@ -243,12 +243,12 @@
   "Irrigation": {
    "n": 1545,
    "role_irrigation": [
-    0.32,
-    0.21
+    0.73,
+    0.5
    ],
    "role_drought_protection": [
     0.55,
-    0.45
+    0.44
    ],
    "role_fishery": [
     0.43,
@@ -266,8 +266,8 @@
   "Pisciculture": {
    "n": 1513,
    "role_irrigation": [
-    0.28,
-    0.23
+    0.77,
+    0.48
    ],
    "role_drought_protection": [
     0.42,
@@ -279,7 +279,7 @@
    ],
    "role_livestock": [
     0.01,
-    0.25
+    0.24
    ],
    "role_recharge_domestic": [
     0.32,
@@ -289,8 +289,8 @@
   "Ground water recharge": {
    "n": 2632,
    "role_irrigation": [
-    0.22,
-    0.28
+    0.5,
+    0.69
    ],
    "role_drought_protection": [
     0.48,
@@ -312,8 +312,8 @@
   "Domestic/Drinking": {
    "n": 371,
    "role_irrigation": [
-    0.28,
-    0.24
+    0.67,
+    0.57
    ],
    "role_drought_protection": [
     0.51,

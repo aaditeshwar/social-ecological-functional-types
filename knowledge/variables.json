@@ -382,14 +382,39 @@
    "unit": "m",
    "label": "Cumulative water-level change 2017-24",
    "expr": "sum(hydro.welldepth)",
-   "description": "Sum of the annual 'welldepth' column (storage change divided by specific yield). Positive = rise."
+   "description": "Sum of the annual 'welldepth' column, which CoRE Stack derives as storage change divided by specific yield. Shown for reference only: a vertical balance without lateral flow, magnified 30-50 times in low-yield aquifers."
   },
   {
    "id": "wl_trend",
    "group": "water",
    "unit": "m/yr",
    "label": "Water-level trend",
-   "expr": "slope(cumsum(hydro.welldepth))"
+   "expr": "slope(cumsum(hydro.welldepth))",
+   "description": "Slope of the cumulative water-level change; about the mean yearly change. Reference only (see wl_cum); the signals use dg_share."
+  },
+  {
+   "id": "dg_share",
+   "group": "water",
+   "unit": "share of rainfall",
+   "label": "Groundwater balance as a share of rainfall",
+   "expr": "div(mean(hydro.delta_g), mean(hydro.precipitation))",
+   "description": "Mean yearly ΔG divided by mean yearly rainfall, so a deficit counts for more where rain is scarce. Replaces the water-level trend (wl_trend) in the signals: same ranking within an aquifer, without the division by specific yield."
+  },
+  {
+   "id": "dg_trend",
+   "group": "water",
+   "unit": "mm/yr per yr",
+   "label": "Change in the yearly groundwater balance",
+   "expr": "slope(hydro.delta_g)",
+   "description": "Theil-Sen slope of yearly ΔG: whether the balance is getting worse. Over eight years it follows the rainfall sequence; read it with rain_trend."
+  },
+  {
+   "id": "rain_trend",
+   "group": "water",
+   "unit": "mm/yr per yr",
+   "label": "Rainfall trend",
+   "expr": "slope(hydro.precipitation)",
+   "description": "Theil-Sen slope of yearly rainfall, to read dg_trend against."
   },
   {
    "id": "swb_frac",

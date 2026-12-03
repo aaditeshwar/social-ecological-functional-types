@@ -331,20 +331,20 @@
    }
   },
   {
-   "id": "s_wl_fall",
+   "id": "s_gw_deficit",
    "kind": "stress",
-   "label": "Falling water level (modelled)",
-   "var": "wl_trend",
+   "label": "Groundwater balance in deficit (modelled)",
+   "var": "dg_share",
    "direction": "low",
    "thresholds": [
     {
      "when": "True",
-     "value": -0.2,
-     "severe": -0.4,
+     "value": -0.1,
+     "severe": -0.2,
      "sources": [
-      "cgwb_wlf"
+      "expert_judgement"
      ],
-     "note": "Equivalent to > 2 m (> 4 m) fall per decade."
+     "note": "A yearly storage loss of 10% (20%) of rainfall."
     }
    ],
    "use_absolute": false,
@@ -352,7 +352,11 @@
     "pct": 25,
     "severe_pct": 10
    },
-   "note": "CoRE water-level change is biased negative (CS-67); pooled percentiles are used until it is checked against observation wells."
+   "note": "Replaces s_wl_fall (water-level trend). ΔG is a vertical water balance without lateral flow, so it leans negative (CS-67): the pooled 25th (10th) percentile is used, and pool_limit keeps it at least a 10% (20%) deficit, so a pool where most watersheds are near balance does not flag the mildest of them.",
+   "pool_limit": {
+    "value": -0.1,
+    "severe": -0.2
+   }
   },
   {
    "id": "s_dg_neg_years",
@@ -376,7 +380,7 @@
     "pct": 75,
     "severe_pct": 90
    },
-   "note": "Same bias as s_wl_fall."
+   "note": "Same negative lean as s_gw_deficit (ΔG has no lateral inflow, CS-67); pooled percentiles are used."
   },
   {
    "id": "s_dg_recent_loss",
@@ -399,29 +403,36 @@
     "pct": 33,
     "severe_pct": 15
    },
-   "note": "Same bias as s_wl_fall."
+   "note": "Same negative lean as s_gw_deficit (ΔG has no lateral inflow, CS-67); pooled percentiles are used."
   },
   {
-   "id": "s_wl_rise",
+   "id": "s_gw_surplus",
    "kind": "stress",
-   "label": "Rising water level (modelled)",
-   "var": "wl_trend",
+   "label": "Groundwater balance in surplus (modelled)",
+   "var": "dg_share",
    "direction": "high",
    "thresholds": [
     {
      "when": "True",
-     "value": 0.2,
-     "severe": 0.4,
+     "value": 0.05,
+     "severe": 0.1,
      "sources": [
-      "mowr_waterlogging"
-     ]
+      "mowr_waterlogging",
+      "expert_judgement"
+     ],
+     "note": "A yearly storage gain of 5% (10%) of rainfall."
     }
    ],
    "use_absolute": false,
    "percentile_fallback": {
     "pct": 75,
     "severe_pct": 90
-   }
+   },
+   "pool_limit": {
+    "value": 0.0,
+    "severe": 0.05
+   },
+   "note": "Replaces s_wl_rise. Pooled 75th (90th) percentile, and at least a real gain (0, severe 5% of rainfall)."
   },
   {
    "id": "s_et_excess",

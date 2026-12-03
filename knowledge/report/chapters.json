@@ -55,7 +55,7 @@
         {
           "slot": 1,
           "when": [
-            "s_wl_fall"
+            "s_gw_deficit"
           ],
           "maps": [
             "delta_g"
