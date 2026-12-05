@@ -3,6 +3,7 @@
     computed/<state>/<district>/mws.json.gz         scored micro-watersheds, villages and clusters of the district
     computed/<state>/<district>/waterbody.json.gz   built and scored waterbodies of the district
     computed/<state>/<district>/impact.json.gz      impact estimates of the district's registered works (library)
+    computed/<state>/<district>/<part>.stamp.json   the stamp of each, so status checks need not open the results
     computed/atlas/                                 the atlas page's bundles (run, wb-run, impact-run, impact-farmpond)
     computed/impact/, computed/priority/, ...       other command outputs
 
@@ -42,20 +43,14 @@ def path(state, district, part):
     return district_dir(state, district) / f'{part}.json.gz'
 
 # ------------------------------------------------------------------ encoding
-def _enc(o):
+def _enc_slow(o):
     if type(o) is not dict and isinstance(o, dict):
         from .expr import Namespace
         if isinstance(o, Namespace):                     # dataset aliases (lulc.tree_forest_area)
             return {'__t': 'n', 'v': _enc(dict(o))}
         o = dict(o)                                      # defaultdict and other dict subclasses: plain dict
     if isinstance(o, dict):
-        if all(isinstance(k, str) for k in o):
-            return {k: _enc(v) for k, v in o.items()} if '__t' not in o else {'__t': 'd', 'v': [[k, _enc(v)] for k, v in o.items()]}
-        return {'__t': 'd', 'v': [[_enc(k), _enc(v)] for k, v in o.items()]}
-    if isinstance(o, list):
-        return [_enc(x) for x in o]
-    if isinstance(o, tuple):
-        return {'__t': 't', 'v': [_enc(x) for x in o]}
+        return _enc(o)
     if isinstance(o, (set, frozenset)):
         return {'__t': 's', 'v': [_enc(x) for x in sorted(o, key=repr)]}
     if isinstance(o, np.ndarray):
@@ -64,39 +59,72 @@ def _enc(o):
     if isinstance(o, np.generic):
         return _enc(o.item())
     if isinstance(o, float):
-        if math.isnan(o): return {'__t': 'f', 'v': 'nan'}
-        if math.isinf(o): return {'__t': 'f', 'v': 'inf' if o > 0 else '-inf'}
+        return _enc(float(o))
+    if isinstance(o, list):
+        return [_enc(x) for x in o]
+    if isinstance(o, tuple):
+        return {'__t': 't', 'v': [_enc(x) for x in o]}
     return o
+
+_PLAIN = (str, int, bool, type(None))
+
+def _enc(o):
+    """Tag the values JSON cannot hold (see the module docstring). Exact types are tested first: this runs over
+    every value of a district's results."""
+    t = type(o)
+    if t in _PLAIN:
+        return o
+    if t is float:
+        if o != o: return {'__t': 'f', 'v': 'nan'}
+        if o in (math.inf, -math.inf): return {'__t': 'f', 'v': 'inf' if o > 0 else '-inf'}
+        return o
+    if t is dict:
+        for k in o:
+            if type(k) is not str:
+                return {'__t': 'd', 'v': [[_enc(k), _enc(v)] for k, v in o.items()]}
+        if '__t' in o:
+            return {'__t': 'd', 'v': [[k, _enc(v)] for k, v in o.items()]}
+        return {k: _enc(v) for k, v in o.items()}
+    if t is list:
+        return [_enc(x) for x in o]
+    if t is tuple:
+        return {'__t': 't', 'v': [_enc(x) for x in o]}
+    return _enc_slow(o)
+
+def _hook(d):
+    """json object_hook: undo one tag (objects are decoded innermost first, so tagged contents are done)."""
+    t = d.get('__t')
+    if t is None or len(d) > 4: return d
+    if t == 'd': return {k: v for k, v in d['v']}
+    if t == 't': return tuple(d['v'])
+    if t == 's': return set(d['v'])
+    if t == 'f': return float(d['v'])
+    if t == 'n':
+        from .expr import Namespace
+        return Namespace(d['v'])
+    if t == 'a':
+        dt = np.dtype(d['dt'])
+        v = [np.nan if x is None and dt.kind == 'f' else x for x in d['v']]
+        return np.array(v, dtype=dt).reshape(d['sh'])
+    return d
 
 def _dec(o):
-    if isinstance(o, list):
-        return [_dec(x) for x in o]
-    if isinstance(o, dict):
-        t = o.get('__t')
-        if t is None: return {k: _dec(v) for k, v in o.items()}
-        if t == 'd': return {_dec(k): _dec(v) for k, v in o['v']}
-        if t == 't': return tuple(_dec(x) for x in o['v'])
-        if t == 's': return set(_dec(x) for x in o['v'])
-        if t == 'f': return float(o['v'])
-        if t == 'n':
-            from .expr import Namespace
-            return Namespace(_dec(o['v']))
-        if t == 'a':
-            dt = np.dtype(o['dt'])
-            v = [np.nan if x is None and dt.kind == 'f' else x for x in o['v']]
-            return np.array(v, dtype=dt).reshape(o['sh'])
-    return o
+    """Undo the tags of an already parsed document (load() does this while parsing)."""
+    return json.loads(json.dumps(o), object_hook=_hook)
 
-def dump(obj, p):
+def dump(obj, p, level=3):
+    """Write obj as gzipped JSON: encoded in one go (much faster than streaming into gzip), written to a temporary
+    file and moved into place."""
     p = Path(p); p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + '.tmp')
-    with gzip.open(tmp, 'wt', encoding='utf-8', compresslevel=5) as f:
-        json.dump(_enc(obj), f, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
+    data = json.dumps(_enc(obj), separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
+    with open(tmp, 'wb') as f:
+        f.write(gzip.compress(data, compresslevel=level, mtime=0))
     os.replace(tmp, p)
 
 def load(p):
-    with gzip.open(p, 'rt', encoding='utf-8') as f:
-        return _dec(json.load(f))
+    with open(p, 'rb') as f:
+        return json.loads(gzip.decompress(f.read()), object_hook=_hook)
 
 # ------------------------------------------------------------------ stamps
 _HASH = {}
@@ -176,10 +204,36 @@ def why_stale(saved, now):
     if now.get('registries') and saved.get('registries') != now['registries']: return 'registries changed'
     return None
 
+def stamp_path(state, district, part):
+    return district_dir(state, district) / f'{part}.stamp.json'
+
+def saved_stamp(state, district, part):
+    """The stamp of a saved result, from its small side file when that matches the result file (same size and
+    modification time), else from the result file itself. None when nothing is saved."""
+    p = path(state, district, part)
+    if not p.exists(): return None
+    sp = stamp_path(state, district, part)
+    if sp.exists():
+        try:
+            side = json.loads(sp.read_text(encoding='utf-8'))
+            st = p.stat()
+            if side.get('file') == [st.st_size, st.st_mtime_ns]:
+                return side['stamp']
+        except Exception:
+            pass
+    try:
+        return load(p).get('stamp')
+    except Exception:
+        return {'format': None}
+
 def read(state, district, part, tehsils, kd=None):
-    """(value, None) when the saved file is up to date for these tehsils, else (None, reason)."""
+    """(value, None) when the saved file is up to date for these tehsils, else (None, reason). The stamp is checked
+    before the (large) result file is opened."""
     p = path(state, district, part)
     if not p.exists(): return None, 'not computed'
+    why = why_stale(saved_stamp(state, district, part), stamp(state, district, tehsils, part, kd))
+    if why is not None:
+        return None, why
     try:
         doc = load(p)
     except Exception as e:
@@ -190,18 +244,20 @@ def read(state, district, part, tehsils, kd=None):
 def write(state, district, part, tehsils, value, kd=None, by=''):
     st = stamp(state, district, tehsils, part, kd)
     st['computed'] = time.strftime('%Y-%m-%d %H:%M:%S'); st['by'] = by
-    dump({'stamp': st, 'value': value}, path(state, district, part))
-    return path(state, district, part)
+    p = path(state, district, part)
+    dump({'stamp': st, 'value': value}, p)
+    s = p.stat()
+    sp = stamp_path(state, district, part); tmp = sp.with_suffix('.json.tmp')
+    tmp.write_text(json.dumps({'file': [s.st_size, s.st_mtime_ns], 'stamp': st}, ensure_ascii=False), encoding='utf-8')
+    os.replace(tmp, sp)
+    return p
 
 def status(state, district, names=None, kd=None):
     """{part: {'tehsils': [...], 'state': 'up to date' | reason, 'computed': ..., 'by': ...}} for a district."""
     out = {}
     for part in PARTS:
         tehs = cached_tehsils(state, district, part, names)
-        p = path(state, district, part); saved = None
-        if p.exists():
-            try: saved = load(p).get('stamp')
-            except Exception: saved = {'format': None}
+        saved = saved_stamp(state, district, part)
         why = why_stale(saved, stamp(state, district, tehs, part, kd)) if tehs else 'no cached tehsils'
         out[part] = {'tehsils': tehs, 'state': why or 'up to date',
                      'computed': (saved or {}).get('computed'), 'by': (saved or {}).get('by')}
@@ -209,8 +265,8 @@ def status(state, district, names=None, kd=None):
 
 def drop(state, district, parts=PARTS):
     for part in parts:
-        p = path(state, district, part)
-        if p.exists(): p.unlink()
+        for p in (path(state, district, part), stamp_path(state, district, part)):
+            if p.exists(): p.unlink()
 
 # ------------------------------------------------------------------ the computations
 def compute_mws(state, district, tehsils, kd=None, log=None):

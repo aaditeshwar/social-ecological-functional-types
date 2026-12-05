@@ -774,7 +774,7 @@
       "drought_manual",
       "expert_judgement"
      ],
-     "note": "Raised 3 Dec 2026 from 3/5 years; the series now has 9 seasons (2017-2025)."
+     "note": "Raised 3 Dec 2026 from 3/5 years. Out of the 8 seasons 2017-2024: seft/load.py aligns MWS series on YEARS = 2017-2024, so 2025 is not yet used."
     }
    ],
    "use_absolute": true,

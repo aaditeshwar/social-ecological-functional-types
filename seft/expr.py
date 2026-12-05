@@ -312,9 +312,19 @@ def compile_expr(src):
             raise ExprError(f'syntax error in {src!r}: {e}')
     return _cache[src]
 
+_fns = {}
+
 def evaluate(src, env):
     """Evaluate an expression string. `env` maps names to scalars, strings, series or Namespaces.
-    Boolean logic is three-valued: NaN (unknown) propagates unless the other operand decides."""
+    Boolean logic is three-valued: NaN (unknown) propagates unless the other operand decides.
+    Each expression is compiled once into nested closures (_build) that behave exactly as the tree walker _ev."""
+    f = _fns.get(src)
+    if f is None:
+        f = _fns[src] = _build(compile_expr(src), src)
+    return f(env)
+
+def evaluate_tree(src, env):
+    """The reference tree walker, kept for testing the compiled form against it."""
     return _ev(compile_expr(src), env, src)
 
 def _truth(v):
@@ -391,6 +401,129 @@ def _ev(n, env, src):
         return FUNCS[n.func.id](*args, **kw)
     raise ExprError(f'construct {type(n).__name__} not allowed in {src!r}')
 
+_names = {}
+
 def names_in(src):
-    """Bare names referenced by an expression (used to order variable evaluation)."""
-    return {x.id for x in ast.walk(compile_expr(src)) if isinstance(x, ast.Name)}
+    """Bare names referenced by an expression (used to order variable evaluation). Cached: a frozenset."""
+    r = _names.get(src)
+    if r is None:
+        r = _names[src] = frozenset(x.id for x in ast.walk(compile_expr(src)) if isinstance(x, ast.Name))
+    return r
+
+_CONST_NAMES = {'True': True, 'False': False, 'None': None}
+
+def _raiser(msg):
+    def f(env): raise ExprError(msg)
+    return f
+
+def _build(n, src):
+    """Compile an expression tree into a function of env with the same semantics as _ev (including where errors
+    are raised: at evaluation, not compilation)."""
+    if isinstance(n, ast.Constant):
+        c = n.value
+        return lambda env: c
+    if isinstance(n, ast.Name):
+        name = n.id
+        if name in _CONST_NAMES:
+            c = _CONST_NAMES[name]
+            return lambda env: env[name] if name in env else c
+        if name == 'nan':
+            return lambda env: env[name] if name in env else NAN
+        msg = f'unknown name {name!r} in {src!r}'
+        def f(env):
+            if name in env: return env[name]
+            raise ExprError(msg)
+        return f
+    if isinstance(n, ast.Attribute):
+        base, attr = _build(n.value, src), n.attr
+        msg = f'attribute access on non-dataset in {src!r}'
+        def f(env):
+            b = base(env)
+            if isinstance(b, dict): return b.get(attr, NAN)
+            raise ExprError(msg)
+        return f
+    if isinstance(n, (ast.List, ast.Tuple)):
+        es = [_build(e, src) for e in n.elts]
+        return lambda env: [e(env) for e in es]
+    if isinstance(n, ast.UnaryOp):
+        o = _build(n.operand, src)
+        if isinstance(n.op, ast.USub):
+            def f(env):
+                v = o(env); return -v if not _isnan(v) else NAN
+            return f
+        if isinstance(n.op, ast.UAdd):
+            return o
+        if isinstance(n.op, ast.Not):
+            def f(env):
+                v = o(env); A = _arr(v)
+                if A is not None: return np.where(np.isnan(A), NAN, 1.0 - (A > 0))
+                tv = _truth(v); return NAN if tv is None else (not tv)
+            return f
+        msg = f'construct UnaryOp not allowed in {src!r}'
+        def f(env):
+            o(env); raise ExprError(msg)
+        return f
+    if isinstance(n, ast.BinOp):
+        op = _BIN.get(type(n.op))
+        if not op: return _raiser(f'operator not allowed in {src!r}')
+        l, r = _build(n.left, src), _build(n.right, src)
+        def f(env):
+            a, b = l(env), r(env)
+            if a is None or b is None: return NAN
+            if isinstance(a, list): a = _arr(a)
+            if isinstance(b, list): b = _arr(b)
+            return op(a, b)
+        return f
+    if isinstance(n, ast.BoolOp):
+        vs = [_build(v, src) for v in n.values]; is_and = isinstance(n.op, ast.And)
+        def f(env):
+            vals = [v(env) for v in vs]
+            if any(isinstance(v, np.ndarray) for v in vals):
+                arrs = [(_arr(v) if isinstance(v, np.ndarray) else np.full(8, NAN if _isnan(v) else float(bool(v)))) for v in vals]
+                out = arrs[0]
+                for a in arrs[1:]:
+                    if is_and:
+                        out = np.where((out == 0) | (a == 0), 0.0, np.where(np.isnan(out) | np.isnan(a), NAN, 1.0))
+                    else:
+                        out = np.where((out == 1) | (a == 1), 1.0, np.where(np.isnan(out) | np.isnan(a), NAN, 0.0))
+                return out
+            ts = [_truth(v) for v in vals]
+            if is_and:
+                if any(tv is False for tv in ts): return False
+                return NAN if any(tv is None for tv in ts) else True
+            if any(tv is True for tv in ts): return True
+            return NAN if any(tv is None for tv in ts) else False
+        return f
+    if isinstance(n, ast.Compare):
+        left0 = _build(n.left, src); pairs = [(op, _build(c, src)) for op, c in zip(n.ops, n.comparators)]
+        def f(env):
+            left = left0(env)
+            for op, c in pairs:
+                right = c(env)
+                r = _cmp(op, left, right)
+                if isinstance(r, np.ndarray): return r
+                if _isnan(r): return NAN
+                if not r: return False
+                left = right
+            return True
+        return f
+    if isinstance(n, ast.IfExp):
+        test, body, orelse = _build(n.test, src), _build(n.body, src), _build(n.orelse, src)
+        def f(env):
+            tv = _truth(test(env))
+            if tv is None: return NAN
+            return body(env) if tv else orelse(env)
+        return f
+    if isinstance(n, ast.Call):
+        if not isinstance(n.func, ast.Name) or n.func.id not in FUNCS:
+            return _raiser(f'function not allowed in {src!r}')
+        fn = FUNCS[n.func.id]
+        args = [_build(a, src) for a in n.args]
+        kws = [(k.arg, _build(k.value, src)) for k in n.keywords]
+        if not kws:
+            if len(args) == 1:
+                a0 = args[0]
+                return lambda env: fn(a0(env))
+            return lambda env: fn(*[a(env) for a in args])
+        return lambda env: fn(*[a(env) for a in args], **{k: v(env) for k, v in kws})
+    return _raiser(f'construct {type(n).__name__} not allowed in {src!r}')

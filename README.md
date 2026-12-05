@@ -58,6 +58,7 @@ data/computed/
   <state>/<district>/mws.json.gz        scored micro-watersheds, villages and clusters of the district
   <state>/<district>/waterbody.json.gz  built and scored waterbodies of the district
   <state>/<district>/impact.json.gz     impact estimates of the district's registered works (library)
+  <state>/<district>/<part>.stamp.json what each file was computed from, read by status checks
   atlas/                                the atlas page's bundles (JSON): index, d_, v_ and waterbody/ (index, w_, impact, imp_, fp, fp_)
   impact/                               impact-run: records.json, averages.json, review.md; farmpond/ from impact-farmpond
   priority/, waterbody_answers/, ...    other command outputs (priority, wb-assess, rules-xlsx)

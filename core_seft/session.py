@@ -74,7 +74,8 @@ class Session:
         self._imp = {}          # (state, district) -> (stamp, impact records); ('pool', state, district) -> estimator
         self._kn = None         # loaded knowledge objects
         self._tokens = []
-        self._recompute = False # analyse(..., recompute=True): ignore saved results once per district in this call
+        self._recompute = False # True (analyse(..., recompute=True)) or a set of parts (recompute()): ignore saved
+                                # results of those parts once per district in this call
         self._fresh = set()
 
     @property
@@ -338,7 +339,9 @@ class Session:
         skipped. Returns status()."""
         self._activate()
         self.clear_memory(state, district)
-        self._recompute, self._fresh = True, set()
+        # Only the parts asked for are forced; the others are read back when their saved results are up to date
+        # (e.g. parts=('waterbody',) reuses current watershed results instead of scoring every MWS again).
+        self._recompute, self._fresh = frozenset(parts), set()
         try:
             if 'mws' in parts or 'waterbody' in parts or 'impact' in parts:
                 self._district_mws(state, district)
@@ -365,10 +368,14 @@ class Session:
             for k in [k for k in mem if state is None or (k[-2:] == (state, district))]:
                 del mem[k]
 
+    def _forced(self, part, key):
+        r = self._recompute
+        return bool(r) and (r is True or part in r) and (part, key) not in self._fresh
+
     def _stamp_ok(self, mem, key, part, tehs):
         from seft import computed as CP
         hit = mem.get(key)
-        if hit is None or (self._recompute and (part, key) not in self._fresh):
+        if hit is None or self._forced(part, key):
             return None
         now = CP.stamp(key[0], key[1], tehs, part, self.knowledge_dir)
         return hit[1] if CP.why_stale(hit[0], now) is None else None
@@ -379,7 +386,7 @@ class Session:
         v = self._stamp_ok(mem, key, part, tehs)
         if v is not None:
             return v
-        if not (self._recompute and (part, key) not in self._fresh):
+        if not self._forced(part, key):
             v, why = CP.read(state, district, part, tehs, self.knowledge_dir)
         else:
             v, why = None, 'recompute requested'

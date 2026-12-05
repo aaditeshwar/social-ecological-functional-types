@@ -12,6 +12,8 @@ Written 2 December 2026. Nothing here is implemented yet. Each part below gives 
 
 ## 1. Waterbody APIs v2
 
+Implementation plan: `docs/plan-waterbody-api-fetcher.md` (6 December 2026).
+
 ### What CoRE Stack now offers
 
 From the OpenAPI spec behind api-doc.core-stack.org (tag "Waterbody APIs v2"); all need the `X-API-Key` header.
@@ -60,6 +62,8 @@ Basantrai and Boarijor (Godda) and Daund (Pune), all three endpoints, compared w
 7. **Later.** When CoRE Stack publishes waterbody geoparquet (part 2), read that instead of the per-tehsil API.
 
 ## 2. Local storage at scale
+
+Implementation plan for steps 2–4, with our own writer and reader instead of core-lens and cs-geodata: `docs/plan-geoparquet-store.md` (6 December 2026).
 
 ### Where the space goes now
 
@@ -151,6 +155,8 @@ Under cProfile (slower overall, but the shares are what matter):
 - **Downloads.** The waterbody API takes 15–70 s per tehsil on the server; `get_tehsil_data` about 4 s.
 
 ### Steps, in order of payoff
+
+Steps 1–4 were done on 6 December 2026 (0.4.7). On Pune, with identical results: a full `Session.recompute` went from 78 s to 36 s, `status()` in a new session from 8 s to under 0.1 s, and a waterbody-only recompute from 56 s to 19 s. Watershed scoring alone went from 33 s to 9 s. Writing results is now an encode in one go plus a level-3 gzip, and reading parses with an `object_hook`; each expression is compiled once into closures, and `names_in` is cached.
 
 1. **Faster writes** in `seft/computed.py`: `json.dumps` and one gzip write at level 1–3 (or orjson when installed). This saves about a third of every recompute.
 2. **Compile rule expressions once.** Cache `names_in` and compile each expression to a Python code object, or a closure tree, when the knowledge pack loads.
