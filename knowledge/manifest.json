@@ -1,7 +1,7 @@
 {
-  "version": "0.5.2",
+  "version": "0.5.3",
   "date": "2026-11-27",
-  "min_library": "0.5.2",
+  "min_library": "0.5.3",
   "about": "Pack version for core-seft. File-level versions in the JSON knowledge files remain an internal changelog.",
   "datasets_required": [
     "lulc_vector",

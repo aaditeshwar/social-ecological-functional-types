@@ -31,6 +31,8 @@ print("questions", [(q["id"], (q.get("must_ask") or {}).get("score"), (q.get("mu
                    for q in r.questions])
 row = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813")
 print(row["f_crop"], row["rain_norm"], row["share_groundwater_irrigated"], row["ctx_aquifer"])
+full = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813", detail=True)
+print(full["years"], full["crop_ts"])
 print()
 
 wb_uid = "4265298"                    # 0.8 ha village pond at Susti, silting up and failing in droughts
@@ -39,6 +41,8 @@ print(w.intro_note)
 print(w.identity.get("type_label"), w.status, w.tehsil)
 wb_row = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id=wb_uid)
 print(wb_row["k_fill"], wb_row["retention_kr"], wb_row.get("mws_f_crop"))
+wb_full = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id=wb_uid, detail=True)
+print(wb_full["years"], wb_full["k"])
 print()
 
 v = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)
