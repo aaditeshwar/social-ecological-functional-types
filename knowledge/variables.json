@@ -237,7 +237,15 @@
    "unit": "%",
    "label": "Kharif area sown (mean, % of reference)",
    "expr": "mean(drought.kharif_cropped_area)",
-   "description": "Mean kharif cropped area as a percentage of the reference kharif area (drought dataset), so values below 100 mean part of the kharif cropland went unsown."
+   "description": "Mean of the drought dataset's kharif_cropped_area. Since the 1 Dec 2026 data this is each year's kharif area as a % of the MWS's own mean (median 100), not of a reference cropland area, so it no longer measures unsown kharif land; the cropping-regime context uses kharif_sown_share instead."
+  },
+  {
+   "id": "kharif_sown_share",
+   "group": "agriculture",
+   "unit": "%",
+   "label": "Kharif area sown (mean, % of cropland)",
+   "expr": "div(mean(drought.kharif_cropped) * 10000, f_crop * area)",
+   "description": "Mean kharif cropped area (drought dataset, km², × 100 for ha) as a % of the MWS's LULC cropland (f_crop × area). Below 85 means part of the kharif cropland goes unsown. Replaces kharif_sown_mean in the cropping-regime context."
   },
   {
    "id": "dr_modsev_mean",
@@ -382,14 +390,39 @@
    "unit": "m",
    "label": "Cumulative water-level change 2017-24",
    "expr": "sum(hydro.welldepth)",
-   "description": "Sum of the annual 'welldepth' column (storage change divided by specific yield). Positive = rise."
+   "description": "Sum of the annual 'welldepth' column, which CoRE Stack derives as storage change divided by specific yield. Shown for reference only: a vertical balance without lateral flow, magnified 30-50 times in low-yield aquifers."
   },
   {
    "id": "wl_trend",
    "group": "water",
    "unit": "m/yr",
    "label": "Water-level trend",
-   "expr": "slope(cumsum(hydro.welldepth))"
+   "expr": "slope(cumsum(hydro.welldepth))",
+   "description": "Slope of the cumulative water-level change; about the mean yearly change. Reference only (see wl_cum); the signals use dg_share."
+  },
+  {
+   "id": "dg_share",
+   "group": "water",
+   "unit": "share of rainfall",
+   "label": "Groundwater balance as a share of rainfall",
+   "expr": "div(mean(hydro.delta_g), mean(hydro.precipitation))",
+   "description": "Mean yearly ΔG divided by mean yearly rainfall, so a deficit counts for more where rain is scarce. Replaces the water-level trend (wl_trend) in the signals: same ranking within an aquifer, without the division by specific yield."
+  },
+  {
+   "id": "dg_trend",
+   "group": "water",
+   "unit": "mm/yr per yr",
+   "label": "Change in the yearly groundwater balance",
+   "expr": "slope(hydro.delta_g)",
+   "description": "Theil-Sen slope of yearly ΔG: whether the balance is getting worse. Over eight years it follows the rainfall sequence; read it with rain_trend."
+  },
+  {
+   "id": "rain_trend",
+   "group": "water",
+   "unit": "mm/yr per yr",
+   "label": "Rainfall trend",
+   "expr": "slope(hydro.precipitation)",
+   "description": "Theil-Sen slope of yearly rainfall, to read dg_trend against."
   },
   {
    "id": "swb_frac",

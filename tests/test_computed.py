@@ -52,6 +52,50 @@ class Stamps(unittest.TestCase):
         self.assertIn('code', CP.why_stale(dict(st, code='other'), st))
         self.assertEqual(CP.cached_tehsils('Jharkhand', 'Godda', 'mws', ['Basantrai']), ['Basantrai'])
         self.assertEqual(CP.cached_tehsils('Jharkhand', 'Godda', 'waterbody', ['Basantrai']), [])
+        later = time.time() + 10
+        geom = self.raw / 'village_geometries.json.gz'
+        geom.write_bytes(b'x')
+        os.utime(geom, (later, later))
+        self.assertEqual(CP.read('Jharkhand', 'Godda', 'mws', T), ({'x': 2}, None))
+
+    def test_stamp_side_file(self):
+        from seft import computed as CP
+        T = ['Basantrai']
+        p = CP.write('Jharkhand', 'Godda', 'mws', T, {'x': 1}, by='test')
+        sp = CP.stamp_path('Jharkhand', 'Godda', 'mws')
+        self.assertTrue(sp.exists())
+        self.assertEqual(CP.saved_stamp('Jharkhand', 'Godda', 'mws')['by'], 'test')
+        self.assertEqual(CP.status('Jharkhand', 'Godda', ['Basantrai'])['mws']['state'], 'up to date')
+        # a side file that does not match the result file is ignored: the stamp is read from the result
+        sp.write_text(json.dumps({'file': [0, 0], 'stamp': {'format': -1}}))
+        self.assertEqual(CP.status('Jharkhand', 'Godda', ['Basantrai'])['mws']['state'], 'up to date')
+        sp.unlink()
+        self.assertEqual(CP.read('Jharkhand', 'Godda', 'mws', T), ({'x': 1}, None))
+        CP.drop('Jharkhand', 'Godda', ('mws',))
+        self.assertFalse(p.exists())
+
+class Expressions(unittest.TestCase):
+    """Compiled expressions (seft.expr.evaluate) behave as the reference tree walker."""
+    def test_compiled_matches_tree(self):
+        from seft.expr import evaluate, evaluate_tree, ExprError, Namespace
+        nan = float('nan')
+        envs = [{'x': [1.0, 2.0, nan, 5.0], 'a': 2.0, 'b': nan, 'c': True, 't': 'hilly', 'ds': Namespace(v=3.0), 'L': ['hilly', 'flat']},
+                {'x': [0.0, 0.0], 'a': nan, 'b': 1.0, 'c': False, 't': 'plain', 'ds': Namespace(), 'L': []}]
+        exprs = ['a > 1 and b', 'a > 1 or b', 'not c', 'not (x > 1)', 'mean(x) >= 2', 'slope(x)', 'frac(x > 1)',
+                 'div(a, b)', 'a / 0', '-b', '+a', 't in L', "t not in ['hilly']", '1 < a <= 3', 'a if c else b',
+                 'ntrue(a > 1, b > 0, c)', 'ds.v + 1', 'ds.missing', 'max(a, b, 0)', 'x > 1 and c', '[a, b]',
+                 'early(x, k=2)', 'True and None', 'nan', 'clip(a, lo=0, hi=1)']
+        def run(f, e, env):
+            try: r = f(e, env)
+            except Exception as ex: return ('error', type(ex).__name__, str(ex))
+            if isinstance(r, np.ndarray): return ('arr', [None if v != v else v for v in r.tolist()])
+            if isinstance(r, float) and r != r: return 'nan'
+            return r
+        for env in envs:
+            for e in exprs:
+                self.assertEqual(run(evaluate, e, env), run(evaluate_tree, e, env), e)
+        for e in ['unknown_name + 1', 'open(a)', 'a ** 2 if c else a @ a']:
+            self.assertEqual(run(evaluate, e, envs[0]), run(evaluate_tree, e, envs[0]), e)
 
 class SessionLayer(unittest.TestCase):
     """The example tehsils of Godda: computed once, saved, read back by a new Session."""

@@ -379,7 +379,7 @@ def write_report(rows, detail, res, mapping, items, by, combos=None, tiers=None,
     L += ['', '## Locations', '', '| Block | State / District / Tehsil | Status |', '|---|---|---|']
     for b, v in sorted(res.items()):
         L.append(f"| {b} | {v.get('state', '')} / {v.get('district', '')} / {v.get('tehsil', '')} | {v['status']} |")
-    (out / 'report.md').write_text('\n'.join(L) + '\n')
+    (out / 'report.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
     return out / 'report.md'
 
 def main(truth_path, refresh_locations=False, force=False, fetch=True, pools_from='atlas', sample=True, log=print):

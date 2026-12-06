@@ -64,6 +64,11 @@ def eval_signal(s, env, pools):
                 continue
     if thr is None and s['id'] in pools:
         p = pools[s['id']]; thr = (p['value'], p['severe'], f"pooled p{p['pct']}/p{p['severe_pct']}", len(s.get('thresholds', [])))
+        lim = s.get('pool_limit')
+        if lim:     # the pooled threshold may not be milder than this absolute limit (e.g. a deficit must be a real deficit)
+            worse = min if s['direction'] == 'low' else max
+            v0, s0 = worse(thr[0], lim['value']), worse(thr[1], lim['severe'])
+            thr = (v0, s0, thr[2] + (' (limited)' if (v0, s0) != (thr[0], thr[1]) else ''), thr[3])
     out['tix'] = thr[3] if thr else None
     if thr is None or not _num(v):
         out.update(on=None, grade=None, basis=thr[2] if thr else None)
@@ -82,7 +87,13 @@ def threshold_table(S, pools):
     for s in S['signals']:
         if 'var' not in s: continue
         c = [[t['value'], t['severe'], 'absolute', t['when']] for t in s.get('thresholds', [])]
-        p = pools.get(s['id'])
-        c.append([round(p['value'], 4), round(p['severe'], 4), f"pooled p{p['pct']}/p{p['severe_pct']}", None] if p else None)
+        p = pools.get(s['id']); lim = s.get('pool_limit')
+        if p and lim:
+            worse = min if s['direction'] == 'low' else max
+            v0, s0 = worse(p['value'], lim['value']), worse(p['severe'], lim['severe'])
+            c.append([round(v0, 4), round(s0, 4), f"pooled p{p['pct']}/p{p['severe_pct']}" +
+                      (' (limited)' if (v0, s0) != (p['value'], p['severe']) else ''), None])
+        else:
+            c.append([round(p['value'], 4), round(p['severe'], 4), f"pooled p{p['pct']}/p{p['severe_pct']}", None] if p else None)
         out[s['id']] = c
     return out

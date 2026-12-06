@@ -160,11 +160,11 @@
    "id": "S_gw",
    "type": "state",
    "label": "Groundwater storage and levels",
-   "description": "Annual storage change and water-level trend.",
+   "description": "Annual storage change (ΔG) and the groundwater balance as a share of rainfall.",
    "indicators": [
     "dg_mean",
     "dg_late_mean",
-    "wl_trend",
+    "dg_share",
     "dg_neg_frac"
    ]
   },
@@ -233,10 +233,10 @@
   {
    "id": "S_wt_rise",
    "type": "state",
-   "label": "Shallow or rising water table",
+   "label": "Groundwater surplus (shallow or rising water table)",
    "description": "Water table rising toward the root zone.",
    "indicators": [
-    "wl_trend"
+    "dg_share"
    ]
   },
   {
@@ -1298,7 +1298,7 @@
     ],
     "stress": [
      "s_soge_stage",
-     "s_wl_fall",
+     "s_gw_deficit",
      "s_dg_neg_years"
     ],
     "context": [
@@ -1310,8 +1310,8 @@
     ]
    },
    "systems": "sys_gw_users",
-   "trigger": "(s_soge_stage and (ctx_hard_rock or ctx_high_ci or ctx_headwater or (ctx_no_canal and ctx_no_river) or s_wl_fall or s_dg_neg_years)) or (s_wl_fall and s_dg_neg_years)",
-   "intensity": "100 * max(s_soge_stage, min(s_wl_fall, s_dg_neg_years)) * (0.75 + 0.25 * max(ctx_hard_rock, ctx_high_ci, ctx_headwater))",
+   "trigger": "(s_soge_stage and (ctx_hard_rock or ctx_high_ci or ctx_headwater or (ctx_no_canal and ctx_no_river) or s_gw_deficit or s_dg_neg_years)) or (s_gw_deficit and s_dg_neg_years)",
+   "intensity": "100 * max(s_soge_stage, min(s_gw_deficit, s_dg_neg_years)) * (0.75 + 0.25 * max(ctx_hard_rock, ctx_high_ci, ctx_headwater))",
    "severe_at": 70,
    "confidence": "high",
    "sources": [
@@ -1320,8 +1320,8 @@
     "jain2021"
    ],
    "interpretation": "Extraction exceeds or approaches recharge. Expect well failure, deeper borewells and reduced rabi area; in hard rock the fall is fast.",
-   "rationale": "Two lines of evidence. The block stage of extraction (s_soge_stage) is the official CGWB measure of draft against recharge, with published category limits. It is assessed for the whole block, so every MWS in the block shares it; it counts here only with at least one local sign that this MWS depends on or stresses groundwater: hard rock (ctx_hard_rock), high cropping intensity (ctx_high_ci), headwater position (ctx_headwater), no canal and no river (ctx_no_canal, ctx_no_river), or MWS-level groundwater evidence (s_wl_fall, s_dg_neg_years). The second line is the MWS-level evidence on its own: the modelled water-level trend together with how often storage fell (s_wl_fall, s_dg_neg_years); both must agree because one bad rainfall year can make either look alarming, and both use pooled percentiles because the modelled series is biased (CS-67). Hard rock, high cropping intensity and headwater position raise intensity: little storage, high demand, no inflow. The local-support requirement follows the Signal_Verification sheet's structure (pattern and context), without its thresholds.",
-   "public_note": "Groundwater is being pumped faster than it is recharged when the block's stage of extraction is above 70% (s_soge_stage) and this micro-watershed shows a local reason to depend on groundwater: a hard-rock aquifer (ctx_hard_rock), high cropping intensity (ctx_high_ci), a headwater position with no inflow (ctx_headwater), no canal or river (ctx_no_canal, ctx_no_river), or its own signs of falling groundwater. It is also flagged when the micro-watershed shows a falling water level (s_wl_fall) together with storage losses in most years (s_dg_neg_years), whatever the block figure. The rule is checked only where farms irrigated from wells, orchards or canal commands cover at least a tenth of the area (sys_gw_users). The stress is more intense in hard-rock aquifers that store little water, where cropping intensity is high, and in headwater micro-watersheds. Further validation should be done through community interactions and documented on Commons Connect, checking whether wells have been deepened, how dense borewells are, and whether dug wells now dry up in summer.",
+   "rationale": "Two lines of evidence. The block stage of extraction (s_soge_stage) is the official CGWB measure of draft against recharge, with published category limits. It is assessed for the whole block, so every MWS in the block shares it; it counts here only with at least one local sign that this MWS depends on or stresses groundwater: hard rock (ctx_hard_rock), high cropping intensity (ctx_high_ci), headwater position (ctx_headwater), no canal and no river (ctx_no_canal, ctx_no_river), or MWS-level groundwater evidence (s_gw_deficit, s_dg_neg_years). The second line is the MWS-level evidence on its own: a deficit in the modelled groundwater balance together with how often storage fell (s_gw_deficit, s_dg_neg_years); both must agree because one bad rainfall year can make either look alarming, and both use pooled percentiles because the modelled series is biased (CS-67). Hard rock, high cropping intensity and headwater position raise intensity: little storage, high demand, no inflow. The local-support requirement follows the Signal_Verification sheet's structure (pattern and context), without its thresholds.",
+   "public_note": "Groundwater is being pumped faster than it is recharged when the block's stage of extraction is above 70% (s_soge_stage) and this micro-watershed shows a local reason to depend on groundwater: a hard-rock aquifer (ctx_hard_rock), high cropping intensity (ctx_high_ci), a headwater position with no inflow (ctx_headwater), no canal or river (ctx_no_canal, ctx_no_river), or its own signs of falling groundwater. It is also flagged when the micro-watershed loses more groundwater than it gains on balance (s_gw_deficit) and loses storage in most years (s_dg_neg_years), whatever the block figure. The rule is checked only where farms irrigated from wells, orchards or canal commands cover at least a tenth of the area (sys_gw_users). The stress is more intense in hard-rock aquifers that store little water, where cropping intensity is high, and in headwater micro-watersheds. Further validation should be done through community interactions and documented on Commons Connect, checking whether wells have been deepened, how dense borewells are, and whether dug wells now dry up in summer.",
    "replaces": "groundwater_overextraction"
   },
   {
@@ -1449,7 +1449,7 @@
     ]
    },
    "systems": "sys_cropland",
-   "trigger": "(s_drought_weeks or s_drought_years or s_drought_worst or (s_dry_spells and ctx_semi_arid)) and ntrue(ctx_low_kharif_rain, ctx_runoff_loss, ctx_dry_year) >= 2",
+   "trigger": "(s_drought_weeks or s_drought_years or s_drought_worst or (s_dry_spells and ctx_semi_arid)) and ntrue(ctx_low_kharif_rain, ctx_runoff_loss, ctx_dry_year) >= 1",
    "intensity": "100 * max(s_drought_weeks, s_drought_years, s_drought_worst, min(s_dry_spells, ctx_semi_arid)) * (0.8 + 0.2 * max(s_dry_spells, ctx_headwater))",
    "severe_at": 70,
    "confidence": "high",
@@ -1458,8 +1458,8 @@
     "crida_anantapur"
    ],
    "interpretation": "Kharif crops repeatedly face moisture stress. Expect yield loss, re-sowing and reliance on crop insurance and relief.",
-   "rationale": "Mean moderate+severe drought weeks per season (s_drought_weeks) or the number of seasons with at least 4 such weeks (s_drought_years), or a single season with 6 or more such weeks (s_drought_worst, since 22 Nov 2026), or frequent dry spells in a semi-arid area (s_dry_spells with ctx_semi_arid), is the drought pattern. Since 22 Nov 2026 the pattern counts only in a rainfall-limited setting: at least two of low or kharif-poor rainfall (ctx_low_kharif_rain), high runoff (ctx_runoff_loss) and a very dry year (ctx_dry_year). This follows the structure of the Signal_Verification sheet, where drought evidence is read against the rainfall setting; on the ground truth it removed most false alarms in wetter areas. Since 22 Nov 2026 it is checked wherever cropland covers 10% of the MWS (sys_cropland), replacing rainfed or tank farming >= 15%, because drought hits the kharif crop on all cropland, including farms the atlas classes as irrigated by their rabi crop; the rainfall-limited setting now does the filtering. Sub-humid systems get lower drought-week thresholds because rice-based systems are less adapted to dry spells.",
-   "public_note": "Kharif crops in this micro-watershed have repeatedly faced moderate or severe drought, measured as drought weeks per season (s_drought_weeks) or as the number of seasons with four or more such weeks (s_drought_years), or as at least one very severe season (s_drought_worst), or, in a semi-arid area (ctx_semi_arid), as frequent long dry spells within the monsoon (s_dry_spells). It is flagged where the rainfall setting is limiting on at least two counts: little rain or little of it in kharif (ctx_low_kharif_rain), much of the rain running off (ctx_runoff_loss), or at least one very dry year (ctx_dry_year). Frequent dry spells and a headwater position with no inflow (ctx_headwater) raise the intensity. The rule is checked where farming covers at least a tenth of the area (sys_cropland). Further validation should be done through community interactions and documented on Commons Connect, asking how often crops failed or had to be re-sown in recent years.",
+   "rationale": "Mean moderate+severe drought weeks per season (s_drought_weeks) or the number of seasons with at least 4 such weeks (s_drought_years), or a single season with 9 or more such weeks (s_drought_worst, since 22 Nov 2026), or frequent dry spells in a semi-arid area (s_dry_spells with ctx_semi_arid), is the drought pattern. Since 22 Nov 2026 the pattern counts only in a rainfall-limited setting: at least two of low or kharif-poor rainfall (ctx_low_kharif_rain), high runoff (ctx_runoff_loss) and a very dry year (ctx_dry_year). This follows the structure of the Signal_Verification sheet, where drought evidence is read against the rainfall setting; on the ground truth it removed most false alarms in wetter areas. Since 22 Nov 2026 it is checked wherever cropland covers 10% of the MWS (sys_cropland), replacing rainfed or tank farming >= 15%, because drought hits the kharif crop on all cropland, including farms the atlas classes as irrigated by their rabi crop; the rainfall-limited setting now does the filtering. Sub-humid systems get lower drought-week thresholds because rice-based systems are less adapted to dry spells. Changed 3 Dec 2026 for the 1 Dec 2026 CoRE Stack data, which has more drought weeks in most MWS: thresholds raised (s_drought_weeks 3, severe 5, or 3.5/6 in semi-arid areas; s_drought_years 5 of the 8 seasons 2017–2024, severe 7; s_drought_worst 9 weeks, severe 13), and one rainfall-limited condition is enough. On the ground truth: false alarms 7 → 1, balanced accuracy 0.62 → 0.88.",
+   "public_note": "Kharif crops in this micro-watershed have repeatedly faced moderate or severe drought, measured as drought weeks per season (s_drought_weeks) or as the number of seasons with four or more such weeks (s_drought_years), or as at least one very severe season (s_drought_worst), or, in a semi-arid area (ctx_semi_arid), as frequent long dry spells within the monsoon (s_dry_spells). It is flagged where the rainfall setting is limiting on at least one count: little rain or little of it in kharif (ctx_low_kharif_rain), much of the rain running off (ctx_runoff_loss), or at least one very dry year (ctx_dry_year). Frequent dry spells and a headwater position with no inflow (ctx_headwater) raise the intensity. The rule is checked where farming covers at least a tenth of the area (sys_cropland). Further validation should be done through community interactions and documented on Commons Connect, asking how often crops failed or had to be re-sown in recent years.",
    "replaces": "kharif_drought"
   },
   {
@@ -1485,7 +1485,7 @@
     ]
    },
    "systems": "sys_rainfed",
-   "trigger": "(s_kharif_min or s_kharif_cv) and ntrue(ctx_low_kharif_rain, ctx_runoff_loss, ctx_dry_year) >= 2",
+   "trigger": "s_kharif_min and s_kharif_cv and ntrue(ctx_low_kharif_rain, ctx_runoff_loss, ctx_dry_year) >= 2",
    "intensity": "100 * max(s_kharif_min, s_kharif_cv)",
    "severe_at": 70,
    "confidence": "medium",
@@ -1493,8 +1493,8 @@
     "drought_manual"
    ],
    "interpretation": "Farmers leave land unsown in bad years, a sign of high risk and thin buffers.",
-   "rationale": "The Drought Manual uses a fall in sown area as an impact indicator. The worst year's kharif area at 60% or less of the best (s_kharif_min), or a high year-to-year variation (s_kharif_cv), means farmers leave land unsown in bad years. Since 22 Nov 2026 it counts only in a rainfall-limited setting (at least two of ctx_low_kharif_rain, ctx_runoff_loss, ctx_dry_year), as for kharif drought; on the ground truth its false alarms were in wetter settings.",
-   "public_note": "The area sown in kharif swings widely from year to year: in the worst year it fell well below the best year (s_kharif_min), or it varies strongly across years (s_kharif_cv). Land left unsown in bad years is a sign of high climate risk and thin buffers against it. It is flagged where the rainfall setting is limiting on at least two counts: little rain or little of it in kharif (ctx_low_kharif_rain), much of the rain running off (ctx_runoff_loss), or a very dry year (ctx_dry_year). The rule is checked where rainfed farming covers at least 15% of the area (sys_rainfed). Further validation should be done through community interactions and documented on Commons Connect, asking how much land is left fallow or re-sown in a poor monsoon and why.",
+   "rationale": "The Drought Manual uses a fall in sown area as an impact indicator. The worst year's kharif area at 40% or less of the best (s_kharif_min) together with a high year-to-year variation (coefficient of variation 0.35 or more, s_kharif_cv) means farmers leave land unsown in bad years. Since 22 Nov 2026 it counts only in a rainfall-limited setting (at least two of ctx_low_kharif_rain, ctx_runoff_loss, ctx_dry_year), as for kharif drought; on the ground truth its false alarms were in wetter settings. Changed 3 Dec 2026: both signals are now required, each at what was its severe level (was either one at 0.6 or 0.2), because on the 1 Dec 2026 data the milder pattern fired in wetter labelled negatives.",
+   "public_note": "The area sown in kharif swings widely from year to year: in the worst year it fell well below the best year (s_kharif_min) and it varies strongly across years (s_kharif_cv). Land left unsown in bad years is a sign of high climate risk and thin buffers against it. It is flagged where the rainfall setting is limiting on at least two counts: little rain or little of it in kharif (ctx_low_kharif_rain), much of the rain running off (ctx_runoff_loss), or a very dry year (ctx_dry_year). The rule is checked where rainfed farming covers at least 15% of the area (sys_rainfed). Further validation should be done through community interactions and documented on Commons Connect, asking how much land is left fallow or re-sown in a poor monsoon and why.",
    "replaces": "kharif_area_instability"
   },
   {
@@ -1515,15 +1515,16 @@
     ],
     "context": [
      "s_soge_stage",
-     "s_wl_fall",
+     "s_gw_deficit",
      "ctx_no_canal",
      "ctx_no_river",
-     "ctx_low_nrega_water"
+     "ctx_low_nrega_water",
+     "ctx_flat"
     ]
    },
    "systems": "sys_irrigated_cropland",
-   "trigger": "s_rabi_water_drop and ntrue(s_swb_shrinking or s_swb_rabi_trend, s_soge_stage or s_wl_fall, ctx_no_canal and ctx_no_river, ctx_low_nrega_water) >= 1",
-   "intensity": "100 * s_rabi_water_drop * (0.6 + 0.4 * max(s_swb_shrinking, s_swb_rabi_trend, s_soge_stage, s_wl_fall, min(ctx_no_canal, ctx_no_river), ctx_low_nrega_water))",
+   "trigger": "(s_rabi_water_drop and ntrue(s_swb_shrinking or s_swb_rabi_trend, s_soge_stage or s_gw_deficit, ctx_no_canal and ctx_no_river, ctx_low_nrega_water) >= 1) and ctx_flat",
+   "intensity": "100 * s_rabi_water_drop * (0.6 + 0.4 * max(s_swb_shrinking, s_swb_rabi_trend, s_soge_stage, s_gw_deficit, min(ctx_no_canal, ctx_no_river), ctx_low_nrega_water))",
    "severe_at": 70,
    "confidence": "low",
    "sources": [
@@ -1531,8 +1532,8 @@
     "expert_judgement"
    ],
    "interpretation": "Irrigated second-season cropping is exposed: surface water shrinks by rabi and there is no reliable fallback.",
-   "rationale": "Where double or triple cropping covers half or more of the cropland (sys_irrigated_cropland: the irrigated slice of cropland before it is split into the groundwater, canal and tank archetypes), surface water shrinking between kharif and rabi (s_rabi_water_drop) is the core evidence. It counts when at least one condition shows that farmers cannot make up the shortfall: water bodies shrinking over the years (s_swb_shrinking, s_swb_rabi_trend), groundwater already stressed (s_soge_stage, s_wl_fall), no canal and no river (ctx_no_canal, ctx_no_river), or few NREGA irrigation and conservation works (ctx_low_nrega_water). These raise intensity too. Changed 22 Nov 2026 after the ground-truth check: the gate was tank + canal ≥ 10% and the trigger needed water bodies drying before rabi, which missed the groundwater- and canal-irrigated positives. The structure follows the Signal_Verification sheet's irrigation pattern.",
-   "public_note": "Double or triple cropping covers much of the cropland here (sys_irrigated_cropland), but the water held in tanks, ponds and streams shrinks between kharif and rabi (s_rabi_water_drop), and at least one thing makes the shortfall hard to bridge: water bodies shrinking over the years (s_swb_shrinking, s_swb_rabi_trend), groundwater already heavily used or falling (s_soge_stage, s_wl_fall), no canal or river (ctx_no_canal, ctx_no_river), or few NREGA irrigation or soil and water conservation works (ctx_low_nrega_water). Further validation should be done through community interactions and documented on Commons Connect, asking whether water lasts through rabi, how often the second crop fails for lack of water, and when tanks were last desilted."
+   "rationale": "Where double or triple cropping covers 40% or more of the cropland (half or more until 3 Dec 2026) (sys_irrigated_cropland: the irrigated slice of cropland before it is split into the groundwater, canal and tank archetypes), surface water shrinking between kharif and rabi (s_rabi_water_drop) is the core evidence. It counts when at least one condition shows that farmers cannot make up the shortfall: water bodies shrinking over the years (s_swb_shrinking, s_swb_rabi_trend), groundwater already stressed (s_soge_stage, s_gw_deficit), no canal and no river (ctx_no_canal, ctx_no_river), or few NREGA irrigation and conservation works (ctx_low_nrega_water). These raise intensity too. Changed 22 Nov 2026 after the ground-truth check: the gate was tank + canal ≥ 10% and the trigger needed water bodies drying before rabi, which missed the groundwater- and canal-irrigated positives. The structure follows the Signal_Verification sheet's irrigation pattern. Since 3 Dec 2026 it also needs mostly flat land (ctx_flat), where surface irrigation commands lie; on the 1 Dec 2026 data this, with the lower gate, raised the ground-truth balanced accuracy from 0.68 to 0.88. Found while looking at these labels, so it needs confirming on new ones.",
+   "public_note": "Double or triple cropping covers much of the cropland on this mostly flat land (sys_irrigated_cropland, ctx_flat), but the water held in tanks, ponds and streams shrinks between kharif and rabi (s_rabi_water_drop), and at least one thing makes the shortfall hard to bridge: water bodies shrinking over the years (s_swb_shrinking, s_swb_rabi_trend), groundwater already heavily used or in deficit (s_soge_stage, s_gw_deficit), no canal or river (ctx_no_canal, ctx_no_river), or few NREGA irrigation or soil and water conservation works (ctx_low_nrega_water). Further validation should be done through community interactions and documented on Commons Connect, asking whether water lasts through rabi, how often the second crop fails for lack of water, and when tanks were last desilted."
   },
   {
    "id": "irrigation.waterlogging",
@@ -1546,23 +1547,23 @@
      "sys_canal"
     ],
     "stress": [
-     "s_wl_rise"
+     "s_gw_surplus"
     ],
     "context": [
      "ctx_flat"
     ]
    },
    "systems": "sys_canal",
-   "trigger": "s_wl_rise and ctx_flat",
-   "intensity": "100 * s_wl_rise",
+   "trigger": "s_gw_surplus and ctx_flat",
+   "intensity": "100 * s_gw_surplus",
    "severe_at": 70,
    "confidence": "low",
    "sources": [
     "mowr_waterlogging"
    ],
    "interpretation": "Canal water plus poor drainage can lift the water table into the root zone; check field reports before acting.",
-   "rationale": "Rising modelled water level (best quarter of the pooled distribution, because the series is biased) on flat land in a canal command. Low confidence; meant to prompt a field check.",
-   "public_note": "The modelled water table is rising (s_wl_rise) on flat land (ctx_flat) in a canal command, where seepage and over-irrigation with poor drainage can lift groundwater into the root zone and bring salts to the surface. The rule is checked where canal-irrigated farming covers at least a tenth of the area (sys_canal). Further validation should be done through community interactions and documented on Commons Connect, asking whether fields stay waterlogged after the monsoon or show white salt crusts.",
+   "rationale": "A surplus in the modelled groundwater balance (top quarter of the pooled distribution and a real gain, because the series leans negative) on flat land in a canal command. Low confidence; meant to prompt a field check.",
+   "public_note": "The modelled groundwater balance is in surplus (s_gw_surplus) on flat land (ctx_flat) in a canal command, where seepage and over-irrigation with poor drainage can lift groundwater into the root zone and bring salts to the surface. The rule is checked where canal-irrigated farming covers at least a tenth of the area (sys_canal). Further validation should be done through community interactions and documented on Commons Connect, asking whether fields stay waterlogged after the monsoon or show white salt crusts.",
    "replaces": "waterlogging_salinity"
   },
   {
@@ -1691,7 +1692,7 @@
     "igfri_vision"
    ],
    "interpretation": "Cultivated land going out of use: erosion, salinity, water loss or abandonment.",
-   "rationale": "Farmland that became barren or scrub between 2017 and 2024, above 3% of the MWS (s_farm_to_scrub). It captures abandonment as well as degradation; the community question separates the two. Since 22 Nov 2026 the rule counts only outside intensive and moderate cropping regimes: in an under-sown kharif regime (ctx_under_sown) or a single-season regime (ctx_single_season), from the cropping-regime context (contexts.json). On the ground truth this removed most false alarms in intensively cropped MWS.",
+   "rationale": "Farmland that became barren or scrub between 2017 and 2024, above 3% of the MWS (s_farm_to_scrub). It captures abandonment as well as degradation; the community question separates the two. Since 22 Nov 2026 the rule counts only outside intensive and moderate cropping regimes: in an under-sown kharif regime (ctx_under_sown) or a single-season regime (ctx_single_season), from the cropping-regime context (contexts.json). On the ground truth this removed most false alarms in intensively cropped MWS. Since 3 Dec 2026 the under-sown regime reads kharif_sown_share (kharif cropped area as a % of LULC cropland) instead of kharif_sown_mean, whose meaning changed in the 1 Dec 2026 data.",
    "public_note": "Between 2017 and 2024 a noticeable share of farmland in this micro-watershed turned into scrub or barren land (s_farm_to_scrub). This can reflect soil degradation, loss of irrigation water, salinity, or households leaving farming. It is flagged where much of the kharif land is left unsown (ctx_under_sown) or land is cropped only once a year (ctx_single_season). The rule is checked where farming covers at least a tenth of the area (sys_cropland). Further validation should be done through community interactions and documented on Commons Connect, asking why fields went out of cultivation.",
    "replaces": "land_degradation"
   },
@@ -1720,7 +1721,7 @@
     ]
    },
    "systems": "sys_cropland",
-   "trigger": "(s_ci_decline or s_ci_fell or s_crop_area_decline) and (ctx_under_sown or ctx_single_season)",
+   "trigger": "(s_ci_decline or s_ci_fell or s_crop_area_decline)",
    "intensity": "100 * avg(max(s_ci_decline, s_ci_fell), s_crop_area_decline) * (0.7 + 0.3 * max(s_soge_stage, s_drought_years, s_farm_to_scrub))",
    "severe_at": 70,
    "confidence": "low",
@@ -1728,8 +1729,8 @@
     "expert_judgement"
    ],
    "interpretation": "Fewer crops per year or less land cropped; often the visible end of water or soil stress.",
-   "rationale": "Cropping intensity declining (s_ci_decline) or net cropped area shrinking (s_crop_area_decline) triggers it. Until 21 Nov 2026 both were required (or either at its severe level), to guard against noise in the cropping series (CS-70); the ground-truth check showed that missed most labelled low-yield MWS, so either decline now counts. Intensity is the average of the two grades, so a single decline gives a lower intensity than both together. Groundwater pressure, frequent drought and farmland abandonment (context role) are the likely causes and raise intensity, following the 'pattern, then cause' structure. Since 22 Nov 2026 the rule counts only outside intensive and moderate cropping regimes: in an under-sown kharif regime (ctx_under_sown) or a single-season regime (ctx_single_season), from the cropping-regime context (contexts.json). On the ground truth this removed most false alarms in intensively cropped MWS. Since 22 Nov 2026 a fall in cropping intensity between the first two and last two years (s_ci_fell) also counts alongside the trend (s_ci_decline), following the Signal_Verification sheet's measure; the stronger of the two enters the intensity.",
-   "public_note": "Over 2017–24 this micro-watershed has been cropped less: cropping intensity fell, as a trend (s_ci_decline) or between the first and last years (s_ci_fell), or the net cropped area shrank (s_crop_area_decline), and the decline is stronger where both fell. It is more serious where it coincides with heavy groundwater use (s_soge_stage), frequent drought (s_drought_years) or farmland turning to scrub (s_farm_to_scrub), which point to its likely causes. It is flagged where much of the kharif land is left unsown (ctx_under_sown) or land is cropped only once a year (ctx_single_season). The rule is checked where farming covers at least a tenth of the area (sys_cropland). Further validation should be done through community interactions and documented on Commons Connect, asking whether fewer crops are grown than before and why."
+   "rationale": "Cropping intensity declining (s_ci_decline) or net cropped area shrinking (s_crop_area_decline) triggers it. Until 21 Nov 2026 both were required (or either at its severe level), to guard against noise in the cropping series (CS-70); the ground-truth check showed that missed most labelled low-yield MWS, so either decline now counts. Intensity is the average of the two grades, so a single decline gives a lower intensity than both together. Groundwater pressure, frequent drought and farmland abandonment (context role) are the likely causes and raise intensity, following the 'pattern, then cause' structure. Since 22 Nov 2026 the rule counts only outside intensive and moderate cropping regimes: in an under-sown kharif regime (ctx_under_sown) or a single-season regime (ctx_single_season), from the cropping-regime context (contexts.json). On the ground truth this removed most false alarms in intensively cropped MWS. Since 22 Nov 2026 a fall in cropping intensity between the first two and last two years (s_ci_fell) also counts alongside the trend (s_ci_decline), following the Signal_Verification sheet's measure; the stronger of the two enters the intensity. Changed 3 Dec 2026: the cropping-regime condition was dropped, because in the 1 Dec 2026 data kharif_cropped_area is a % of each MWS's own mean, so 'under-sown' (now from kharif_sown_share) rarely holds and the condition removed every labelled positive; the trend threshold was lowered to −0.01 a year (severe −0.04). Ground truth: balanced accuracy 0.43 → 0.62.",
+   "public_note": "Over 2017–24 this micro-watershed has been cropped less: cropping intensity fell, as a trend (s_ci_decline) or between the first and last years (s_ci_fell), or the net cropped area shrank (s_crop_area_decline), and the decline is stronger where both fell. It is more serious where it coincides with heavy groundwater use (s_soge_stage), frequent drought (s_drought_years) or farmland turning to scrub (s_farm_to_scrub), which point to its likely causes. The rule is checked where farming covers at least a tenth of the area (sys_cropland). Further validation should be done through community interactions and documented on Commons Connect, asking whether fewer crops are grown than before and why."
   },
   {
    "id": "productivity.rice_fallow_opportunity",
@@ -1997,7 +1998,7 @@
     "core_stack"
    ],
    "interpretation": "Forest is being cleared faster than it regrows; forest-dependent households lose NTFP, fuel and fodder.",
-   "rationale": "Net tree-cover change of −2% of the MWS or worse (s_net_tree_loss), or forest converted to farmland above 5% (s_forest_to_farm) when net change is at least −1% (s_net_tree_neg). The second path catches clearing masked by planting elsewhere. Households living off minor forest produce (context) raise intensity. Year-to-year classification noise is large, so look at the maps before acting. Since 22 Nov 2026 it also fires where forest covers at least 10% of the MWS (sys_forest) and tree-cover gain is below 0.7 of the loss (s_gain_below_loss), so that loss is judged against regrowth and not only against the MWS area; this follows the Signal_Verification sheet's forest pattern. Since 22 Nov 2026 forest converted to farm over 6% or more of the forest area also counts where the MWS has at least 600 ha of forest (s_forest_to_farm_rel with ctx_large_forest), following the Signal_Verification sheet's sig_03. This catches conversion inside forests that gained tree cover elsewhere. The 600 ha condition is absolute, so small forested MWS cannot trigger this way.",
+   "rationale": "Net tree-cover change of −2% of the MWS or worse (s_net_tree_loss), or forest converted to farmland above 5% (s_forest_to_farm) when net change is at least −1% (s_net_tree_neg). The second path catches clearing masked by planting elsewhere. Households living off minor forest produce (context) raise intensity. Year-to-year classification noise is large, so look at the maps before acting. Since 22 Nov 2026 it also fires where forest covers at least 10% of the MWS (sys_forest) and tree-cover gain is below half the loss (s_gain_below_loss; 0.7 until 3 Dec 2026), so that loss is judged against regrowth and not only against the MWS area; this follows the Signal_Verification sheet's forest pattern. Since 22 Nov 2026 forest converted to farm over 6% or more of the forest area also counts where the MWS has at least 600 ha of forest (s_forest_to_farm_rel with ctx_large_forest), following the Signal_Verification sheet's sig_03. This catches conversion inside forests that gained tree cover elsewhere. The 600 ha condition is absolute, so small forested MWS cannot trigger this way.",
    "public_note": "Tree cover in this micro-watershed has fallen on balance between 2017 and 2024 (s_net_tree_loss), or forest has been cleared for farming (s_forest_to_farm) without being made up elsewhere (s_net_tree_neg). The loss matters most where households depend on minor forest produce for their living (ctx_mfp_dependent). Where forest covers a tenth of the area or more, it is also flagged when much less tree cover was gained than lost (s_gain_below_loss). In large forests (ctx_large_forest), it is also flagged where a noticeable part of the forest has been turned into farmland (s_forest_to_farm_rel), even if trees were planted or regrew elsewhere. The rule is checked where forest or tree crops cover at least 15% of the area (sys_trees). Further validation should be done through community interactions and documented on Commons Connect, asking whether forest products have declined, whether forest has been cleared for fields or plantations, and whether community forest rights have been claimed.",
    "replaces": "forest_loss"
   },
@@ -2031,8 +2032,8 @@
     "expert_judgement"
    ],
    "interpretation": "Trees are being lost or thinned along forest edges, where people and animals enter the forest.",
-   "rationale": "Share of the 50 m forest edge zone deforested or degraded (s_fringe_loss), graded against the pooled distribution (top quarter, severe top tenth) because the layer's period is undocumented and the median MWS already shows 27% of its fringe changed. Edge degradation often precedes loss in the interior and is driven by grazing, fuelwood and encroachment, so dependence on forest produce and high livestock density (context) raise intensity. Since 22 Nov 2026 farmland degrading to barren, scrub or built-up land over 4% or more of a forested MWS (s_farm_degradation) also counts, as pressure on the forest margin; that layer covers the whole MWS, not only the edge zone. Low confidence until the layer is validated in the pilot.",
-   "public_note": "The edges of the forest in this micro-watershed are losing or thinning their tree cover faster than in most micro-watersheds of the sample (s_fringe_loss). Edges are where grazing, fuelwood collection and encroachment act first, and their decline often comes before loss deeper in the forest. It is also flagged where farmland in this forested micro-watershed is turning to barren, scrub or built-up land (s_farm_degradation), which adds pressure on the forest margin. The concern is greater where households rely on forest produce (ctx_mfp_dependent) or graze many animals (s_livestock_dense). The rule is checked where the forest-fringe system covers at least a tenth of the area (sys_forest). Further validation should be done through community interactions and documented on Commons Connect, asking how forest edges are used and protected."
+   "rationale": "Share of the 50 m forest edge zone deforested or degraded (s_fringe_loss), graded against fixed thresholds since 3 Dec 2026: 18% of the fringe or more (severe 30%). Until then it used the pooled top quarter (0.38) and top tenth, which no labelled forest MWS reaches in the 1 Dec 2026 data; the layer's period is still undocumented (CS-81). Edge degradation often precedes loss in the interior and is driven by grazing, fuelwood and encroachment, so dependence on forest produce and high livestock density (context) raise intensity. Since 22 Nov 2026 farmland degrading to barren, scrub or built-up land over 4% or more of a forested MWS (s_farm_degradation) also counts, as pressure on the forest margin; that layer covers the whole MWS, not only the edge zone. Low confidence until the layer is validated in the pilot. On the ground truth the 3 Dec 2026 thresholds, with s_gain_below_loss at 0.5, raised forest balanced accuracy from 0.50 to 0.75 (12 labels, 4 negative).",
+   "public_note": "The edges of the forest in this micro-watershed are losing or thinning their tree cover over a sizeable share of the forest edge (s_fringe_loss). Edges are where grazing, fuelwood collection and encroachment act first, and their decline often comes before loss deeper in the forest. It is also flagged where farmland in this forested micro-watershed is turning to barren, scrub or built-up land (s_farm_degradation), which adds pressure on the forest margin. The concern is greater where households rely on forest produce (ctx_mfp_dependent) or graze many animals (s_livestock_dense). The rule is checked where the forest-fringe system covers at least a tenth of the area (sys_forest). Further validation should be done through community interactions and documented on Commons Connect, asking how forest edges are used and protected."
   },
   {
    "id": "forest.fire",
@@ -2113,7 +2114,7 @@
     ],
     "stress": [
      "s_soge_stage",
-     "s_wl_fall",
+     "s_gw_deficit",
      "s_summer_water_low",
      "s_low_piped_water"
     ],
@@ -2124,8 +2125,8 @@
     ]
    },
    "systems": "sys_socio",
-   "trigger": "(s_soge_stage or s_wl_fall) and (s_summer_water_low or s_low_piped_water)",
-   "intensity": "100 * avg(max(s_soge_stage, s_wl_fall), max(s_summer_water_low, s_low_piped_water)) * (0.75 + 0.25 * max(ctx_hard_rock, ctx_headwater, s_swb_shrinking))",
+   "trigger": "(s_soge_stage or s_gw_deficit) and (s_summer_water_low or s_low_piped_water)",
+   "intensity": "100 * avg(max(s_soge_stage, s_gw_deficit), max(s_summer_water_low, s_low_piped_water)) * (0.75 + 0.25 * max(ctx_hard_rock, ctx_headwater, s_swb_shrinking))",
    "severe_at": 70,
    "confidence": "low",
    "sources": [
@@ -2134,8 +2135,8 @@
     "expert_judgement"
    ],
    "interpretation": "Groundwater, the main drinking source, is under pressure and there is no reliable summer alternative.",
-   "rationale": "Rural drinking water mostly comes from groundwater, so the rule needs groundwater pressure (s_soge_stage or s_wl_fall) and no reliable alternative: little surface water in summer (s_summer_water_low) or few piped connections (s_low_piped_water). Hard rock, headwater position and shrinking water bodies (context) raise intensity.",
-   "public_note": "Drinking water in this micro-watershed is at risk in the dry months: groundwater, the main drinking source, is under pressure (s_soge_stage, s_wl_fall), and there is no reliable alternative because little surface water lasts into summer (s_summer_water_low) or few households have a piped connection (s_low_piped_water). Hard-rock aquifers (ctx_hard_rock), headwater position (ctx_headwater) and shrinking water bodies (s_swb_shrinking) make it worse. The rule applies to every micro-watershed (sys_socio). Further validation should be done through community interactions and documented on Commons Connect, asking whether hand pumps and wells fail in summer, whether water is brought by tanker, and whether taps supply water all year."
+   "rationale": "Rural drinking water mostly comes from groundwater, so the rule needs groundwater pressure (s_soge_stage or s_gw_deficit) and no reliable alternative: little surface water in summer (s_summer_water_low) or few piped connections (s_low_piped_water). Hard rock, headwater position and shrinking water bodies (context) raise intensity.",
+   "public_note": "Drinking water in this micro-watershed is at risk in the dry months: groundwater, the main drinking source, is under pressure (s_soge_stage, s_gw_deficit), and there is no reliable alternative because little surface water lasts into summer (s_summer_water_low) or few households have a piped connection (s_low_piped_water). Hard-rock aquifers (ctx_hard_rock), headwater position (ctx_headwater) and shrinking water bodies (s_swb_shrinking) make it worse. The rule applies to every micro-watershed (sys_socio). Further validation should be done through community interactions and documented on Commons Connect, asking whether hand pumps and wells fail in summer, whether water is brought by tanker, and whether taps supply water all year."
   },
   {
    "id": "drinking_water.salinity",

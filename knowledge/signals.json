@@ -331,20 +331,20 @@
    }
   },
   {
-   "id": "s_wl_fall",
+   "id": "s_gw_deficit",
    "kind": "stress",
-   "label": "Falling water level (modelled)",
-   "var": "wl_trend",
+   "label": "Groundwater balance in deficit (modelled)",
+   "var": "dg_share",
    "direction": "low",
    "thresholds": [
     {
      "when": "True",
-     "value": -0.2,
-     "severe": -0.4,
+     "value": -0.1,
+     "severe": -0.2,
      "sources": [
-      "cgwb_wlf"
+      "expert_judgement"
      ],
-     "note": "Equivalent to > 2 m (> 4 m) fall per decade."
+     "note": "A yearly storage loss of 10% (20%) of rainfall."
     }
    ],
    "use_absolute": false,
@@ -352,7 +352,11 @@
     "pct": 25,
     "severe_pct": 10
    },
-   "note": "CoRE water-level change is biased negative (CS-67); pooled percentiles are used until it is checked against observation wells."
+   "note": "Replaces s_wl_fall (water-level trend). ΔG is a vertical water balance without lateral flow, so it leans negative (CS-67): the pooled 25th (10th) percentile is used, and pool_limit keeps it at least a 10% (20%) deficit, so a pool where most watersheds are near balance does not flag the mildest of them.",
+   "pool_limit": {
+    "value": -0.1,
+    "severe": -0.2
+   }
   },
   {
    "id": "s_dg_neg_years",
@@ -376,7 +380,7 @@
     "pct": 75,
     "severe_pct": 90
    },
-   "note": "Same bias as s_wl_fall."
+   "note": "Same negative lean as s_gw_deficit (ΔG has no lateral inflow, CS-67); pooled percentiles are used."
   },
   {
    "id": "s_dg_recent_loss",
@@ -399,29 +403,36 @@
     "pct": 33,
     "severe_pct": 15
    },
-   "note": "Same bias as s_wl_fall."
+   "note": "Same negative lean as s_gw_deficit (ΔG has no lateral inflow, CS-67); pooled percentiles are used."
   },
   {
-   "id": "s_wl_rise",
+   "id": "s_gw_surplus",
    "kind": "stress",
-   "label": "Rising water level (modelled)",
-   "var": "wl_trend",
+   "label": "Groundwater balance in surplus (modelled)",
+   "var": "dg_share",
    "direction": "high",
    "thresholds": [
     {
      "when": "True",
-     "value": 0.2,
-     "severe": 0.4,
+     "value": 0.05,
+     "severe": 0.1,
      "sources": [
-      "mowr_waterlogging"
-     ]
+      "mowr_waterlogging",
+      "expert_judgement"
+     ],
+     "note": "A yearly storage gain of 5% (10%) of rainfall."
     }
    ],
    "use_absolute": false,
    "percentile_fallback": {
     "pct": 75,
     "severe_pct": 90
-   }
+   },
+   "pool_limit": {
+    "value": 0.0,
+    "severe": 0.05
+   },
+   "note": "Replaces s_wl_rise. Pooled 75th (90th) percentile, and at least a real gain (0, severe 5% of rainfall)."
   },
   {
    "id": "s_et_excess",
@@ -724,7 +735,7 @@
    "thresholds": [
     {
      "when": "ctx.rainfall == 'semi_arid'",
-     "value": 3,
+     "value": 3.5,
      "severe": 6,
      "sources": [
       "drought_manual",
@@ -733,13 +744,13 @@
     },
     {
      "when": "True",
-     "value": 2,
-     "severe": 4,
+     "value": 3,
+     "severe": 5,
      "sources": [
       "drought_manual",
       "expert_judgement"
      ],
-     "note": "Lower in sub-humid areas, where rice-based systems are less adapted to dry spells."
+     "note": "Raised 3 Dec 2026 (was 3/6 semi-arid, 2/4 elsewhere): the 1 Dec 2026 drought data has more drought weeks."
     }
    ],
    "use_absolute": true,
@@ -757,13 +768,13 @@
    "thresholds": [
     {
      "when": "True",
-     "value": 3,
-     "severe": 5,
+     "value": 5,
+     "severe": 7,
      "sources": [
       "drought_manual",
       "expert_judgement"
      ],
-     "note": "3 (5) of 8 kharif seasons."
+     "note": "Raised 3 Dec 2026 from 3/5 years. Out of the 8 seasons 2017-2024: seft/load.py aligns MWS series on YEARS = 2017-2024, so 2025 is not yet used."
     }
    ],
    "use_absolute": true,
@@ -803,12 +814,13 @@
    "thresholds": [
     {
      "when": "True",
-     "value": 0.6,
-     "severe": 0.4,
+     "value": 0.4,
+     "severe": 0.25,
      "sources": [
       "drought_manual",
       "expert_judgement"
-     ]
+     ],
+     "note": "Raised 3 Dec 2026 from 0.6/0.4: now the old severe level."
     }
    ],
    "use_absolute": true,
@@ -826,11 +838,12 @@
    "thresholds": [
     {
      "when": "True",
-     "value": 0.2,
-     "severe": 0.35,
+     "value": 0.35,
+     "severe": 0.5,
      "sources": [
       "expert_judgement"
-     ]
+     ],
+     "note": "Raised 3 Dec 2026 from 0.2/0.35: now the old severe level."
     }
    ],
    "use_absolute": true,
@@ -893,12 +906,12 @@
    "thresholds": [
     {
      "when": "True",
-     "value": -0.02,
-     "severe": -0.05,
+     "value": -0.01,
+     "severe": -0.04,
      "sources": [
       "expert_judgement"
      ],
-     "note": "−0.02 a year is −0.16 over 8 years."
+     "note": "−0.01 a year is −0.08 over 8 years; lowered 3 Dec 2026 from −0.02/−0.05."
     }
    ],
    "use_absolute": true,
@@ -1378,7 +1391,17 @@
    "label": "Forest edge deforested or degraded",
    "var": "fringe_loss_frac",
    "direction": "high",
-   "thresholds": [],
+   "thresholds": [
+    {
+     "when": "True",
+     "value": 0.18,
+     "severe": 0.3,
+     "sources": [
+      "expert_judgement"
+     ],
+     "note": "Set 3 Dec 2026 (was the pooled 75th/90th percentile, 0.38/0.47, which no labelled forest MWS reaches in the 1 Dec 2026 data)."
+    }
+   ],
    "use_absolute": true,
    "percentile_fallback": {
     "pct": 75,
@@ -1398,10 +1421,14 @@
     "pct": 85,
     "severe_pct": 95
    },
-   "note": "Pooled percentiles only; FSI ranks fire-prone forest by relative fire frequency.",
+   "note": "Pooled percentiles only; FSI ranks fire-prone forest by relative fire frequency. pool_limit (3 Dec 2026): in the 1 Dec 2026 data most MWS have no fires, so the 85th percentile is 0; at least 1 fire per 100 km² a year (severe 3) is required. pool_limit (3 Dec 2026): in the 1 Dec 2026 data most MWS have no fires, so the 85th percentile is 0; at least 1 fire per 100 km² a year (severe 3) is required.",
    "sources": [
     "fsi_fire"
-   ]
+   ],
+   "pool_limit": {
+    "value": 1,
+    "severe": 3
+   }
   },
   {
    "id": "s_st_share",
@@ -1690,9 +1717,9 @@
   {
    "id": "sys_irrigated_cropland",
    "kind": "system",
-   "label": "Double or triple cropping on half or more of cropland",
-   "expr": "double_share >= 0.5",
-   "note": "A gate on the irrigated slice of cropland before it is split by water source (groundwater, canal, tank archetypes); not a new archetype."
+   "label": "Double or triple cropping on 40% or more of cropland",
+   "expr": "double_share >= 0.4",
+   "note": "A gate on the irrigated slice of cropland before it is split by water source (groundwater, canal, tank archetypes); not a new archetype. Lowered 3 Dec 2026 from 0.5. Lowered 3 Dec 2026 from 0.5."
   },
   {
    "id": "s_rabi_water_drop",
@@ -1797,12 +1824,12 @@
    "thresholds": [
     {
      "when": "True",
-     "value": 0.7,
-     "severe": 0.3,
+     "value": 0.5,
+     "severe": 0.2,
      "sources": [
       "expert_judgement"
      ],
-     "note": "Gain below 0.7 (0.3) of loss; 0.7 follows the Signal_Verification sheet (forest sig_02)."
+     "note": "Lowered 3 Dec 2026 from 0.7/0.3: tree-cover gain below half the loss."
     }
    ],
    "use_absolute": true,
@@ -1820,12 +1847,12 @@
    "thresholds": [
     {
      "when": "True",
-     "value": 6,
-     "severe": 10,
+     "value": 9,
+     "severe": 13,
      "sources": [
       "expert_judgement"
      ],
-     "note": "6 (10) or more moderate+severe drought weeks in the worst season; the Signal_Verification sheet uses > 6 (drought sig_01)."
+     "note": "Raised 3 Dec 2026 from 6/10 weeks."
     }
    ],
    "use_absolute": true,

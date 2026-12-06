@@ -148,17 +148,17 @@
     {
      "id": "under_sown",
      "label": "Under-sown kharif (CI < 1.5, kharif sown < 85%)",
-     "expr": "ci_mean < 1.5 and kharif_sown_mean < 85"
+     "expr": "ci_mean < 1.5 and kharif_sown_share < 85"
     },
     {
      "id": "single_season",
      "label": "Single-season (CI < 1.2, kharif fully sown)",
-     "expr": "ci_mean < 1.2 and kharif_sown_mean >= 85"
+     "expr": "ci_mean < 1.2 and kharif_sown_share >= 85"
     },
     {
      "id": "moderate",
      "label": "Moderate (CI 1.2–1.5, kharif fully sown)",
-     "expr": "ci_mean >= 1.2 and ci_mean < 1.5 and kharif_sown_mean >= 85"
+     "expr": "ci_mean >= 1.2 and ci_mean < 1.5 and kharif_sown_share >= 85"
     }
    ]
   }

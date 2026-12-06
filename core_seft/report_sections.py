@@ -316,7 +316,7 @@ def recce(session, r, pack, persona, mask, outline, wms_map):
 
 
 HYDRO_STATS = ['precip_mean', 'precip_cv', 'kharif_rain_share', 'runoff_ratio', 'et_p_ratio', 'dg_mean',
-               'dg_neg_frac', 'wl_trend', 'soge_stage', 'swb_frac', 'swb_rabi_persist', 'swb_slope_pct']
+               'dg_neg_frac', 'dg_share', 'dg_trend', 'soge_stage', 'swb_frac', 'swb_rabi_persist', 'swb_slope_pct']
 
 
 def hydrogeology(r, recs, pack, persona, mask, outline, wms_map, indicator_stats, stat):

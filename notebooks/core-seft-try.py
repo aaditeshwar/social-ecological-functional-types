@@ -7,6 +7,9 @@ r = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", ui
 print(r.library_version, r.knowledge_version)
 print(r.intro_note)
 print([(x["fit"], x["name"]) for x in r.interventions[:5]])
+print("must-ask atlas", (r.must_ask_summary or {}).get("atlas"))
+print("questions", [(q["id"], (q.get("must_ask") or {}).get("score"), (q.get("must_ask") or {}).get("band"), q["text"])
+                   for q in r.questions])
 print()
 
 wb_uid = "4265298"                    # 0.8 ha village pond at Susti, silting up and failing in droughts

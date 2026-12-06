@@ -52,7 +52,7 @@ BA 0.47, sample 12%.
 
 **Original rule.**
 - `rabi_water_shortfall`: `(s_swb_rabi_persist_low or s_swb_rabi_trend) and (s_dbl_falling or s_soge_stage)`, where tank + canal irrigation ≥ 10%.
-- `waterlogging`: `s_wl_rise and ctx_flat`, where canal ≥ 10%.
+- `waterlogging`: `s_gw_surplus and ctx_flat`, where canal ≥ 10%.
 
 BA 0.47, sample 5%.
 

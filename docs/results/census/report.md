@@ -49,7 +49,7 @@ Cells give the share of waterbodies where the rule fires, among those it applies
 | Census | n | Inflow shortfall | Shrinking or silting |
 |---|---|---|---|
 | below 80% | 1548 | 9% (1129) | 17% (615) |
-| 80% or more | 1425 | 7% (1060) | 16% (710) |
+| 80% or more | 1425 | 7% (1060) | 15% (710) |
 
 ## Water user association (`ref_selection_id_wua_exists_name`)
 
@@ -72,10 +72,10 @@ Mean role weight where the census lists the use, against where it does not.
 
 | Use | n | Irrigation | Kharif drought protection | Fishery | Livestock water | Recharge and domestic water |
 |---|---|---|---|---|---|---|
-| Irrigation | 1545 | 0.32 vs 0.21 | 0.55 vs 0.45 | 0.43 vs 0.35 | 0.03 vs 0.24 | 0.28 vs 0.39 |
-| Pisciculture | 1513 | 0.28 vs 0.23 | 0.42 vs 0.51 | 0.5 vs 0.31 | 0.01 vs 0.25 | 0.32 vs 0.37 |
-| Ground water recharge | 2632 | 0.22 vs 0.28 | 0.48 vs 0.49 | 0.33 vs 0.44 | 0.21 vs 0.1 | 0.37 vs 0.32 |
-| Domestic/Drinking | 371 | 0.28 vs 0.24 | 0.51 vs 0.48 | 0.38 vs 0.38 | 0.1 vs 0.17 | 0.36 vs 0.35 |
+| Irrigation | 1545 | 0.73 vs 0.5 | 0.55 vs 0.44 | 0.43 vs 0.35 | 0.03 vs 0.24 | 0.28 vs 0.39 |
+| Pisciculture | 1513 | 0.77 vs 0.48 | 0.42 vs 0.51 | 0.5 vs 0.31 | 0.01 vs 0.24 | 0.32 vs 0.37 |
+| Ground water recharge | 2632 | 0.5 vs 0.69 | 0.48 vs 0.49 | 0.33 vs 0.44 | 0.21 vs 0.1 | 0.37 vs 0.32 |
+| Domestic/Drinking | 371 | 0.67 vs 0.57 | 0.51 vs 0.48 | 0.38 vs 0.38 | 0.1 vs 0.17 | 0.36 vs 0.35 |
 
 ## Census type against atlas type
 

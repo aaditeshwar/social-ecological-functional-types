@@ -54,7 +54,7 @@ Missing data is treated as unknown. An `or` can still be true if another part is
 | `variables.json` | Indicator definitions: `id`, `expr`, `unit`, `label`, `group`. | `min_coverage` blanks village-based values when villages with data cover less than 20% of the MWS. `series: true` marks helper series that are not exported. |
 | `contexts.json` | Context dimensions and their classes (first matching class wins), and `rainfall_normals` per district. | Add a district's normal (mm) when you add a district. Without one, CoRE precipitation is used unscaled. |
 | `archetypes.json` | `helpers` (weights, evaluated in order), `archetypes` (share rule, `present_at`, colour, confidence, explanation), `normalisation`, `confidence_rubric`. | Shares are fractions of MWS area. The pipeline closes them to 100% (see `normalisation`). |
-| `signals.json` | The signal library: `kind` system / stress / context; `expr` (yes/no) or `var`, `direction`, `thresholds`, `percentile_fallback`. | Threshold signals grade 0, then 0.5 at the threshold to 1 at the severe threshold; on at 0.5. |
+| `signals.json` | The signal library: `kind` system / stress / context; `expr` (yes/no) or `var`, `direction`, `thresholds`, `percentile_fallback`, optional `pool_limit`. | Threshold signals grade 0, then 0.5 at the threshold to 1 at the severe threshold; on at 0.5. |
 | `taxonomy.json` | `production_systems` (archetypes, presence `signal`, `observed_stresses` with `pathways`) and `groups` (rules sharing a mechanism). | An observed stress is shown where its production system is present, flagged when any of its rules of the same type is, and takes the highest intensity. A rule may sit under several production systems (floods). |
 | `causal_graph.json` | `nodes`, `edges` (sign, mechanism, confidence, `condition`, sources), `stresses` (the finer rules). | Each rule has id `<group>.<rule>` (or a plain id), `group`, `sheet_pathway`, `signals` by role, `systems`, `trigger`, `intensity`, `severe_at`, `confidence`, `rationale`, `interpretation`, `public_note`. |
 | `schemes.json` | Schemes: `level`, `state`, `addresses` (stress ids), `archetypes`, optional `condition`, `caution`, `status`. | A scheme matches when it addresses a stress that is present, fits the state and condition, and, if it lists archetypes, one of them holds at least 15% of the MWS. |
@@ -83,6 +83,9 @@ Missing data is treated as unknown. An `or` can still be true if another part is
   Put context-specific entries first and a `"True"` entry last.
 * **Pooled percentiles:** with `use_absolute: false`, or when no entry matches, the threshold is the
   pooled percentile over all MWS in the run. Use this for biased model outputs.
+* **Limit on a pooled threshold:** `pool_limit: {"value": v, "severe": s}` keeps the pooled threshold
+  at least as strict as `v` (and `s`) in the bad direction, so a pool where most MWS are fine does not
+  flag the mildest of them (used by `s_gw_deficit`: a deficit of at least 10% of rainfall).
 * **Yes/no signals:** a signal with an `expr` instead of a `var` grades 0 or 1. System signals read
   `share_<system>`; context signals read `ctx.<dimension>` or indicators.
 * **Rules:** `systems` (over system signals) says where a rule is checked; `trigger` combines signal
