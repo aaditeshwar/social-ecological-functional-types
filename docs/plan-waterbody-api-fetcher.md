@@ -129,19 +129,7 @@ In `seft/wb/build.py`:
   new `swb_response.json.gz` is also excluded from the MWS stamp, like `LAYERS_FILE`. Otherwise a waterbody
   re-fetch makes the watershed results stale.
 
-### 5. Impact registry (follow-on, same release if time allows)
-
-`seft/impact/registry.py`:
-
-- Today `zoi_for` matches registry points to ZoIs by brute force over the layer's ZoIs.
-- Where a registry record already has a waterbody UID, take its ZoI series from the cached tehsil document by
-  UID.
-- Otherwise find the waterbody whose polygon (from the geometry API) contains the point, using a `shapely.STRtree`
-  built once per tehsil, then take its ZoI by UID.
-- Keep the old path behind a flag until the numbers are compared.
-- Ask CoRE Stack whether the registry can carry `wb_id`.
-
-### 6. Tests and checks
+### 5. Tests and checks
 
 - **Fixtures:**
   - `tests/fixtures/wb_api/basantrai_data.json.gz` and the two geometry files, cut down to 20 waterbodies.
@@ -160,11 +148,12 @@ In `seft/wb/build.py`:
   - run `wb-run --force`;
   - compare `data/computed/<state>/<district>/waterbody.json.gz` with the layer-based run. Waterbody ids, types,
     roles and rule results should be identical; numbers should agree to 2 decimals.
-  - Then run `impact-link` and `impact-run`, and check the linked and estimated counts against the last run.
+  - Then run `impact-link` and `impact-run` (unchanged code) and check the linked and estimated counts against the last
+    run, since they read the waterbody cache.
 - **Census:** run `wb-census` and compare `docs/results/census/report.md` with the committed one.
 - The 65 existing tests must pass.
 
-### 7. Docs
+### 6. Docs
 
 - `README.md` "Data and commands": `wb-fetch` now uses the API, and port 8443 is no longer needed.
 - `docs/core-seft.md`: the `include='waterbody'` fetch and the new `waterbody_source`.
@@ -176,6 +165,12 @@ In `seft/wb/build.py`:
 
 - Using `get_waterbody_data` per waterbody in batch runs. It is for one-off lookups in the library.
 - Removing the layer fetcher. That comes one release later.
+- Impact registry linking (`seft/impact/registry.py`, `zoi_for`), to be done later. The registry layers use a
+  different waterbody ID from the tehsil-wise layers and the API, so registry records cannot be matched on `UID`.
+  `impact-link` keeps its current location-based matching against the registry's own ZoIs. A later change could:
+  - speed that matching up with a `shapely.STRtree` built once per tehsil;
+  - link a registry point to the waterbody polygon (from the geometry API) that contains it;
+  - ask CoRE Stack for a mapping between registry IDs and `UID`.
 - Geoparquet storage (`docs/plan-geoparquet-store.md`). The new fetcher writes the same JSON document; the
   parquet converter reads it.
 
