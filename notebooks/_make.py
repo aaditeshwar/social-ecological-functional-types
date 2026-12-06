@@ -57,7 +57,7 @@ print("core_seft", __import__("core_seft").__version__, "from", __import__("core
 
 
 write('01_analyse_mws.ipynb', [
-    md('# Analyse a micro-watershed\n\nUses the cached Godda district in this repo (`data/`). No network if that cache is present.\n\nSelect the **`.venv`** kernel (the one you `pip install`ed into), then **restart the kernel** after upgrading `core-seft`. A kernel that still has 0.1.0 will fail against knowledge pack 0.3.0.\n\n`r.intro_note` is the same short summary the atlas panel opens with (mix, context, likely stresses). `r.notes` are the observed stresses and opportunities; each observed stress is made of causal **pathways** (`r.pathways`).'),
+    md('# Analyse a micro-watershed\n\nUses the cached Godda district in this repo (`data/`). No network if that cache is present.\n\nSelect the **`.venv`** kernel (the one you `pip install`ed into), then **restart the kernel** after upgrading `core-seft`. A kernel that still has 0.1.0 will fail against knowledge pack 0.3.0.\n\n`r.intro_note` is the same short summary the atlas panel opens with (mix, context, likely stresses). `r.notes` are the observed stresses and opportunities; each observed stress is made of causal **pathways** (`r.pathways`). `s.data("mws", ..., id=)` dumps the scoring columns (the same names rules and signals read, including computed `share_*` and `ctx_*`).'),
     code(SETUP + '''
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
 r = s.analyse("mws", state="Jharkhand", district="Godda", uid="12_313813", fetch=False)
@@ -74,6 +74,10 @@ print("questions", [(q["id"], (q.get("must_ask") or {}).get("score"), (q.get("mu
 print("schemes", [x["name"] for x in r.schemes[:8]])
 print("interventions", [(x["fit"], x["name"]) for x in r.interventions[:8]])
 print("knowledge", r.knowledge_version, "library", r.library_version)'''),
+    code('''# Scoring columns: same names as in knowledge/variables.json, signals and mix (not the analyse envelope).
+row = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813", fetch=False)
+print(row["f_crop"], row["rain_norm"], row["share_groundwater_irrigated"], row["ctx_aquifer"])
+print("n columns", len(row), "dominant_system", row["dominant_system"])'''),
     code('''# Community answers rebuild mix / stresses / works. The summary note follows.
 r2 = s.analyse("mws", state="Jharkhand", district="Godda", uid="12_313813",
                answers={"sys_irrigated_share": "low"}, fetch=False)
@@ -93,7 +97,7 @@ print("far:", dev["far"])"""),
 ])
 
 write('02_analyse_waterbody.ipynb', [
-    md('# Analyse a waterbody\n\nNeeds watershed datasets **and** `swb_layers.json.gz` for Godda in `data/raw` (both kept in git for the example tehsils). Ids are those of the CoRE Stack layers, renumbered in November 2026; `s.waterbodies("Jharkhand", "Godda", "Basantrai")` lists the ids in a cache.\n\nThe example is `4265298`, a 0.8 ha village pond at Susti in Basantrai (MWS 12_318701) that is shrinking and fails in drought years. `tehsil=` names the tehsil to download on a miss; the waterbody\'s own tehsil is the one that holds its centre.\n\n`intro_note` covers type, size, water presence, likely uses and stresses. `kind="waterbody-impact"` (notebook 05) is a separate call: recorded works, or a supplied intervention, against similar untreated waterbodies.'),
+    md('# Analyse a waterbody\n\nNeeds watershed datasets **and** `swb_layers.json.gz` for Godda in `data/raw` (both kept in git for the example tehsils). Ids are those of the CoRE Stack layers, renumbered in November 2026; `s.waterbodies("Jharkhand", "Godda", "Basantrai")` lists the ids in a cache.\n\nThe example is `4265298`, a 0.8 ha village pond at Susti in Basantrai (MWS 12_318701) that is shrinking and fails in drought years. `tehsil=` names the tehsil to download on a miss; the waterbody\'s own tehsil is the one that holds its centre.\n\n`intro_note` covers type, size, water presence, likely uses and stresses. `s.data("wb", ..., id=)` dumps waterbody variable names plus the home MWS columns. `kind="waterbody-impact"` (notebook 05) is a separate call: recorded works, or a supplied intervention, against similar untreated waterbodies.'),
     code(SETUP + """
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
 r = s.analyse("waterbody", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="4265298", fetch=False)
@@ -104,6 +108,10 @@ print("home mix", (r.mix or {}).get("dominant"))
 print("notes", [n["id"] for n in r.notes])
 print("schemes", [x["name"] for x in r.schemes[:8]])
 print("interventions", [(x["fit"], x["name"]) for x in r.interventions[:8]])"""),
+    code("""# Scoring columns: waterbody variables.json ids, plus home-MWS mws_*, share_* and ctx_*.
+row = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id="4265298", fetch=False)
+print(row["k_fill"], row["retention_kr"], row.get("mws_f_crop"), row.get("share_groundwater_irrigated"))
+print("n columns", len(row), "type", row["type"], "status", row["status"])"""),
     code("""# Community answers re-assess its rules: villagers say it was desilted recently and still served most
 # fields in the last drought, so neither stress holds up.
 print([(q["id"], q["text"][:80]) for q in r.questions[:6]])
@@ -120,7 +128,7 @@ print(b.intro_note)"""),
 ])
 
 write('03_district_and_tehsil.ipynb', [
-    md('# District then tehsil\n\nNo community answers. Tehsil rows on the district result are a drill-down list. Both kinds have an `intro_note` (size, mix, common stresses).\n\nA district needs every one of its tehsils. The repository ships four of Godda\'s nine (the example tehsils in `config/examples.json`), so with `FETCH = False` the district cell reports the miss; set `FETCH = True` with `CORE_STACK_API_KEY` set to download the other five (or run `python -m seft.cli fetch`).'),
+    md('# District then tehsil\n\nNo community answers. Tehsil rows on the district result are a drill-down list. Both kinds have an `intro_note` (size, mix, common stresses). Scoring columns for one MWS or waterbody are `s.data` (notebooks 01 and 02); a tehsil or district has no such row.\n\nA district needs every one of its tehsils. The repository ships four of Godda\'s nine (the example tehsils in `config/examples.json`), so with `FETCH = False` the district cell reports the miss; set `FETCH = True` with `CORE_STACK_API_KEY` set to download the other five (or run `python -m seft.cli fetch`).'),
     code(SETUP + '''from core_seft import CacheMiss
 FETCH = False
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
@@ -182,6 +190,8 @@ s2 = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
 r = s2.analyse("mws", state="Jharkhand", district="Godda", uid="12_313813", fetch=False)
 print("knowledge_version", r.knowledge_version, "library_version", r.library_version)
 print("intro_note:", r.intro_note)
+row = s2.data("mws", state="Jharkhand", district="Godda", id="12_313813", fetch=False)
+print("f_crop", row["f_crop"], "rain_norm", row["rain_norm"])
 # s2.refresh_knowledge()   # copies the bundled pack into data_dir/knowledge
 # Needs CORE_STACK_API_KEY and the network:
 # s.analyse("district", state="Jharkhand", district="Godda", fetch=True)'''),

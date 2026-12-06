@@ -6,7 +6,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from core_seft.present import present_interventions, present_mws, mws_diff, jsonable
+from core_seft.present import present_interventions, present_mws, mws_diff, jsonable, dump_mws, dump_waterbody
 from core_seft.types import AnalyseResult
 from seft.interventions import load_interventions
 from seft.stresses import load_graph, load_taxonomy
@@ -108,6 +108,46 @@ class PresentTests(unittest.TestCase):
         self.assertIn('labels', d['context'])
         self.assertEqual(d['library_version'], '0.1.0')
         self.assertEqual(d['knowledge_version'], '0.1.0')
+
+    def test_dump_mws_uses_variable_and_share_names(self):
+        from seft.indicators import load_variables
+        from seft.archetypes import load_archetypes
+        from seft.context import load_contexts
+        r = sample_record()
+        d = dump_mws(r, load_variables(), load_archetypes(), load_contexts(),
+                     {'library': '0.5.1', 'knowledge': '0.5.0'})
+        self.assertEqual(d['kind'], 'mws')
+        self.assertEqual(d['id'], '12_313813')
+        self.assertEqual(d['uid'], '12_313813')
+        self.assertEqual(d['f_crop'], 0.5)
+        self.assertEqual(d['rain_norm'], 1200)
+        self.assertEqual(d['share_groundwater_irrigated'], 0.5)
+        self.assertEqual(d['ctx_aquifer'], 'alluvium')
+        self.assertEqual(d['dominant_system'], 'groundwater_irrigated')
+        self.assertIn('precip_mean', d)
+        self.assertNotIn('notes', d)
+
+    def test_dump_waterbody_uses_variable_and_mws_names(self):
+        K = {'variables': {'variables': [
+            {'id': 'k_fill'}, {'id': 'retention_kr'}, {'id': 'wb_type'},
+        ]}}
+        b = {
+            'wb_id': 4264443, 'state': 'Jharkhand', 'district': 'Godda', 'tehsil': 'Basantrai',
+            'type': 'village_pond', 'status': 'regular', 'area_ha': 0.7, 'home_mws': '12_313813',
+            'stream_order': 1, 'wb_type': 'Pond',
+            'vars': {'k_fill': 80.0, 'retention_kr': 0.4, 'years_wet': 8},
+            'mws': {'mws_f_crop': 0.5, 'share_groundwater_irrigated': 0.4, 'ctx_aquifer': 'alluvium'},
+        }
+        d = dump_waterbody(b, K, {'library': '0.5.1', 'knowledge': '0.5.0'})
+        self.assertEqual(d['kind'], 'waterbody')
+        self.assertEqual(d['id'], '4264443')
+        self.assertEqual(d['k_fill'], 80.0)
+        self.assertEqual(d['retention_kr'], 0.4)
+        self.assertEqual(d['years_wet'], 8)
+        self.assertEqual(d['wb_type'], 'Pond')
+        self.assertEqual(d['mws_f_crop'], 0.5)
+        self.assertEqual(d['share_groundwater_irrigated'], 0.4)
+        self.assertEqual(d['ctx_aquifer'], 'alluvium')
 
     def test_diff_detects_scheme_change(self):
         b = sample_record()
@@ -219,6 +259,73 @@ class SessionOfflineTests(unittest.TestCase):
                        uid='4264443', fetch=False)
         self.assertEqual(str(r3.uid), '4264443')
         self.assertEqual(r3.tehsil, 'Basantrai')
+
+    def test_data_unknown_kind(self):
+        from core_seft import Session, UnknownEntity
+        s = Session(data_dir=str(REPO / 'data'), log=lambda *a, **k: None)
+        with self.assertRaises(UnknownEntity):
+            s.data('village', state='Jharkhand', district='Godda', id='357120')
+
+    def test_data_cache_miss(self):
+        import tempfile
+        from core_seft import Session, CacheMiss, UnknownEntity
+        tmp = tempfile.mkdtemp()
+        s = Session(data_dir=tmp, knowledge_dir=str(REPO / 'knowledge'), log=lambda *a, **k: None)
+        with self.assertRaises(CacheMiss):
+            s.data('mws', state='Jharkhand', district='Godda', id='12_313813', fetch=False)
+        with self.assertRaises(UnknownEntity):
+            s.data('mws', state='Jharkhand', district='Godda', fetch=False)
+
+    def test_data_cached_godda_mws(self):
+        import json
+        from seft.util import set_data_root
+        from seft.indicators import load_variables
+        set_data_root(REPO / 'data')
+        from seft.store.presence import has_mws
+        if not has_mws('Jharkhand', 'Godda', 'Basantrai'):
+            self.skipTest('Godda cache not present')
+        from core_seft import Session
+        s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
+                    log=lambda *a, **k: None)
+        d = s.data('mws', state='Jharkhand', district='Godda', tehsil='Basantrai', id='12_313813',
+                   fetch=False)
+        self.assertEqual(d['kind'], 'mws')
+        self.assertEqual(d['id'], '12_313813')
+        self.assertEqual(d['uid'], '12_313813')
+        ids = [v['id'] for v in load_variables() if not v.get('series')]
+        for k in ('f_crop', 'rain_norm', 'precip_mean', 'share_groundwater_irrigated', 'ctx_aquifer'):
+            self.assertIn(k, d)
+        for k in ids:
+            self.assertIn(k, d)
+        self.assertIsInstance(d['f_crop'], (int, float))
+        self.assertTrue(d['dominant_system'])
+        json.dumps(d)
+        d2 = s.data('mws', state='Jharkhand', district='Godda', uid='12_313813', fetch=False)
+        self.assertEqual(d2['uid'], d['uid'])
+        self.assertEqual(d2['f_crop'], d['f_crop'])
+
+    def test_data_cached_godda_waterbody(self):
+        import json
+        from seft.util import set_data_root
+        set_data_root(REPO / 'data')
+        from seft.store.presence import has_waterbodies
+        if not has_waterbodies('Jharkhand', 'Godda', 'Basantrai'):
+            self.skipTest('Godda waterbody layers not present')
+        from core_seft import Session
+        s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
+                    log=lambda *a, **k: None)
+        from seft.util import load_json, knowledge_dir
+        d = s.data('wb', state='Jharkhand', district='Godda', tehsil='Basantrai', id='4264443',
+                   fetch=False)
+        self.assertEqual(d['kind'], 'waterbody')
+        self.assertEqual(d['id'], '4264443')
+        ids = [v['id'] for v in load_json(knowledge_dir() / 'waterbody' / 'variables.json')['variables']]
+        for k in ids:
+            self.assertIn(k, d)
+        self.assertTrue(any(k.startswith('mws_') for k in d))
+        self.assertTrue(any(k.startswith('share_') for k in d))
+        self.assertTrue(any(k.startswith('ctx_') for k in d))
+        json.dumps(d)
 
 
 if __name__ == '__main__':

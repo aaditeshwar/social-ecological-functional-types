@@ -28,6 +28,84 @@ def jsonable(x):
     return str(x)
 
 
+def _col(x):
+    """JSON scalar for a dump column. Nested objects are not columns."""
+    if isinstance(x, (dict, list, tuple)):
+        return None
+    return jsonable(x)
+
+
+def dump_mws(r, V, A, C, versions):
+    """Flat JSON of one MWS: identity, variables.json ids (plus extras in ind), ctx_*, share_*."""
+    uid = str(r['uid'])
+    out = {
+        'kind': 'mws', 'id': uid, 'uid': uid,
+        'state': r['state'], 'district': r['district'], 'tehsil': r.get('tehsil'),
+        'tehsils': list(r.get('tehsils') or []),
+        'area_ha': jsonable(r.get('area')),
+        'n_villages': r.get('n_villages'),
+        'library_version': versions['library'], 'knowledge_version': versions['knowledge'],
+    }
+    skip = set(out)
+    ind = r.get('ind') or {}
+    for v in V:
+        if v.get('series'):
+            continue
+        k = v['id']
+        if k not in skip:
+            out[k] = _col(ind.get(k))
+    env = r.get('env') or {}
+    if 'rain_factor' not in out:
+        out['rain_factor'] = _col(env.get('rain_factor'))
+    for k, v in ind.items():
+        if k in out or k in skip or isinstance(v, (dict, list, tuple)):
+            continue
+        out[k] = jsonable(v)
+    ctx = r.get('ctx') or {}
+    for d in C.get('dimensions') or []:
+        out['ctx_' + d['id']] = ctx.get(d['id'])
+    shares = (r.get('mix') or {}).get('shares') or {}
+    for a in A.get('archetypes') or []:
+        out['share_' + a['id']] = _col(shares.get(a['id']))
+    for k, v in shares.items():
+        key = k if k.startswith('share_') else 'share_' + k
+        out.setdefault(key, _col(v))
+    out['dominant_system'] = (r.get('mix') or {}).get('dominant')
+    return out
+
+
+def dump_waterbody(b, K, versions):
+    """Flat JSON of one waterbody: identity, waterbody variable ids, home-MWS mws_*/share_*/ctx_*."""
+    uid = str(b.get('wb_id'))
+    out = {
+        'kind': 'waterbody', 'id': uid, 'uid': uid,
+        'state': b.get('state'), 'district': b.get('district'), 'tehsil': b.get('tehsil'),
+        'type': b.get('type'), 'status': b.get('status'),
+        'area_ha': jsonable(b.get('area_ha')), 'home_mws': b.get('home_mws'),
+        'stream_order': jsonable(b.get('stream_order')),
+        'library_version': versions['library'], 'knowledge_version': versions['knowledge'],
+    }
+    skip = set(out)
+    vars_ = dict(b.get('vars') or {})
+    for v in (K.get('variables') or {}).get('variables') or []:
+        k = v['id']
+        if k in skip:
+            continue
+        if k in vars_:
+            out[k] = _col(vars_[k])
+        elif k in b:
+            out[k] = _col(b.get(k))
+        else:
+            out[k] = None
+    for k, v in vars_.items():
+        if k not in out:
+            out[k] = _col(v)
+    for k, v in (b.get('mws') or {}).items():
+        if k not in out and not isinstance(v, (dict, list, tuple)):
+            out[k] = jsonable(v)
+    return out
+
+
 def _show(q, env):
     expr = q.get('show_if')
     if not expr:
