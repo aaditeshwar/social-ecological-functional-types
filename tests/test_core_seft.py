@@ -126,6 +126,18 @@ class PresentTests(unittest.TestCase):
         self.assertEqual(d['dominant_system'], 'groundwater_irrigated')
         self.assertIn('precip_mean', d)
         self.assertNotIn('notes', d)
+        self.assertNotIn('lulc', d)
+        self.assertNotIn('crop_ts', d)
+        r['env'] = dict(r['env'] or {})
+        r['env']['crop_ts'] = [1.0, 2.0, 3.0]
+        r['env']['lulc'] = {'cropland_area': [10.0, 11.0]}
+        full = dump_mws(r, load_variables(), load_archetypes(), load_contexts(),
+                        {'library': '0.5.1', 'knowledge': '0.5.0'}, detail=True)
+        for k, v in d.items():
+            self.assertEqual(full[k], v, k)
+        self.assertEqual(full['crop_ts'], [1.0, 2.0, 3.0])
+        self.assertEqual(full['lulc']['cropland_area'], [10.0, 11.0])
+        self.assertIn('years', full)
 
     def test_dump_waterbody_uses_variable_and_mws_names(self):
         K = {'variables': {'variables': [
@@ -148,6 +160,17 @@ class PresentTests(unittest.TestCase):
         self.assertEqual(d['mws_f_crop'], 0.5)
         self.assertEqual(d['share_groundwater_irrigated'], 0.4)
         self.assertEqual(d['ctx_aquifer'], 'alluvium')
+        self.assertNotIn('k', d)
+        self.assertNotIn('zoi', d)
+        b['k'] = [80.0, 70.0]
+        b['years'] = ['2017', '2018']
+        b['zoi'] = {'cropping_intensity': [1.2, 1.3]}
+        full = dump_waterbody(b, K, {'library': '0.5.1', 'knowledge': '0.5.0'}, detail=True)
+        for k, v in d.items():
+            self.assertEqual(full[k], v, k)
+        self.assertEqual(full['k'], [80.0, 70.0])
+        self.assertEqual(full['years'], ['2017', '2018'])
+        self.assertEqual(full['zoi']['cropping_intensity'], [1.2, 1.3])
 
     def test_diff_detects_scheme_change(self):
         b = sample_record()
@@ -300,9 +323,22 @@ class SessionOfflineTests(unittest.TestCase):
         self.assertIsInstance(d['f_crop'], (int, float))
         self.assertTrue(d['dominant_system'])
         json.dumps(d)
+        self.assertNotIn('lulc', d)
         d2 = s.data('mws', state='Jharkhand', district='Godda', uid='12_313813', fetch=False)
         self.assertEqual(d2['uid'], d['uid'])
         self.assertEqual(d2['f_crop'], d['f_crop'])
+        full = s.data('mws', state='Jharkhand', district='Godda', tehsil='Basantrai', id='12_313813',
+                      fetch=False, detail=True)
+        for k, v in d.items():
+            self.assertEqual(full[k], v, k)
+        self.assertIn('years', full)
+        self.assertEqual(len(full['crop_ts']), len(full['years']))
+        self.assertIn('lulc', full)
+        self.assertIn('hydro', full)
+        self.assertIn('hseas', full)
+        self.assertTrue(full['lulc'].get('cropland_area'))
+        self.assertTrue(full['hseas'].get('et_kharif'))
+        json.dumps(full)
 
     def test_data_cached_godda_waterbody(self):
         import json
@@ -326,6 +362,16 @@ class SessionOfflineTests(unittest.TestCase):
         self.assertTrue(any(k.startswith('share_') for k in d))
         self.assertTrue(any(k.startswith('ctx_') for k in d))
         json.dumps(d)
+        self.assertNotIn('k', d)
+        full = s.data('wb', state='Jharkhand', district='Godda', tehsil='Basantrai', id='4264443',
+                      fetch=False, detail=True)
+        for k, v in d.items():
+            self.assertEqual(full[k], v, k)
+        self.assertTrue(full.get('years'))
+        self.assertEqual(len(full['k']), len(full['years']))
+        self.assertIn('zoi', full)
+        self.assertTrue(full['zoi'].get('cropping_intensity'))
+        json.dumps(full)
 
 
 if __name__ == '__main__':

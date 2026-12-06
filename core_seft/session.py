@@ -61,11 +61,12 @@ def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator
                            embed_maps=embed_maps, map_timeout=map_timeout, recompute=recompute)
 
 
-def data(kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True, recompute=False):
+def data(kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True, recompute=False,
+         detail=False):
     if _DEFAULT is None:
         configure()
     return _DEFAULT.data(kind, state=state, district=district, tehsil=tehsil, id=id, uid=uid,
-                         answers=answers, fetch=fetch, recompute=recompute)
+                         answers=answers, fetch=fetch, recompute=recompute, detail=detail)
 
 
 class Session:
@@ -680,18 +681,21 @@ class Session:
                                  A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district, fetch=fetch).get(str(b.get('wb_id'))))
 
     def data(self, kind, *, state, district, tehsil=None, id=None, uid=None, answers=None,
-             fetch=True, recompute=False):
+             fetch=True, recompute=False, detail=False):
         """JSON dump of one entity's scoring columns: variables.json ids, computed extras, ctx_* and share_*.
 
-        kind is 'mws' or 'waterbody' ('wb'). Pass id= (uid= is the same as analyse). Same locate/fetch as analyse."""
+        kind is 'mws' or 'waterbody' ('wb'). Pass id= (uid= is the same as analyse). Same locate/fetch as analyse.
+        detail=False (default) is that scalar dump. detail=True also returns annual and seasonal series,
+        dataset namespaces, and leftover record fields."""
         self._recompute, self._fresh = bool(recompute), set()
         try:
             return self._data(kind, state=state, district=district, tehsil=tehsil, id=id, uid=uid,
-                              answers=answers, fetch=fetch)
+                              answers=answers, fetch=fetch, detail=detail)
         finally:
             self._recompute, self._fresh = False, set()
 
-    def _data(self, kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True):
+    def _data(self, kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True,
+              detail=False):
         kind = _KIND_ALIAS.get(kind, kind)
         if kind not in DATA_KINDS:
             raise UnknownEntity(f'data kind must be one of {DATA_KINDS} (or "wb"), not {kind!r}')
@@ -711,7 +715,7 @@ class Session:
             r = self._find_mws(recs, eid, state, district)
             if answers:
                 r, _, _ = self._apply_answers(r, answers, meta.get('pools') or atlas_mws_pools() or {})
-            return dump_mws(r, kn['V'], kn['A'], kn['C'], versions)
+            return dump_mws(r, kn['V'], kn['A'], kn['C'], versions, detail=detail)
         self._score_wb(state, district, tehsils, fetch=fetch)
         b = self._find_wb(self._district_wb(state, district), eid, state, district)
         from seft.wb.score import load_knowledge
@@ -722,7 +726,7 @@ class Session:
             b = dict(b)
             b['type'] = R['type']
             b['type_data'] = R['type_data']
-        return dump_waterbody(b, K, versions)
+        return dump_waterbody(b, K, versions, detail=detail)
 
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
                answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):

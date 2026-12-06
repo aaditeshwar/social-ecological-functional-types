@@ -86,8 +86,12 @@ print(d.identity, d.mix["dominant"])
 # scoring columns (variable names used in rules and signals, including computed shares and context)
 row = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813")
 print(row["f_crop"], row["rain_norm"], row["share_groundwater_irrigated"], row["ctx_aquifer"])
+full = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813", detail=True)
+print(full["years"], full["crop_ts"])
 wb_row = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id=wb_uid)
 print(wb_row["k_fill"], wb_row.get("mws_f_crop"))
+wb_full = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id=wb_uid, detail=True)
+print(wb_full["years"], wb_full["k"])
 
 # village: census code; the micro-watersheds it falls in
 v = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)
@@ -151,16 +155,20 @@ needs no estimation.
 
 ## Data dump
 
-`s.data(kind, state=, district=, id=)` returns a JSON-serializable dict of one entity's scoring columns: the same names rules and signals read, including computed indicators, `ctx_*` classes and `share_*` mix shares. It uses the same locate/fetch path as `analyse` (`tehsil=`, `fetch=`, `answers=`, `recompute=`). `uid=` is an alias of `id=`. `kind="wb"` is `waterbody`.
+`s.data(kind, state=, district=, id=)` returns a JSON-serializable dict of one entity's scoring columns: the same names rules and signals read, including computed indicators, `ctx_*` classes and `share_*` mix shares. It uses the same locate/fetch path as `analyse` (`tehsil=`, `fetch=`, `answers=`, `recompute=`). `uid=` is an alias of `id=`. `kind="wb"` is `waterbody`. `detail=False` (the default) is that scalar dump; `detail=True` also returns annual and seasonal series and leftover record fields (dataset namespaces, yearly fill, zone of influence). It is still not the `analyse` envelope: no notes, questions or schemes.
 
 ```python
 row = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813")
 print(row["f_crop"], row["rain_norm"], row["share_groundwater_irrigated"], row["ctx_aquifer"])
+full = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813", detail=True)
+print(full["years"], full["crop_ts"], full["lulc"]["cropland_area"], full["hseas"]["et_kharif"])
 wb = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id="4264443")
 print(wb["k_fill"], wb["retention_kr"], wb.get("mws_f_crop"), wb.get("share_groundwater_irrigated"))
+wb_full = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id="4264443", detail=True)
+print(wb_full["years"], wb_full["k"], wb_full["zoi"]["cropping_intensity"])
 ```
 
-An MWS dump has identity (`kind`, `id`/`uid`, state, district, tehsil, area), every non-series id from `knowledge/variables.json` (plus `rain_factor` and any other scalar in `ind`), `ctx_<dimension>` and `share_<system>`. A waterbody dump has the ids in `knowledge/waterbody/variables.json` (from `vars` and type fields) plus the home MWS columns (`mws_*`, `share_*`, `ctx_*`). It is not the `analyse` envelope: no notes, questions or schemes.
+An MWS dump has identity (`kind`, `id`/`uid`, state, district, tehsil, area), every non-series id from `knowledge/variables.json` (plus `rain_factor` and any other scalar in `ind`), `ctx_<dimension>` and `share_<system>`. With `detail=True` it also has `years`, series helpers (`crop_ts`, …), and the dataset aliases used in expressions (`lulc`, `ci`, `hydro`, `hseas`, `swb`, `drought`, `nrega`, …) as nested objects whose yearly columns are lists. A waterbody dump has the ids in `knowledge/waterbody/variables.json` (from `vars` and type fields) plus the home MWS columns (`mws_*`, `share_*`, `ctx_*`). With `detail=True` it also has `years`, `k` / `kr` / `krz` / `water_area`, `zoi`, centroid, villages and the other record fields.
 
 Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=..., api_key=...)`.
 

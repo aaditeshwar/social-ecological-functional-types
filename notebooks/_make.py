@@ -77,7 +77,9 @@ print("knowledge", r.knowledge_version, "library", r.library_version)'''),
     code('''# Scoring columns: same names as in knowledge/variables.json, signals and mix (not the analyse envelope).
 row = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813", fetch=False)
 print(row["f_crop"], row["rain_norm"], row["share_groundwater_irrigated"], row["ctx_aquifer"])
-print("n columns", len(row), "dominant_system", row["dominant_system"])'''),
+print("n columns", len(row), "dominant_system", row["dominant_system"])
+full = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813", fetch=False, detail=True)
+print(full["years"], full["crop_ts"], full["lulc"]["cropland_area"][:3], full["hseas"]["et_kharif"][:3])'''),
     code('''# Community answers rebuild mix / stresses / works. The summary note follows.
 r2 = s.analyse("mws", state="Jharkhand", district="Godda", uid="12_313813",
                answers={"sys_irrigated_share": "low"}, fetch=False)
@@ -111,7 +113,9 @@ print("interventions", [(x["fit"], x["name"]) for x in r.interventions[:8]])""")
     code("""# Scoring columns: waterbody variables.json ids, plus home-MWS mws_*, share_* and ctx_*.
 row = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id="4265298", fetch=False)
 print(row["k_fill"], row["retention_kr"], row.get("mws_f_crop"), row.get("share_groundwater_irrigated"))
-print("n columns", len(row), "type", row["type"], "status", row["status"])"""),
+print("n columns", len(row), "type", row["type"], "status", row["status"])
+full = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id="4265298", fetch=False, detail=True)
+print(full["years"], full["k"], (full.get("zoi") or {}).get("cropping_intensity"))"""),
     code("""# Community answers re-assess its rules: villagers say it was desilted recently and still served most
 # fields in the last drought, so neither stress holds up.
 print([(q["id"], q["text"][:80]) for q in r.questions[:6]])
@@ -192,6 +196,7 @@ print("knowledge_version", r.knowledge_version, "library_version", r.library_ver
 print("intro_note:", r.intro_note)
 row = s2.data("mws", state="Jharkhand", district="Godda", id="12_313813", fetch=False)
 print("f_crop", row["f_crop"], "rain_norm", row["rain_norm"])
+print("crop_ts", s2.data("mws", state="Jharkhand", district="Godda", id="12_313813", fetch=False, detail=True)["crop_ts"])
 # s2.refresh_knowledge()   # copies the bundled pack into data_dir/knowledge
 # Needs CORE_STACK_API_KEY and the network:
 # s.analyse("district", state="Jharkhand", district="Godda", fetch=True)'''),

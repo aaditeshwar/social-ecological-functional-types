@@ -35,8 +35,53 @@ def _col(x):
     return jsonable(x)
 
 
-def dump_mws(r, V, A, C, versions):
-    """Flat JSON of one MWS: identity, variables.json ids (plus extras in ind), ctx_*, share_*."""
+def _detail_flag(detail):
+    if detail in (False, None, 0, 'false', 'False', 'summary', ''):
+        return False
+    if detail in (True, 1, 'true', 'True', 'full', 'yes'):
+        return True
+    return bool(detail)
+
+
+# Scoring / envelope keys: not copied again when detail=True (they are analyse, or already flattened).
+_DETAIL_SKIP = {
+    'kind', 'id', 'uid', 'state', 'district', 'tehsil', 'tehsils',
+    'library_version', 'knowledge_version',
+    'ind', 'env', 'ctx', 'mix', 'mix0', 'answers',
+    'signals', 'stress', 'pathways', 'schemes', 'interventions', 'eligible',
+    'rules', 'roles', 'vars', 'mws',
+}
+
+
+def _detail_value(x, depth=0):
+    """JSON form of a series, dataset namespace, or leftover field."""
+    if x is None or isinstance(x, (str, bool, int)):
+        return x
+    if isinstance(x, float):
+        return jsonable(x)
+    if depth > 6:
+        return jsonable(x)
+    if hasattr(x, 'tolist') and hasattr(x, 'dtype') and hasattr(x, 'shape'):
+        try:
+            return jsonable(x.tolist())
+        except Exception:
+            return jsonable(x)
+    if isinstance(x, dict):
+        return {str(k): _detail_value(v, depth + 1) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_detail_value(v, depth + 1) for v in x]
+    if hasattr(x, 'item') and not isinstance(x, (bytes, bytearray)):
+        try:
+            return jsonable(x.item())
+        except Exception:
+            pass
+    return jsonable(x)
+
+
+def dump_mws(r, V, A, C, versions, detail=False):
+    """Flat JSON of one MWS: identity, variables.json ids (plus extras in ind), ctx_*, share_*.
+
+    detail=True also adds annual and seasonal series, dataset namespaces, and leftover record fields."""
     uid = str(r['uid'])
     out = {
         'kind': 'mws', 'id': uid, 'uid': uid,
@@ -71,11 +116,29 @@ def dump_mws(r, V, A, C, versions):
         key = k if k.startswith('share_') else 'share_' + k
         out.setdefault(key, _col(v))
     out['dominant_system'] = (r.get('mix') or {}).get('dominant')
+    if _detail_flag(detail):
+        _add_mws_detail(out, r, V)
     return out
 
 
-def dump_waterbody(b, K, versions):
-    """Flat JSON of one waterbody: identity, waterbody variable ids, home-MWS mws_*/share_*/ctx_*."""
+def _add_mws_detail(out, r, V):
+    from seft.load import YEARS
+    out.setdefault('years', [int(y) for y in YEARS])
+    env = r.get('env') or {}
+    for v in V:
+        if v.get('series') and v['id'] not in out:
+            out[v['id']] = _detail_value(env.get(v['id']))
+    for src in (env, r):
+        for k, v in src.items():
+            if k in out or k in _DETAIL_SKIP:
+                continue
+            out[k] = _detail_value(v)
+
+
+def dump_waterbody(b, K, versions, detail=False):
+    """Flat JSON of one waterbody: identity, waterbody variable ids, home-MWS mws_*/share_*/ctx_*.
+
+    detail=True also adds yearly fill series, the zone of influence, and leftover record fields."""
     uid = str(b.get('wb_id'))
     out = {
         'kind': 'waterbody', 'id': uid, 'uid': uid,
@@ -103,6 +166,11 @@ def dump_waterbody(b, K, versions):
     for k, v in (b.get('mws') or {}).items():
         if k not in out and not isinstance(v, (dict, list, tuple)):
             out[k] = jsonable(v)
+    if _detail_flag(detail):
+        for k, v in b.items():
+            if k in out or k in _DETAIL_SKIP:
+                continue
+            out[k] = _detail_value(v)
     return out
 
 
