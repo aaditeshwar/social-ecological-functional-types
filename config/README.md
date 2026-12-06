@@ -8,7 +8,7 @@
   Names must be spelt exactly as the CoRE Stack API lists them (`get_active_locations`), including
   hyphens (`Mulshi-Paud`). Add entries by hand or with `python -m seft.cli add`. You can keep several
   files, such as one per batch, and pass `--locations FILE` to any command.
-* `examples.json` — the example tehsils whose raw cache (`data/raw/`) and geometry (`data/geo/geometry_examples.json`)
+* `examples.json` — the example tehsils whose raw cache (`data/raw/` and `data/store/`) and geometry (`data/geo/geometry_examples.json`)
   are kept in git: Basantrai, Mahagama, Pathargama and Sundarpahari (Godda) and Baramati, Bhor and Daund (Pune).
   `--examples` on `fetch`, `run`, `wb-run`, `impact-run` and the other data commands cuts every locations file down
   to them, and `python -m seft.cli examples` builds all atlases from them. Keep it in step with the whitelist in

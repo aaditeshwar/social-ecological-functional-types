@@ -17,6 +17,20 @@ class Examples(unittest.TestCase):
         have = {l[1:] for l in lines if l.startswith('!data/raw/') and l.count('/') == 5}
         self.assertEqual(want, have)
 
+    def test_store_whitelist_matches(self):
+        from seft.util import slug
+        tables = [('mws', 'static'), ('mws', 'annual'), ('mws', 'sub-annual'),
+                  ('waterbody', 'static'), ('waterbody', 'annual'),
+                  ('village', 'static'), ('tehsil', 'static'), ('links', 'mws_village')]
+        want = set()
+        for (s, d), ts in self.ex.items():
+            for t in ts:
+                for ent, table in tables:
+                    want.add(f'data/store/{ent}/{table}/state={slug(s)}/district={slug(d)}/{slug(t)}.parquet')
+        lines = (REPO / '.gitignore').read_text().splitlines()
+        have = {l[1:] for l in lines if l.startswith('!data/store/') and l.endswith('.parquet')}
+        self.assertEqual(want, have)
+
     def test_geometry_covers_examples(self):
         from seft.util import gs_slug
         geo = json.loads((REPO / 'data' / 'geo' / 'geometry_examples.json').read_text())

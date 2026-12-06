@@ -1,7 +1,8 @@
 # Plan: a geoparquet backend for the local data cache
 
-Status: to implement (written 6 December 2026). Background, measurements and the reasons for building our own
-writer are in `docs/plan-apis-storage-speed.md`, part 2 (this plan covers its steps 2–4).
+Status: done for the raw cache (6 December 2026, 0.5.0). Computed results in parquet (step 7) is not in this
+release. Background, measurements and the reasons for building our own writer are in
+`docs/plan-apis-storage-speed.md`, part 2 (this plan covers its steps 2–4).
 
 ## Goal
 
@@ -174,9 +175,7 @@ There are two backends:
 ### Writing at fetch time
 
 - `seft/fetch.py` `_write`, `seft/villages.py` `fetch_tehsil` and the waterbody fetcher write through the store.
-- With the parquet backend they still write the JSON for one release (so a user can switch back), plus the parquet
-  files. A flag `--no-json` drops the JSON. In the release after, parquet only: the JSON files are not written,
-  only `_response.json.gz`.
+- Fetch writes parquet only (`_response.json.gz` / `swb_response.json.gz` kept). `--json` dual-writes per-dataset JSON.
 
 ### Stamps
 
@@ -213,23 +212,14 @@ Optional, after steps 1–6 below pass.
 
 ## Steps and checks
 
-1. **`JsonStore` refactor:** no behaviour change. All 65 tests pass, and a Pune `recompute` is identical to before
-   (compare as in `docs/plan-apis-storage-speed.md`).
-2. **`schema.py` and `write.py`:** convert the example tehsils (Basantrai, Daund) and check the files with pyarrow
-   and `ogrinfo`.
-3. **`ParquetStore`:** run `store-verify` on the example tehsils and on the whole local cache; zero differences.
-4. **End to end:** with `SEFT_STORE=parquet`, `run`, `wb-run`, `impact-run` and the library on Godda and Pune; results
-   identical to the JSON backend. Record the load times (Godda raw load: 5.5 s with JSON) and the sizes.
-5. **Fetch writes through the store;** add `store-migrate` and `store-info`.
-6. **Tests:** `tests/test_store.py`.
-   - Round trip of one tehsil, JSON to parquet to documents.
-   - GeoParquet metadata.
-   - Shared-MWS rows kept per tehsil.
-   - Stamps unchanged by switching backend.
-   - Missing datasets read back as None.
-7. **Optional:** computed results in parquet (section above), with the same identity check.
-8. **Docs:** `README.md` (Data and commands, cache layout), `docs/core-seft.md` (the `store` option), and
-   `docs/plan-apis-storage-speed.md` part 2 marked done.
+1. **`JsonStore` refactor:** done. Existing tests pass (known pre-existing `test_farmpond.Suitability.test_rules` is unrelated).
+2. **`schema.py` and `write.py`:** done. Example tehsils converted; GeoParquet 1.1 `geo` metadata checked with pyarrow (GDAL `ogrinfo` not on PATH).
+3. **`ParquetStore`:** done. `store-verify --examples` and `store-verify` on the whole local cache (248 tehsils) are zero differences.
+4. **End to end:** done. Godda and Pune `load_district` match JSON vs parquet (0 diffs). Library `analyse` of Basantrai MWS `12_313813` and a waterbody match. Godda (9 tehsils): JSON cache 29.1 MB in 1.2 s; parquet 13.3 MB (document reconstruction 4.0 s this release — the pipeline still rebuilds JSON document shapes). Pune (11 tehsils): JSON 54.4 MB in 2.1 s; parquet 26.2 MB.
+5. **Fetch writes through the store;** `store-migrate`, `store-verify`, `store-info`, `--no-json`, `Session(store=...)`.
+6. **Tests:** `tests/test_store.py` as listed.
+7. **Optional:** computed results in parquet — not in this release.
+8. **Docs:** done. Default backend is parquet; `pyarrow>=14` is required. Fetch is parquet-only (`--json` to dual-write). `load.py` reads MWS and village tables column-wise when parquet is present.
 
 ## Notes for the implementer
 

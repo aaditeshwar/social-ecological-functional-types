@@ -67,12 +67,10 @@ def _mws_mask(district, tehsil, uid):
 
 
 def _wb_mask(state, district, tehsil, uid):
-    p = raw_dir(state, district, tehsil) / 'swb_layers.json.gz'
-    if not p.exists():
+    from seft.store import get_store
+    doc = get_store().waterbody_layers(state, district, tehsil)
+    if not doc:
         return None, None
-    import gzip
-    with gzip.open(p, 'rt', encoding='utf-8') as f:
-        doc = json.load(f)
     want = str(uid)
     geom = None
     for row in doc.get('waterbodies') or []:

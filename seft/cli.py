@@ -43,8 +43,13 @@ Waterbody impact (config/impact/locations.json, registries in data/registries/):
     python -m seft.cli impact-model    # desilting prediction model from the atlas's desilting bundles
                                        # -> core_seft/models/desilting.json.gz (run after impact-run)
 
+    python -m seft.cli store-migrate [--examples]   # JSON cache -> GeoParquet under data/store/
+    python -m seft.cli store-verify [--examples]    # JsonStore vs ParquetStore documents
+    python -m seft.cli store-info                   # parquet sizes by entity and table
+
 Common options: --locations FILE (default config/locations.json); --examples (only the tehsils of
-config/examples.json, on fetch, audit, run, all and the wb- and impact- data commands). For run and wb-run: --answers FILE
+config/examples.json, on fetch, audit, run, all and the wb- and impact- data commands); --store json|parquet
+(raw cache backend, default parquet). For run and wb-run: --answers FILE
 (community answers saved from the atlas), --merge (keep districts already in the atlas that this run does not
 cover), --update-pools (recompute the percentile pools over the 'pools' districts; otherwise the published
 pools in knowledge/pools.json are used).
@@ -167,7 +172,8 @@ def cmd_validate(a):
 
 def cmd_run(a):
     cfg = load_locations(a.locations); kd = Path(a.knowledge)
-    missing = [(s, d, t) for s, d, t in iter_locations(cfg) if not (raw_dir(s, d, t) / 'lulc_vector.json').exists()]
+    from .store.presence import has_mws
+    missing = [(s, d, t) for s, d, t in iter_locations(cfg) if not has_mws(s, d, t)]
     if missing:
         names = ', '.join(f'{d}/{t}' for _, d, t in missing[:8]) + (' ...' if len(missing) > 8 else '')
         raise SystemExit(f'No cached data for {len(missing)} tehsil(s): {names}\n'
@@ -308,8 +314,32 @@ def cmd_groundtruth(a):
     gt(a.truth, refresh_locations=a.refresh_locations, force=a.force, fetch=not a.no_fetch, pools_from=a.pools,
        sample=not a.no_sample)
 
+def cmd_store_migrate(a):
+    from .store.cmd import migrate
+    from .store.read import set_no_json
+    if a.no_json:
+        set_no_json(True)
+    migrate(locations=a.locations if getattr(a, 'locations', None) else None,
+            examples=getattr(a, 'examples', False), keep_json=not a.no_json, workers=a.workers)
+
+
+def cmd_store_verify(a):
+    from .store.cmd import verify
+    diffs = verify(locations=a.locations if getattr(a, 'locations', None) else None,
+                   examples=getattr(a, 'examples', False))
+    if diffs:
+        raise SystemExit(1)
+
+
+def cmd_store_info(a):
+    from .store.cmd import info
+    info()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='python -m seft.cli', description=__doc__.split('\n')[0])
+    ap.add_argument('--store', choices=['json', 'parquet'], default=None,
+                    help='raw cache backend (default: parquet; SEFT_STORE or json to use the JSON files)')
     sub = ap.add_subparsers(dest='cmd', required=True)
     def loc(p): p.add_argument('--locations', default=DEFAULT_LOC, help='locations JSON (default config/locations.json)')
     def ex(p): p.add_argument('--examples', action='store_true',
@@ -323,6 +353,8 @@ def main(argv=None):
     p = sub.add_parser('fetch', help='download API data and geometry'); loc(p); ex(p)
     p.add_argument('--force', action='store_true', help='re-download datasets already cached')
     p.add_argument('--only', help='comma-separated dataset names to fetch')
+    p.add_argument('--json', action='store_true',
+                   help='also write per-dataset JSON (default: parquet only; keeps _response.json.gz)')
     p = sub.add_parser('audit', help='list missing or incomplete datasets'); loc(p); ex(p)
     p = sub.add_parser('validate', help='check knowledge JSONs'); p.add_argument('--knowledge', default=str(ROOT / 'knowledge'))
     for name in ('run', 'all'):
@@ -336,6 +368,8 @@ def main(argv=None):
         p.add_argument('--no-web', action='store_true', help='only save the scored MWS in data/computed, not the atlas bundles')
         if name == 'all':
             p.add_argument('--force', action='store_true'); p.add_argument('--only', help=argparse.SUPPRESS)
+            p.add_argument('--json', action='store_true',
+                           help='also write per-dataset JSON (default: parquet only)')
     # waterbody atlas: same operations, on config/waterbody/locations.json
     def wloc(p): p.add_argument('--locations', default=WB_LOC, help='locations JSON (default config/waterbody/locations.json)')
     p = sub.add_parser('wb-add', help='add a district and its tehsils to the waterbody locations'); wloc(p)
@@ -346,6 +380,8 @@ def main(argv=None):
     p.add_argument('--source', choices=['api', 'layers'], default='layers',
                    help='waterbodies: GeoServer layers (default) or CoRE Stack APIs v2')
     p.add_argument('--workers', type=int, default=4, help='parallel tehsil waterbody fetches (default 4; API waits on the server)')
+    p.add_argument('--json', action='store_true',
+                   help='also write per-dataset JSON (default: parquet only; keeps _response.json.gz)')
     p = sub.add_parser('wb-audit', help='list missing layers and datasets for the waterbody atlas'); wloc(p); ex(p)
     p.add_argument('--compare-sources', nargs=3, metavar=('STATE', 'DISTRICT', 'TEHSIL'),
                    help='compare Waterbody APIs v2 with the GeoServer layer cache for this tehsil')
@@ -362,6 +398,8 @@ def main(argv=None):
             p.add_argument('--source', choices=['api', 'layers'], default='layers',
                            help='waterbodies: GeoServer layers (default) or CoRE Stack APIs v2')
             p.add_argument('--workers', type=int, default=4, help='parallel tehsil waterbody fetches (default 4)')
+            p.add_argument('--json', action='store_true',
+                           help='also write per-dataset JSON (default: parquet only)')
     p = sub.add_parser('wb-census', help='compare waterbody patterns with the Water Body Census fields -> docs/results/census'); wloc(p)
     p.add_argument('--out', default=str(ROOT / 'docs' / 'results' / 'census'))
     p.add_argument('--all', action='store_true', help="compare every district of the locations file, not only the 'groundtruth' ones")
@@ -408,10 +446,32 @@ def main(argv=None):
     sub.add_parser('impact-validate', help='check knowledge/impact, config/impact and the registries')
     p = sub.add_parser('impact-model', help="desilting prediction model from the atlas's impact bundles -> core_seft/models/desilting.json.gz")
     p.add_argument('--partial', action='store_true', help='fit even when some impact districts have no bundle')
+    p = sub.add_parser('store-migrate', help='convert the JSON cache to GeoParquet under data/store/')
+    p.add_argument('--locations', default=None, help='locations JSON (default: every tehsil already in data/raw/)')
+    p.add_argument('--examples', action='store_true',
+                   help='only the example tehsils listed in config/examples.json (the data kept in git)')
+    p.add_argument('--workers', type=int, default=4)
+    p.add_argument('--keep-json', action='store_true', default=True,
+                   help='keep per-dataset JSON after converting (the default on migrate)')
+    p.add_argument('--no-json', action='store_true', help='drop per-dataset JSON after converting (keep _response.json.gz)')
+    p = sub.add_parser('store-verify', help='compare JsonStore and ParquetStore documents for each tehsil')
+    p.add_argument('--locations', default=None, help='locations JSON (default: every tehsil already in data/raw/)')
+    p.add_argument('--examples', action='store_true',
+                   help='only the example tehsils listed in config/examples.json (the data kept in git)')
+    sub.add_parser('store-info', help='parquet cache sizes by entity and table')
     p = sub.add_parser('impact-farmpond', help='effect of new farm ponds on cropping around them -> data/computed/impact/farmpond and the atlas'); ex(p)
     p.add_argument('--data-root', help='folder holding raw/ and geo/ (default: data/)')
     p.add_argument('--no-web', action='store_true', help='do not write the atlas bundles')
     a = ap.parse_args(argv)
+    if getattr(a, 'store', None):
+        from .store import set_store
+        set_store(a.store)
+    if a.cmd in ('fetch', 'wb-fetch', 'all', 'wb-all'):
+        from .store.read import set_no_json
+        set_no_json(not (getattr(a, 'json', False) or a.store == 'json'))
+    elif getattr(a, 'no_json', False):
+        from .store.read import set_no_json
+        set_no_json(True)
     if getattr(a, 'examples', False):
         from .util import set_examples, EXAMPLES_PATH
         set_examples(True)
@@ -449,6 +509,9 @@ def main(argv=None):
         cmd_wb_fetch(a)
         if not cmd_wb_validate(a): sys.exit(1)
         cmd_wb_run(a)
+    elif a.cmd == 'store-migrate': cmd_store_migrate(a)
+    elif a.cmd == 'store-verify': cmd_store_verify(a)
+    elif a.cmd == 'store-info': cmd_store_info(a)
     elif a.cmd == 'all':
         cmd_fetch(a)
         if not cmd_validate(a): sys.exit(1)

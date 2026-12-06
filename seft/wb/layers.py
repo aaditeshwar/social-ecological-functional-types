@@ -6,10 +6,11 @@ same cache file, data/raw/<state>/<district>/<tehsil>/swb_layers.json.gz.
 For every tehsil this reads two WFS layers from CORE_STACK_GEOSERVER:
   swb:surface_waterbodies_{district}_{tehsil}   waterbody polygons, attributes, yearly k / kr / krz / area
   swb:waterbodies_zoi_{district}_{tehsil}       zone-of-influence circles with yearly cropping in the zone
-Waterbodies keep their attributes (census fields only where filled), yearly series as lists, a centroid,
-a bounding box and the polygon (simplified to about 5 m, coordinates rounded to 6 decimals).
-Zones of influence keep their attributes, yearly cropping as lists, the centre and bounding box; the
-circle itself is not kept, since it is fully described by the centre and the radius `zoi` (metres).
+Waterbodies keep the attributes used by the atlas, farmpond signals and wb-census (seft.wb.keep),
+yearly series as lists, a centroid, a bounding box and the polygon (simplified to about 5 m,
+coordinates rounded to 6 decimals). Zones of influence keep the join id, radius, area, centre,
+cropable-ever and yearly cropping; the circle itself is not kept, since it is fully described by
+the centre and the radius `zoi` (metres).
 
 GeoServer runs on port 8443.
 """
@@ -96,16 +97,19 @@ def layers_document(state, district, tehsil):
     ds, ts = gs_slug(district), gs_slug(tehsil)
     wb = wfs(f'swb:surface_waterbodies_{ds}_{ts}')
     zo = wfs(f'swb:waterbodies_zoi_{ds}_{ts}')
+    from .keep import prune_layers_document
     W, Z = compact_waterbodies(wb), compact_zoi(zo)
-    return {'fetched': datetime.datetime.now().isoformat(timespec='seconds'),
-            'source': 'layers',
-            'layers': [f'swb:surface_waterbodies_{ds}_{ts}', f'swb:waterbodies_zoi_{ds}_{ts}'],
-            'zoi_has_wb_id': bool(Z) and all('wb_id' in z for z in Z),
-            'waterbodies': W, 'zoi': Z}
+    return prune_layers_document(
+        {'fetched': datetime.datetime.now().isoformat(timespec='seconds'),
+         'source': 'layers',
+         'layers': [f'swb:surface_waterbodies_{ds}_{ts}', f'swb:waterbodies_zoi_{ds}_{ts}'],
+         'zoi_has_wb_id': bool(Z) and all('wb_id' in z for z in Z),
+         'waterbodies': W, 'zoi': Z})
 
 def fetch_tehsil_layers(state, district, tehsil, force=False, log=print):
+    from ..store.presence import has_waterbodies
     p = raw_dir(state, district, tehsil) / LAYERS_FILE
-    if p.exists() and not force:
+    if not force and has_waterbodies(state, district, tehsil):
         log(f'  {district} / {tehsil}: cached'); return p
     doc = layers_document(state, district, tehsil)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -113,6 +117,8 @@ def fetch_tehsil_layers(state, district, tehsil, force=False, log=print):
         json.dump(doc, f, separators=(',', ':'))
     log(f'  {district} / {tehsil}: {len(doc["waterbodies"])} waterbodies, {len(doc["zoi"])} zones of influence'
         f'{"" if doc["zoi_has_wb_id"] else " (zones carry no wb_id)"}, {p.stat().st_size // 1024} KB')
+    from ..store.write import after_fetch
+    after_fetch(state, district, tehsil)
     return p
 
 def fetch_all_layers(cfg, force=False, log=print, api=True):

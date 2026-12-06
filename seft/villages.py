@@ -68,8 +68,9 @@ def _area_ha(s):
 
 
 def fetch_tehsil(state, district, tehsil, force=False, log=print):
+    from .store.presence import has_village_outlines
     p = raw_dir(state, district, tehsil) / FILE
-    if p.exists() and not force:
+    if not force and has_village_outlines(state, district, tehsil):
         return p
     r = _get(f'{API_BASE}/api/{API_VERSION}/get_village_geometries/',
              {'state': state, 'district': district, 'tehsil': tehsil}, headers={'X-API-Key': _key()})
@@ -85,6 +86,8 @@ def fetch_tehsil(state, district, tehsil, force=False, log=print):
     n0 = sum(1 for v in V if v['id'] is None)
     log(f'  {district} / {tehsil}: {len(V)} villages{f" ({n0} without a census code)" if n0 else ""}, '
         f'{p.stat().st_size // 1024} KB')
+    from .store.write import after_fetch
+    after_fetch(state, district, tehsil)
     return p
 
 
@@ -103,11 +106,9 @@ def fetch_all(cfg=None, force=False, log=print):
 
 
 def load_tehsil(state, district, tehsil):
-    p = raw_dir(state, district, tehsil) / FILE
-    if not p.exists():
-        return []
-    with gzip.open(p, 'rt', encoding='utf-8') as f:
-        return json.load(f).get('villages') or []
+    from .store import get_store
+    doc = get_store().village_outlines(state, district, tehsil)
+    return (doc or {}).get('villages') or []
 
 
 def district_pairs(state, district, tehsils):
@@ -211,8 +212,9 @@ VILLAGE_DATASETS = ['mws_intersect_villages', 'social_economic_indicator', 'live
 def fetch_pairs(state, district, tehsil, force=False, log=print, datasets=None):
     """Village datasets of one tehsil (data= filter: one request for the missing ones), where not cached."""
     from .fetch import _write, _strip_secrets
+    from .store.presence import dataset_present
     d = raw_dir(state, district, tehsil)
-    want = [n for n in (datasets or VILLAGE_DATASETS) if force or not (d / f'{n}.json').exists()]
+    want = [n for n in (datasets or VILLAGE_DATASETS) if force or not dataset_present(state, district, tehsil, n)]
     if not want:
         return d
     r = _get(f'{API_BASE}/api/{API_VERSION}/get_tehsil_data/',
@@ -229,6 +231,8 @@ def fetch_pairs(state, district, tehsil, force=False, log=print, datasets=None):
         rows, units, complete = parsed.get(n, ([], {}, False))
         _write(state, district, tehsil, n, rows, units, bool(rows) and complete, source='get_tehsil_data?data=')
         got[n] = len(rows)
+    from .store.write import after_fetch
+    after_fetch(state, district, tehsil)
     log(f'  {district} / {tehsil}: ' + ', '.join(f'{k} {v}' for k, v in got.items()))
     return d
 
@@ -237,7 +241,8 @@ def fetch_all_pairs(cfg=None, force=False, log=print):
     n = 0
     for state, district, tehsil in iter_locations(cfg):
         try:
-            if force or any(not (raw_dir(state, district, tehsil) / f'{n}.json').exists() for n in VILLAGE_DATASETS):
+            from .store.presence import dataset_present
+            if force or any(not dataset_present(state, district, tehsil, n) for n in VILLAGE_DATASETS):
                 fetch_pairs(state, district, tehsil, force=force, log=log)
                 n += 1
         except Exception as e:

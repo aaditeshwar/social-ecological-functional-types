@@ -1,21 +1,13 @@
 """Report dataset coverage per tehsil in the raw cache."""
-from .util import ROOT, load_json, raw_dir, iter_locations
+from .util import ROOT, load_json, iter_locations
+from .store.presence import dataset_status
 
 def audit(cfg=None):
     cfg_ds = load_json(ROOT / 'config' / 'datasets.json')['datasets']
     req = [k for k, v in cfg_ds.items() if not v.get('optional')]
     out = []
     for s, d, t in iter_locations(cfg):
-        rd = raw_dir(s, d, t)
-        st = {}
-        for ds in req:
-            p = rd / (ds + '.json')
-            if not p.exists():
-                st[ds] = 'missing'
-            else:
-                o = load_json(p)
-                st[ds] = ('ok' if o.get('complete') else 'incomplete') + f":{o['n_rows']}" + \
-                         (f"/{o['expected_mws']}" if o.get('expected_mws') and not o.get('complete') else '')
+        st = {ds: dataset_status(s, d, t, ds) for ds in req}
         out.append((s, d, t, st))
     return out
 

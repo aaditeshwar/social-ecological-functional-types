@@ -23,10 +23,10 @@ KINDS = ('district', 'tehsil', 'mws', 'waterbody', 'waterbody-impact', 'village'
 LAYERS_FILE = 'swb_layers.json.gz'
 
 
-def configure(data_dir=None, api_key=None, knowledge_dir=None, log=print, waterbody_source='layers'):
+def configure(data_dir=None, api_key=None, knowledge_dir=None, log=print, waterbody_source='layers', store=None):
     global _DEFAULT
     _DEFAULT = Session(data_dir=data_dir, api_key=api_key, knowledge_dir=knowledge_dir, log=log,
-                       waterbody_source=waterbody_source)
+                       waterbody_source=waterbody_source, store=store)
     return _DEFAULT
 
 
@@ -62,13 +62,18 @@ def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator
 class Session:
     """Analyse CoRE Stack entities against a local cache and a knowledge pack."""
 
-    def __init__(self, data_dir=None, api_key=None, knowledge_dir=None, log=print, waterbody_source='layers'):
+    def __init__(self, data_dir=None, api_key=None, knowledge_dir=None, log=print, waterbody_source='layers',
+                 store=None):
         default = os.environ.get('CORE_SEFT_DATA') or str(Path.home() / 'core-seft-data')
         self.data_dir = Path(data_dir or default).expanduser()
         self.api_key = api_key or os.environ.get('CORE_STACK_API_KEY')
         if waterbody_source not in ('api', 'layers'):
             raise ValueError("waterbody_source must be 'api' or 'layers'")
         self.waterbody_source = waterbody_source
+        kind = store or os.environ.get('SEFT_STORE')
+        if kind not in (None, 'json', 'parquet'):
+            raise ValueError("store must be 'json' or 'parquet'")
+        self.store = kind
         self._knowledge_override = Path(knowledge_dir).expanduser() if knowledge_dir else None
         self.log = log if log is not None else (lambda *a, **k: None)
         # In-memory layer over <data_dir>/computed (seft.computed): results of each district, computed over every
@@ -111,6 +116,9 @@ class Session:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         set_data_root(self.data_dir)
         set_knowledge_dir(self.knowledge_dir)
+        if self.store:
+            from seft.store import set_store
+            set_store(self.store)
         need = min_library(self.knowledge_dir)
         if parse_ver(need) > parse_ver(self.library_version):
             raise KnowledgeError(
@@ -177,11 +185,12 @@ class Session:
         return {'districts': [{'state': state, 'district': district, 'tehsils': tehsils or self._tehsils(state, district)}]}
 
     def _missing(self, cfg, layers=False):
+        from seft.store.presence import has_mws, has_waterbodies
         out = []
         for s, d, t in iter_locations(cfg):
-            if not (raw_dir(s, d, t) / 'lulc_vector.json').exists():
+            if not has_mws(s, d, t):
                 out.append((s, d, t, 'lulc_vector'))
-            elif layers and not (raw_dir(s, d, t) / LAYERS_FILE).exists():
+            elif layers and not has_waterbodies(s, d, t):
                 out.append((s, d, t, 'swb_layers'))
         return out
 
@@ -202,28 +211,12 @@ class Session:
         return CP.cached_tehsils(state, district, part, self._known_tehsils(state, district))
 
     def _tehsil_has_mws(self, state, district, tehsil, uid):
-        p = raw_dir(state, district, tehsil) / 'lulc_vector.json'
-        if not p.exists():
-            return False
-        want = str(uid)
-        for r in load_json(p).get('rows') or []:
-            u = r.get('uid') or r.get('UID') or (r.get('metadata') or {}).get('uid')
-            if str(u) == want:
-                return True
-        return False
+        from seft.store.presence import mws_has_uid
+        return mws_has_uid(state, district, tehsil, uid)
 
     def _tehsil_has_wb(self, state, district, tehsil, uid):
-        p = raw_dir(state, district, tehsil) / LAYERS_FILE
-        if not p.exists():
-            return False
-        import gzip, json
-        want = str(uid)
-        with gzip.open(p, 'rt', encoding='utf-8') as f:
-            doc = json.load(f)
-        for w in doc.get('waterbodies') or []:
-            if want in (str(w.get('wb_id') or ''), str(w.get('UID') or '')):
-                return True
-        return False
+        from seft.store.presence import waterbody_has_uid
+        return waterbody_has_uid(state, district, tehsil, uid)
 
     def _tehsils_for_query(self, kind, state, district, tehsil=None, uid=None, fetch=True):
         """Tehsils to load/fetch for this analyse call. Grain is tehsil except kind=district."""
@@ -274,6 +267,9 @@ class Session:
         if not self.api_key:
             raise CacheMiss('Set CORE_STACK_API_KEY or pass api_key= to Session before fetching.')
         os.environ['CORE_STACK_API_KEY'] = self.api_key
+        from seft.store.read import set_no_json, store_kind
+        if store_kind() != 'json':
+            set_no_json(True)
         tehsils = list(tehsils)
         cfg = self._cfg(state, district, tehsils)
         miss = self._missing(cfg, layers=(include == 'waterbody'))

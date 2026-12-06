@@ -48,7 +48,20 @@ class CompactApi(unittest.TestCase):
             self.assertIn(str(w['UID']), zid)
             z = next(z for z in self.doc['zoi'] if str(z['wb_id']) == str(w['UID']))
             self.assertEqual(z['UID'], z['wb_id'])
-            self.assertEqual(z['zoi'], w.get('zoi_radius'))
+            self.assertIsNotNone(z.get('zoi'))
+            self.assertNotIn('bbox', z)
+            self.assertNotIn('census_id', z)
+
+    def test_unused_attrs_dropped(self):
+        from seft.wb.keep import WB_JSON_ATTRS, WB_JSON_SERIES, WB_JSON_GEO, ZOI_JSON_ATTRS, ZOI_JSON_SERIES
+        allowed_w = set(WB_JSON_ATTRS + WB_JSON_SERIES + WB_JSON_GEO)
+        allowed_z = set(ZOI_JSON_ATTRS + ZOI_JSON_SERIES) | {'total_cropable_area_ever_hydroyear'}
+        for w in self.doc['waterbodies']:
+            extra = set(w) - allowed_w
+            self.assertFalse(extra, extra)
+        for z in self.doc['zoi']:
+            extra = set(z) - allowed_z
+            self.assertFalse(extra, extra)
 
     def test_cropable_ever(self):
         from seft.wb.layers import cropable_ever

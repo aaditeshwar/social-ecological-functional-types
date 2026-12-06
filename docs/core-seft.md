@@ -42,6 +42,7 @@ from core_seft import Session
 s = Session()                                 # cache: ~/core-seft-data
 # s = Session(data_dir="/path/to/repo/data")  # the repo's example tehsils (Godda, Pune); a relative "data"
 #                                             # is a new folder next to your script, filled by fresh fetches
+# s = Session(store='json')                   # read data/raw JSON instead of data/store parquet (the default)
 # s = Session(waterbody_source='api')         # Waterbody APIs v2; default is GeoServer layers
 # s.refresh_knowledge()                       # copy the pack bundled with this install (0.4.0)
 # s.refresh_knowledge("0.4.0")                # or pin the GitHub Release zip
@@ -147,6 +148,8 @@ Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=...,
 Every call needs **state and district** (CoRE Stack spelling). Tehsil is required for `kind="tehsil"`. For MWS and waterbody, pass **both** `tehsil=` and `uid=` — that is the call that downloads one tehsil on a miss. Omitting `tehsil=` still works if that uid is already in `data_dir`. `analyse` never searches India for a uid. CoRE Stack tehsil layers overlap: a waterbody fetched under `tehsil="Basantrai"` may be assigned to a neighbour (the polygon that holds its centre). Lookup is by `uid` across the district, so that still returns the waterbody; `r.tehsil` is the assigned tehsil. When that tehsil's layers are not cached, the waterbody is kept for such lookups only (marked `outside_run`, its tehsil spelled as in the locations files) and left out of tehsil and district summaries, the year reference, the pools and the atlas bundles; it is counted once its own tehsil is fetched.
 
 `fetch=True` (default): download **and cache** any missing tehsils, then score. The grain is **tehsil** for `kind="tehsil"|"mws"|"waterbody"`, and **all tehsils of the district** for `kind="district"`. `fetch=False` raises `CacheMiss` instead of hitting the network. A waterbody query may also fetch GeoServer layers for that tehsil (`Session(waterbody_source='api')` uses Waterbody APIs v2 instead). District queries do not fetch waterbodies unless `include="waterbody"`.
+
+The raw cache default is GeoParquet under `<data_dir>/store/` (`Session(store='parquet')`, also the environment variable `SEFT_STORE`). `Session(store='json')` reads the per-dataset JSON under `<data_dir>/raw/` instead. Fetch writes parquet only unless `store='json'`; tehsils that have not been migrated keep loading from JSON.
 
 ## Where results are kept, and refreshing them
 

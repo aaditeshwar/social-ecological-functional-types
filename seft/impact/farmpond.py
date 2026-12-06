@@ -23,7 +23,7 @@ import collections, json, math
 from pathlib import Path
 import warnings
 import numpy as np
-from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir, load_locations
+from ..util import ROOT, load_json, slug, knowledge_dir, load_locations
 from .notes import render as _render, signed, years_text, rules as note_rules
 
 def render(kind, env, R=None):
@@ -136,21 +136,26 @@ def load_panel(wcfg, years, log=print):
     B, MWS, nt = [], {}, 0
     for dd in wcfg['districts']:
         for t in dd['tehsils']:
-            d = raw_dir(dd['state'], dd['district'], t)
-            if not (d / 'swb_layers.json.gz').exists(): continue
+            from ..store.presence import has_waterbodies
+            if not has_waterbodies(dd['state'], dd['district'], t): continue
             bs, _ = build_tehsil(dd['state'], dd['district'], t, types, log=lambda *a: None); nt += 1
             for b in bs:
                 z = b.get('zoi') or {}
                 b['zoi'] = dict({k: z.get(k) for k in CROP_KEYS + ['zoi_area', 'cropping_intensity']}, cropable_ever=cropable_ever(z)) if z else None
                 B.append({k: b.get(k) for k in keep})
-            for name in ('croppingintensity_annual.json', 'croppingdrought_kharif.json'):
-                p = d / name
-                if not p.exists(): continue
-                for r in load_json(p)['rows']:
-                    u = r['metadata']['uid']; a = r['annual']; M = MWS.setdefault(u, {})
-                    if name.startswith('cropping') and 'intensity' in name:
+            from ..store import get_store
+            st = get_store()
+            for name in ('croppingintensity_annual', 'croppingdrought_kharif'):
+                doc = st.dataset(dd['state'], dd['district'], t, name)
+                if not doc: continue
+                for r in doc['rows']:
+                    u = (r.get('metadata') or {}).get('uid') or r.get('uid'); a = r.get('annual') or {}
+                    if not u: continue
+                    M = MWS.setdefault(u, {})
+                    if name == 'croppingintensity_annual':
                         if M.get('crop'): continue
-                        M.update(district=dd['district'], tehsil=t, cropable=r['metadata'].get('sum_area'), area=r['metadata'].get('area'),
+                        md = r.get('metadata') or {}
+                        M.update(district=dd['district'], tehsil=t, cropable=md.get('sum_area'), area=md.get('area'),
                                  crop={k: a.get(k) for k in CROP_KEYS + ['cropping_intensity']})
                     else:
                         M['dweeks'] = {int(y): (m or 0) + (s or 0) for y, m, s in zip(a['time'], a['moderate'], a['severe'])}

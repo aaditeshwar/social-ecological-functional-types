@@ -17,15 +17,6 @@ RESPONSE_FILE = 'swb_response.json.gz'
 WB_SERIES = ('area', 'k', 'kr', 'krz')
 ZOI_SERIES = ('cropping_intensity', 'single_cropped_area', 'single_kharif_cropped_area',
               'single_non_kharif_cropped_area', 'doubly_cropped_area', 'triply_cropped_area')
-# Census fields the layer's ZoI carried; wb-census reads them from the waterbody or the zone.
-CENSUS_ON_ZOI = (
-    'census_id', 'ref_water_body_type_id_name', 'water_body_nature_name', 'water_body_ownership_name',
-    'ref_water_body_in_use_id_name', 'ref_reason_water_body_in_use_id1_name', 'reason_water_body_in_use_name2',
-    'reason_water_body_in_use_name3', 'scheme_status_reason_name', 'filled_up_storage_name',
-    'filled_up_storage_space_name', 'storage_capacity_water_body_original', 'storage_capacity_water_body_present',
-    'ref_water_body_under_repair_renovation_restoration_id_name', 'ref_selection_id_water_body_encroached_name',
-    'ref_selection_id_wua_exists_name', 'renovation_year', 'construcion_year',
-)
 _WAITS = (5, 15, 45)
 _EMPTY = ('NA', None, '')
 
@@ -140,29 +131,27 @@ def compact_from_api(records, wb_features, zoi_features, log=print):
                             'centroid': centre, 'bbox': bbox, 'geom': geom})
         if meta.get('zoi_radius') in _EMPTY:
             continue
-        zc, zb = _centre_bbox(zoi_by.get(str(uid)))
+        zc, _ = _centre_bbox(zoi_by.get(str(uid)))
         if zc is None:
             zc = centre
-            zb = _bbox_from_centre(zc, meta['zoi_radius']) if zc else None
         zrec = {'UID': uid, 'wb_id': uid, 'zoi': meta['zoi_radius'],
-                'years': years, **_series(annual, ZOI_SERIES), 'bbox': zb, 'centre': zc}
+                'years': years, **_series(annual, ZOI_SERIES), 'centre': zc}
         if meta.get('zoi_area') not in _EMPTY:
             zrec['zoi_area'] = meta['zoi_area']
         if meta.get('total_cropable_area_ever_hydroyear') not in _EMPTY:
             zrec['total_cropable_area_ever_hydroyear'] = meta['total_cropable_area_ever_hydroyear']
-        for k in CENSUS_ON_ZOI:
-            if other.get(k) not in _EMPTY:
-                zrec[k] = other[k]
         zoi.append(zrec)
     if n_no_geom:
         log(f'    {n_no_geom} waterbodies with no geometry (bbox from ZoI centre and radius)')
     if n_wb_id:
         log(f'    {n_wb_id} records where metadata.wb_id differs from UID')
-    return {'fetched': datetime.datetime.now().isoformat(timespec='seconds'),
-            'source': 'api-v2', 'api_version': API_VERSION,
-            'layers': ['get_waterbodies_data_by_admin', 'get_waterbody_geometries:waterbody',
-                       'get_waterbody_geometries:zoi'],
-            'zoi_has_wb_id': True, 'waterbodies': waterbodies, 'zoi': zoi}
+    from .keep import prune_layers_document
+    return prune_layers_document(
+        {'fetched': datetime.datetime.now().isoformat(timespec='seconds'),
+         'source': 'api-v2', 'api_version': API_VERSION,
+         'layers': ['get_waterbodies_data_by_admin', 'get_waterbody_geometries:waterbody',
+                    'get_waterbody_geometries:zoi'],
+         'zoi_has_wb_id': True, 'waterbodies': waterbodies, 'zoi': zoi})
 
 
 def download_api(state, district, tehsil):
@@ -182,8 +171,9 @@ def _write_gz(p, obj):
 
 
 def fetch_tehsil_api(state, district, tehsil, force=False, log=print):
+    from ..store.presence import has_waterbodies
     p = raw_dir(state, district, tehsil) / LAYERS_FILE
-    if p.exists() and not force:
+    if not force and has_waterbodies(state, district, tehsil):
         log(f'  {district} / {tehsil}: cached'); return p
     data, recs, wb_feats, zoi_feats = download_api(state, district, tehsil)
     _write_gz(raw_dir(state, district, tehsil) / RESPONSE_FILE, data)
@@ -191,6 +181,8 @@ def fetch_tehsil_api(state, district, tehsil, force=False, log=print):
     _write_gz(p, doc)
     log(f'  {district} / {tehsil}: {len(doc["waterbodies"])} waterbodies, {len(doc["zoi"])} zones of influence'
         f' (api-v2), {p.stat().st_size // 1024} KB')
+    from ..store.write import after_fetch
+    after_fetch(state, district, tehsil)
     return p
 
 

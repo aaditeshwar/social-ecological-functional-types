@@ -155,35 +155,15 @@ def registries_hash():
     return '-'.join(_tree_hash(f, '*.json') for f in dict.fromkeys(folders) if f.is_dir())
 
 def tehsil_mtime(state, district, tehsil, part):
-    """Latest modification time of the tehsil's raw files this part reads (whole seconds)."""
-    d = raw_dir(state, district, tehsil)
-    if not d.is_dir(): return None
-    skip = {'village_geometries.json.gz'}     # Village Atlas only; scoring does not read outlines
-    if part == 'mws':
-        skip.add(LAYERS_FILE)
-        skip.add('swb_response.json.gz')      # waterbody API audit copy; scoring does not read it
-    files = [p for p in d.iterdir() if p.is_file() and p.name not in skip]
-    return int(max((p.stat().st_mtime for p in files), default=0))
+    """Latest fetch time of the tehsil's raw files this part reads (ISO date, else file mtime)."""
+    from .store import get_store
+    return get_store().tehsil_mtime(state, district, tehsil, part)
 
 def cached_tehsils(state, district, part='mws', names=None):
     """Tehsils of the district in the raw cache: with lulc_vector.json ('mws') or the waterbody layers too
     ('waterbody', 'impact'). names: the official tehsil labels, to map cache folders back to them."""
-    base = data_root() / 'raw' / slug(state) / slug(district)
-    if not base.is_dir(): return []
-    label = {slug(n): n for n in (names or [])}
-    out = []
-    for p in sorted(base.iterdir()):
-        if not (p / 'lulc_vector.json').exists(): continue
-        if part != 'mws' and not (p / LAYERS_FILE).exists(): continue
-        t = label.get(p.name)
-        if t is None:
-            try:
-                with open(p / 'lulc_vector.json', encoding='utf-8') as f:
-                    t = json.load(f).get('tehsil') or p.name
-            except Exception:
-                t = p.name
-        out.append(t)
-    return out
+    from .store import get_store
+    return get_store().tehsils(state, district, part, names)
 
 def stamp(state, district, tehsils, part, kd=None):
     s = {'format': FORMAT, 'part': part, 'state': state, 'district': district, 'tehsils': sorted(tehsils),

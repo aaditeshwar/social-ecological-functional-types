@@ -14,7 +14,7 @@ For each tehsil:
    data/geo/geometry_raw.json. Its MWS count is the expected row count for MWS-level datasets.
 2. The tehsil's full response (every dataset the API returns, with presigned links stripped) is kept,
    gzipped, as data/raw/<state>/<district>/<tehsil>/_response.json.gz. It is then split by dataset
-   (config/datasets.json) and each dataset is cached on its own in data/raw/<...>/<dataset>.json. A dataset
+   (config/datasets.json) into GeoParquet under data/store/ (and, with --json, per-dataset JSON). A dataset
    added to config/datasets.json later is extracted from the kept response, with no new API call; --force
    downloads the response again. A dataset missing from the response
    (the API leaves out empty ones, CS-52) is stored as empty.
@@ -136,11 +136,11 @@ def _write(state, district, tehsil, name, rows, units, complete, source='get_teh
     dump_json(o, raw_dir(state, district, tehsil) / f'{name}.json')
 
 def fetch_tehsil(state, district, tehsil, datasets, n_mws=None, force=False, log=print):
-    d = raw_dir(state, district, tehsil)
     status = {}
+    wrote = False
     for name in datasets:
-        p = d / f'{name}.json'
-        if not force and p.exists() and load_json(p).get('complete'):
+        from .store.presence import dataset_complete
+        if not force and dataset_complete(state, district, tehsil, name):
             status[name] = 'cached'; continue
         try:
             obj = _strip_secrets(get_tehsil(state, district, tehsil, [name], refresh=force))
@@ -154,7 +154,11 @@ def fetch_tehsil(state, district, tehsil, datasets, n_mws=None, force=False, log
             if got < n_mws:
                 complete = False
         _write(state, district, tehsil, name, rows, units, complete, expected_mws=expected)
+        wrote = True
         status[name] = f"{len(rows)} rows" + ('' if complete else ' (INCOMPLETE)')
+    if wrote:
+        from .store.write import after_fetch
+        after_fetch(state, district, tehsil)
     return status
 
 # ---------------- GeoServer ----------------
@@ -212,9 +216,11 @@ def backfill_from_geoserver(state, district, tehsil, crop_features=None, log=pri
     jobs = [('lulc_vector', f'lulc_vector:lulc_vector_{ds}_{ts}', LULC_COLS, 8),
             ('croppingintensity_annual', None, CI_COLS, 4)]
     for name, layer, cols, min_cols in jobs:
+        from .store.presence import dataset_complete
+        from .store import get_store
         p = d / f'{name}.json'
-        cur = load_json(p) if p.exists() else None
-        if cur and cur.get('complete'):
+        cur = load_json(p) if p.exists() else get_store().dataset(state, district, tehsil, name)
+        if dataset_complete(state, district, tehsil, name) or (cur and cur.get('complete')):
             continue
         try:
             feats = crop_features if layer is None and crop_features is not None else \
@@ -250,6 +256,8 @@ def backfill_from_geoserver(state, district, tehsil, crop_features=None, log=pri
         _write(state, district, tehsil, name, rows, (cur or {}).get('units', {}), True, source='geoserver_backfill',
                replaced=None if not cur else {'n_rows': cur['n_rows'], 'complete': cur.get('complete')})
         log(f'    back-fill {name}: {len(rows)} rows from GeoServer')
+        from .store.write import after_fetch
+        after_fetch(state, district, tehsil)
 
 # ---------------- driver ----------------
 

@@ -7,13 +7,13 @@ From the cached API files of each tehsil (data/raw/...):
 
 Village shares are area-weighted over the villages intersecting the MWS that have Antyodaya data.
 """
-import json
-from ..util import raw_dir, iter_locations
+from ..util import iter_locations
 
 def _rows(state, district, tehsil, name):
-    p = raw_dir(state, district, tehsil) / name
-    if not p.exists(): return []
-    with open(p, encoding='utf-8') as f: return json.load(f).get('rows', [])
+    from ..store import get_store
+    ds = name[:-5] if name.endswith('.json') else name
+    d = get_store().dataset(state, district, tehsil, ds)
+    return (d or {}).get('rows') or []
 
 def _flag(v):
     try: return 1.0 if float(v) >= 0.5 else 0.0

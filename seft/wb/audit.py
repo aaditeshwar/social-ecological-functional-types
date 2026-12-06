@@ -12,27 +12,25 @@ from .layers import LAYERS_FILE
 NEEDED = ['antyodaya.json', 'mws_intersect_villages.json', 'croppingdrought_kharif.json', 'lulc_vector.json']
 
 def _load_layers(state, district, tehsil):
-    p = raw_dir(state, district, tehsil) / LAYERS_FILE
-    if not p.exists():
-        return None
-    with gzip.open(p, 'rt', encoding='utf-8') as f:
-        return json.load(f)
+    from ..store import get_store
+    return get_store().waterbody_layers(state, district, tehsil)
 
 def report(cfg, log=print):
+    from ..store.presence import dataset_present, has_waterbodies
     ok = 0; n = 0
     for s, d, t in iter_locations(cfg):
-        n += 1; p = raw_dir(s, d, t) / LAYERS_FILE; notes = []
-        if not p.exists(): notes.append('no waterbody layers')
+        n += 1; notes = []
+        doc = _load_layers(s, d, t)
+        if not doc: notes.append('no waterbody layers')
         else:
-            with gzip.open(p, 'rt', encoding='utf-8') as f: doc = json.load(f)
             W, Z = doc['waterbodies'], doc['zoi']
             src = doc.get('source') or 'layers'
             if not doc.get('zoi_has_wb_id'): notes.append('zones matched by location (no wb_id)')
             if W and 'on_drainage_line' not in W[0]: notes.append('old layer without drainage fields')
             notes.insert(0, f'{len(W)} waterbody records, {len(Z)} zones ({src})')
-        miss = [x for x in NEEDED if not (raw_dir(s, d, t) / x).exists()]
+        miss = [x for x in NEEDED if not dataset_present(s, d, t, x[:-5])]
         if miss: notes.append('missing ' + ', '.join(miss))
-        good = p.exists() and not miss
+        good = has_waterbodies(s, d, t) and not miss
         ok += good
         log(f"{d} / {t}: " + '; '.join(notes))
     log(f'{ok} of {n} tehsils have the waterbody cache and the API datasets the rules need.')

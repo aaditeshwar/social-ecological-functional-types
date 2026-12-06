@@ -1,0 +1,1818 @@
+{
+  "format": 1,
+  "schema_version": 1,
+  "columns": {
+    "mws/static": {
+      "lulc__area": {
+        "source": "lulc_vector",
+        "field": "area"
+      },
+      "ci__area": {
+        "source": "croppingintensity_annual",
+        "field": "area"
+      },
+      "ci__sum_area": {
+        "source": "croppingintensity_annual",
+        "field": "sum_area"
+      },
+      "swb__total_swb_area": {
+        "source": "surfacewaterbodies_annual",
+        "field": "total_swb_area"
+      },
+      "soge__area": {
+        "source": "soge_vector",
+        "field": "area"
+      },
+      "aquifer__aquifer_class": {
+        "source": "aquifer_vector",
+        "field": "aquifer_class"
+      },
+      "aquifer__aquifer_classes": {
+        "source": "aquifer_vector",
+        "field": "aquifer_classes"
+      },
+      "aquifer__aquifer_percentages": {
+        "source": "aquifer_vector",
+        "field": "aquifer_percentages"
+      },
+      "aquifer__area": {
+        "source": "aquifer_vector",
+        "field": "area"
+      },
+      "terrain__area": {
+        "source": "terrain",
+        "field": "area"
+      },
+      "terrain__hill_slope_area": {
+        "source": "terrain",
+        "field": "hill_slope_area"
+      },
+      "terrain__plain_area": {
+        "source": "terrain",
+        "field": "plain_area"
+      },
+      "terrain__ridge_area": {
+        "source": "terrain",
+        "field": "ridge_area"
+      },
+      "terrain__slopy_area": {
+        "source": "terrain",
+        "field": "slopy_area"
+      },
+      "terrain__terrain_cluster_id": {
+        "source": "terrain",
+        "field": "terrain_cluster_id"
+      },
+      "terrain__terrain_description": {
+        "source": "terrain",
+        "field": "terrain_description"
+      },
+      "terrain__valley_area": {
+        "source": "terrain",
+        "field": "valley_area"
+      },
+      "rest__area": {
+        "source": "restoration_vector",
+        "field": "area"
+      },
+      "rest__excluded_areas": {
+        "source": "restoration_vector",
+        "field": "excluded_areas"
+      },
+      "rest__mosaic_restoration_area": {
+        "source": "restoration_vector",
+        "field": "mosaic_restoration_area"
+      },
+      "rest__protection_area": {
+        "source": "restoration_vector",
+        "field": "protection_area"
+      },
+      "rest__wide_scale_restoration_area": {
+        "source": "restoration_vector",
+        "field": "wide_scale_restoration_area"
+      },
+      "degr__area": {
+        "source": "change_detection_degradation",
+        "field": "area"
+      },
+      "degr__farm_to_barren_area": {
+        "source": "change_detection_degradation",
+        "field": "farm_to_barren_area"
+      },
+      "degr__farm_to_built_up_area": {
+        "source": "change_detection_degradation",
+        "field": "farm_to_built_up_area"
+      },
+      "degr__farm_to_farm_area": {
+        "source": "change_detection_degradation",
+        "field": "farm_to_farm_area"
+      },
+      "degr__farm_to_scrub_land_area": {
+        "source": "change_detection_degradation",
+        "field": "farm_to_scrub_land_area"
+      },
+      "degr__total_degradation_area": {
+        "source": "change_detection_degradation",
+        "field": "total_degradation_area"
+      },
+      "tcd__area": {
+        "source": "change_detection_tree_cover_decrease",
+        "field": "area"
+      },
+      "tcd__forest_to_barren_area": {
+        "source": "change_detection_tree_cover_decrease",
+        "field": "forest_to_barren_area"
+      },
+      "tcd__forest_to_built_up_area": {
+        "source": "change_detection_tree_cover_decrease",
+        "field": "forest_to_built_up_area"
+      },
+      "tcd__forest_to_farm_area": {
+        "source": "change_detection_tree_cover_decrease",
+        "field": "forest_to_farm_area"
+      },
+      "tcd__forest_to_forest_area": {
+        "source": "change_detection_tree_cover_decrease",
+        "field": "forest_to_forest_area"
+      },
+      "tcd__forest_to_scrub_land_area": {
+        "source": "change_detection_tree_cover_decrease",
+        "field": "forest_to_scrub_land_area"
+      },
+      "tcd__total_tree_cover_decrease_area": {
+        "source": "change_detection_tree_cover_decrease",
+        "field": "total_tree_cover_decrease_area"
+      },
+      "tci__area": {
+        "source": "change_detection_tree_cover_increase",
+        "field": "area"
+      },
+      "tci__barren_to_forest_area": {
+        "source": "change_detection_tree_cover_increase",
+        "field": "barren_to_forest_area"
+      },
+      "tci__built_up_to_forest_area": {
+        "source": "change_detection_tree_cover_increase",
+        "field": "built_up_to_forest_area"
+      },
+      "tci__farm_to_forest_area": {
+        "source": "change_detection_tree_cover_increase",
+        "field": "farm_to_forest_area"
+      },
+      "tci__forest_to_forest_area": {
+        "source": "change_detection_tree_cover_increase",
+        "field": "forest_to_forest_area"
+      },
+      "tci__scrub_land_to_forest_area": {
+        "source": "change_detection_tree_cover_increase",
+        "field": "scrub_land_to_forest_area"
+      },
+      "tci__total_tree_cover_increase_area": {
+        "source": "change_detection_tree_cover_increase",
+        "field": "total_tree_cover_increase_area"
+      },
+      "urb__area": {
+        "source": "change_detection_urbanization",
+        "field": "area"
+      },
+      "urb__barren_shrub_to_built_up_area": {
+        "source": "change_detection_urbanization",
+        "field": "barren_shrub_to_built_up_area"
+      },
+      "urb__built_up_to_built_up_area": {
+        "source": "change_detection_urbanization",
+        "field": "built_up_to_built_up_area"
+      },
+      "urb__total_urbanization_area": {
+        "source": "change_detection_urbanization",
+        "field": "total_urbanization_area"
+      },
+      "urb__tree_farm_to_built_up_area": {
+        "source": "change_detection_urbanization",
+        "field": "tree_farm_to_built_up_area"
+      },
+      "urb__water_to_built_up_area": {
+        "source": "change_detection_urbanization",
+        "field": "water_to_built_up_area"
+      },
+      "soil__area": {
+        "source": "soil_health",
+        "field": "area"
+      },
+      "soil__area_under_cropping": {
+        "source": "soil_health",
+        "field": "area_under_cropping"
+      },
+      "soil__area_under_tree_cover": {
+        "source": "soil_health",
+        "field": "area_under_tree_cover"
+      },
+      "soil__k_mean_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_mean_in_kg_per_ha"
+      },
+      "soil__k_p05_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p05_in_kg_per_ha"
+      },
+      "soil__k_p10_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p10_in_kg_per_ha"
+      },
+      "soil__k_p20_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p20_in_kg_per_ha"
+      },
+      "soil__k_p30_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p30_in_kg_per_ha"
+      },
+      "soil__k_p40_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p40_in_kg_per_ha"
+      },
+      "soil__k_p50_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p50_in_kg_per_ha"
+      },
+      "soil__k_p60_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p60_in_kg_per_ha"
+      },
+      "soil__k_p70_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p70_in_kg_per_ha"
+      },
+      "soil__k_p80_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p80_in_kg_per_ha"
+      },
+      "soil__k_p90_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p90_in_kg_per_ha"
+      },
+      "soil__k_p95_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "k_p95_in_kg_per_ha"
+      },
+      "soil__n_mean_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_mean_in_kg_per_ha"
+      },
+      "soil__n_p05_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p05_in_kg_per_ha"
+      },
+      "soil__n_p10_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p10_in_kg_per_ha"
+      },
+      "soil__n_p20_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p20_in_kg_per_ha"
+      },
+      "soil__n_p30_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p30_in_kg_per_ha"
+      },
+      "soil__n_p40_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p40_in_kg_per_ha"
+      },
+      "soil__n_p50_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p50_in_kg_per_ha"
+      },
+      "soil__n_p60_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p60_in_kg_per_ha"
+      },
+      "soil__n_p70_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p70_in_kg_per_ha"
+      },
+      "soil__n_p80_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p80_in_kg_per_ha"
+      },
+      "soil__n_p90_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p90_in_kg_per_ha"
+      },
+      "soil__n_p95_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "n_p95_in_kg_per_ha"
+      },
+      "soil__oc_mean": {
+        "source": "soil_health",
+        "field": "oc_mean"
+      },
+      "soil__oc_olm_mean": {
+        "source": "soil_health",
+        "field": "oc_olm_mean"
+      },
+      "soil__oc_olm_p05": {
+        "source": "soil_health",
+        "field": "oc_olm_p05"
+      },
+      "soil__oc_olm_p10": {
+        "source": "soil_health",
+        "field": "oc_olm_p10"
+      },
+      "soil__oc_olm_p20": {
+        "source": "soil_health",
+        "field": "oc_olm_p20"
+      },
+      "soil__oc_olm_p30": {
+        "source": "soil_health",
+        "field": "oc_olm_p30"
+      },
+      "soil__oc_olm_p40": {
+        "source": "soil_health",
+        "field": "oc_olm_p40"
+      },
+      "soil__oc_olm_p50": {
+        "source": "soil_health",
+        "field": "oc_olm_p50"
+      },
+      "soil__oc_olm_p60": {
+        "source": "soil_health",
+        "field": "oc_olm_p60"
+      },
+      "soil__oc_olm_p70": {
+        "source": "soil_health",
+        "field": "oc_olm_p70"
+      },
+      "soil__oc_olm_p80": {
+        "source": "soil_health",
+        "field": "oc_olm_p80"
+      },
+      "soil__oc_olm_p90": {
+        "source": "soil_health",
+        "field": "oc_olm_p90"
+      },
+      "soil__oc_olm_p95": {
+        "source": "soil_health",
+        "field": "oc_olm_p95"
+      },
+      "soil__oc_p05": {
+        "source": "soil_health",
+        "field": "oc_p05"
+      },
+      "soil__oc_p10": {
+        "source": "soil_health",
+        "field": "oc_p10"
+      },
+      "soil__oc_p20": {
+        "source": "soil_health",
+        "field": "oc_p20"
+      },
+      "soil__oc_p30": {
+        "source": "soil_health",
+        "field": "oc_p30"
+      },
+      "soil__oc_p40": {
+        "source": "soil_health",
+        "field": "oc_p40"
+      },
+      "soil__oc_p50": {
+        "source": "soil_health",
+        "field": "oc_p50"
+      },
+      "soil__oc_p60": {
+        "source": "soil_health",
+        "field": "oc_p60"
+      },
+      "soil__oc_p70": {
+        "source": "soil_health",
+        "field": "oc_p70"
+      },
+      "soil__oc_p80": {
+        "source": "soil_health",
+        "field": "oc_p80"
+      },
+      "soil__oc_p90": {
+        "source": "soil_health",
+        "field": "oc_p90"
+      },
+      "soil__oc_p95": {
+        "source": "soil_health",
+        "field": "oc_p95"
+      },
+      "soil__p_mean_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_mean_in_kg_per_ha"
+      },
+      "soil__p_p05_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p05_in_kg_per_ha"
+      },
+      "soil__p_p10_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p10_in_kg_per_ha"
+      },
+      "soil__p_p20_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p20_in_kg_per_ha"
+      },
+      "soil__p_p30_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p30_in_kg_per_ha"
+      },
+      "soil__p_p40_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p40_in_kg_per_ha"
+      },
+      "soil__p_p50_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p50_in_kg_per_ha"
+      },
+      "soil__p_p60_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p60_in_kg_per_ha"
+      },
+      "soil__p_p70_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p70_in_kg_per_ha"
+      },
+      "soil__p_p80_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p80_in_kg_per_ha"
+      },
+      "soil__p_p90_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p90_in_kg_per_ha"
+      },
+      "soil__p_p95_in_kg_per_ha": {
+        "source": "soil_health",
+        "field": "p_p95_in_kg_per_ha"
+      },
+      "fringe__forest_fringe_area": {
+        "source": "forest_fringes",
+        "field": "forest_fringe_area"
+      },
+      "fringe__mws_area": {
+        "source": "forest_fringes",
+        "field": "mws_area"
+      },
+      "fringe__tree_degradation_fringe_area": {
+        "source": "forest_fringes",
+        "field": "tree_degradation_fringe_area"
+      },
+      "fringe__tree_degradation_mws_area": {
+        "source": "forest_fringes",
+        "field": "tree_degradation_mws_area"
+      },
+      "fringe__tree_tree_cover_decrease_fringe_area": {
+        "source": "forest_fringes",
+        "field": "tree_tree_cover_decrease_fringe_area"
+      },
+      "fringe__tree_tree_cover_decrease_mws_area": {
+        "source": "forest_fringes",
+        "field": "tree_tree_cover_decrease_mws_area"
+      },
+      "fire__fire_count_per_year": {
+        "source": "forest_fire",
+        "field": "fire_count_per_year"
+      },
+      "fire__fire_frp_max_in_mw": {
+        "source": "forest_fire",
+        "field": "fire_frp_max_in_mw"
+      },
+      "fire__fire_frp_mean_in_mw": {
+        "source": "forest_fire",
+        "field": "fire_frp_mean_in_mw"
+      },
+      "tig__area": {
+        "source": "tree_in_grassland",
+        "field": "area"
+      },
+      "tig__isolated_shrub_area": {
+        "source": "tree_in_grassland",
+        "field": "isolated_shrub_area"
+      },
+      "tig__shrubland_area": {
+        "source": "tree_in_grassland",
+        "field": "shrubland_area"
+      },
+      "tig__shrubs_trees_area": {
+        "source": "tree_in_grassland",
+        "field": "shrubs_trees_area"
+      },
+      "tig__tree_in_shrubs_trees_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_shrubs_trees_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_barren_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_barren_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_built_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_built_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_crops_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_crops_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_kharif_rabi_water_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_kharif_rabi_water_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_kharif_rabi_zaid_water_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_kharif_rabi_zaid_water_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_kharif_water_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_kharif_water_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_shrubs_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_shrubs_area"
+      },
+      "tig__tree_in_tree_in_shrub_to_trees_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_in_tree_in_shrub_to_trees_area"
+      },
+      "tig__tree_loss_in_tree_in_shrub_area": {
+        "source": "tree_in_grassland",
+        "field": "tree_loss_in_tree_in_shrub_area"
+      },
+      "ndvi__crop_mean": {
+        "source": "ndvi",
+        "field": "crop_mean"
+      },
+      "ndvi__crop_slope": {
+        "source": "ndvi",
+        "field": "crop_slope"
+      },
+      "ndvi__crop_trend": {
+        "source": "ndvi",
+        "field": "crop_trend"
+      },
+      "ndvi__shrub_mean": {
+        "source": "ndvi",
+        "field": "shrub_mean"
+      },
+      "ndvi__shrub_slope": {
+        "source": "ndvi",
+        "field": "shrub_slope"
+      },
+      "ndvi__shrub_trend": {
+        "source": "ndvi",
+        "field": "shrub_trend"
+      },
+      "ndvi__tree_mean": {
+        "source": "ndvi",
+        "field": "tree_mean"
+      },
+      "ndvi__tree_slope": {
+        "source": "ndvi",
+        "field": "tree_slope"
+      },
+      "ndvi__tree_trend": {
+        "source": "ndvi",
+        "field": "tree_trend"
+      },
+      "conn__direction": {
+        "source": "mws_connectivity",
+        "field": "direction"
+      },
+      "conn__downstream_mws": {
+        "source": "mws_connectivity",
+        "field": "downstream_mws"
+      },
+      "conn__upstream_mws": {
+        "source": "mws_connectivity",
+        "field": "upstream_mws"
+      },
+      "fringe__area_under_tree_cover": {
+        "source": "forest_fringes",
+        "field": "area_under_tree_cover"
+      },
+      "soge__soge_dev": {
+        "source": "soge_vector",
+        "field": "soge_dev"
+      },
+      "soge__class_code": {
+        "source": "soge_vector",
+        "field": "class_code"
+      },
+      "soge__class_name": {
+        "source": "soge_vector",
+        "field": "class_name"
+      }
+    },
+    "mws/annual": {
+      "lulc__barrenlands_area": {
+        "source": "lulc_vector",
+        "field": "barrenlands_area"
+      },
+      "lulc__built-up_area": {
+        "source": "lulc_vector",
+        "field": "built-up_area"
+      },
+      "lulc__cropland_area": {
+        "source": "lulc_vector",
+        "field": "cropland_area"
+      },
+      "lulc__doubly_cropped_area": {
+        "source": "lulc_vector",
+        "field": "doubly_cropped_area"
+      },
+      "lulc__k_water_area": {
+        "source": "lulc_vector",
+        "field": "k_water_area"
+      },
+      "lulc__kr_water_area": {
+        "source": "lulc_vector",
+        "field": "kr_water_area"
+      },
+      "lulc__krz_water_area": {
+        "source": "lulc_vector",
+        "field": "krz_water_area"
+      },
+      "lulc__shrub_scrub_area": {
+        "source": "lulc_vector",
+        "field": "shrub_scrub_area"
+      },
+      "lulc__single_kharif_cropped_area": {
+        "source": "lulc_vector",
+        "field": "single_kharif_cropped_area"
+      },
+      "lulc__single_non_kharif_cropped_area": {
+        "source": "lulc_vector",
+        "field": "single_non_kharif_cropped_area"
+      },
+      "lulc__tree_forest_area": {
+        "source": "lulc_vector",
+        "field": "tree_forest_area"
+      },
+      "lulc__triply_cropped_area": {
+        "source": "lulc_vector",
+        "field": "triply_cropped_area"
+      },
+      "ci__cropping_intensity": {
+        "source": "croppingintensity_annual",
+        "field": "cropping_intensity"
+      },
+      "ci__doubly_cropped_area": {
+        "source": "croppingintensity_annual",
+        "field": "doubly_cropped_area"
+      },
+      "ci__single_cropped_area": {
+        "source": "croppingintensity_annual",
+        "field": "single_cropped_area"
+      },
+      "ci__single_kharif_cropped_area": {
+        "source": "croppingintensity_annual",
+        "field": "single_kharif_cropped_area"
+      },
+      "ci__single_non_kharif_cropped_area": {
+        "source": "croppingintensity_annual",
+        "field": "single_non_kharif_cropped_area"
+      },
+      "ci__triply_cropped_area": {
+        "source": "croppingintensity_annual",
+        "field": "triply_cropped_area"
+      },
+      "drought__dry_spell": {
+        "source": "croppingdrought_kharif",
+        "field": "dry_spell"
+      },
+      "drought__kharif_cropped": {
+        "source": "croppingdrought_kharif",
+        "field": "kharif_cropped"
+      },
+      "drought__kharif_cropped_area": {
+        "source": "croppingdrought_kharif",
+        "field": "kharif_cropped_area"
+      },
+      "drought__mild": {
+        "source": "croppingdrought_kharif",
+        "field": "mild"
+      },
+      "drought__moderate": {
+        "source": "croppingdrought_kharif",
+        "field": "moderate"
+      },
+      "drought__monsoon_onset": {
+        "source": "croppingdrought_kharif",
+        "field": "monsoon_onset"
+      },
+      "drought__no_drought": {
+        "source": "croppingdrought_kharif",
+        "field": "no_drought"
+      },
+      "drought__severe": {
+        "source": "croppingdrought_kharif",
+        "field": "severe"
+      },
+      "drought__total_weeks": {
+        "source": "croppingdrought_kharif",
+        "field": "total_weeks"
+      },
+      "hydro__delta_g": {
+        "source": "hydrological_annual",
+        "field": "delta_g"
+      },
+      "hydro__et": {
+        "source": "hydrological_annual",
+        "field": "et"
+      },
+      "hydro__g": {
+        "source": "hydrological_annual",
+        "field": "g"
+      },
+      "hydro__precipitation": {
+        "source": "hydrological_annual",
+        "field": "precipitation"
+      },
+      "hydro__runoff": {
+        "source": "hydrological_annual",
+        "field": "runoff"
+      },
+      "hydro__welldepth": {
+        "source": "hydrological_annual",
+        "field": "welldepth"
+      },
+      "swb__kharif_area": {
+        "source": "surfacewaterbodies_annual",
+        "field": "kharif_area"
+      },
+      "swb__rabi_area": {
+        "source": "surfacewaterbodies_annual",
+        "field": "rabi_area"
+      },
+      "swb__total_area": {
+        "source": "surfacewaterbodies_annual",
+        "field": "total_area"
+      },
+      "swb__zaid_area": {
+        "source": "surfacewaterbodies_annual",
+        "field": "zaid_area"
+      },
+      "soge__class_name": {
+        "source": "soge_vector",
+        "field": "class_name"
+      },
+      "soge__extraction_for_domestic_and_industrial_in_bcm": {
+        "source": "soge_vector",
+        "field": "extraction_for_domestic_and_industrial_in_bcm"
+      },
+      "soge__extraction_for_irrigation_in_bcm": {
+        "source": "soge_vector",
+        "field": "extraction_for_irrigation_in_bcm"
+      },
+      "soge__groundwater_availability_in_bcm": {
+        "source": "soge_vector",
+        "field": "groundwater_availability_in_bcm"
+      },
+      "soge__groundwater_recharge_in_bcm": {
+        "source": "soge_vector",
+        "field": "groundwater_recharge_in_bcm"
+      },
+      "soge__natural_discharge_in_bcm": {
+        "source": "soge_vector",
+        "field": "natural_discharge_in_bcm"
+      },
+      "soge__soge_dev": {
+        "source": "soge_vector",
+        "field": "soge_dev"
+      },
+      "soge__total_extraction_in_bcm": {
+        "source": "soge_vector",
+        "field": "total_extraction_in_bcm"
+      },
+      "nrega__community_assets": {
+        "source": "nrega_annual",
+        "field": "community_assets"
+      },
+      "nrega__irrigation_on_farms": {
+        "source": "nrega_annual",
+        "field": "irrigation_on_farms"
+      },
+      "nrega__land_restoration": {
+        "source": "nrega_annual",
+        "field": "land_restoration"
+      },
+      "nrega__off-farm_livelihood_assets": {
+        "source": "nrega_annual",
+        "field": "off-farm_livelihood_assets"
+      },
+      "nrega__other_farm_works": {
+        "source": "nrega_annual",
+        "field": "other_farm_works"
+      },
+      "nrega__plantations": {
+        "source": "nrega_annual",
+        "field": "plantations"
+      },
+      "nrega__soil_and_water_conservation": {
+        "source": "nrega_annual",
+        "field": "soil_and_water_conservation"
+      }
+    },
+    "mws/sub-annual": {
+      "hseas__delta_g": {
+        "source": "hydrological_seasonal",
+        "field": "delta_g"
+      },
+      "hseas__et": {
+        "source": "hydrological_seasonal",
+        "field": "et"
+      },
+      "hseas__g": {
+        "source": "hydrological_seasonal",
+        "field": "g"
+      },
+      "hseas__precipitation": {
+        "source": "hydrological_seasonal",
+        "field": "precipitation"
+      },
+      "hseas__runoff": {
+        "source": "hydrological_seasonal",
+        "field": "runoff"
+      }
+    },
+    "village/static": {
+      "anty__agricultural_markets_cat_cluster": {
+        "source": "antyodaya",
+        "field": "agricultural_markets_cat_cluster"
+      },
+      "anty__agricultural_markets_cat_value": {
+        "source": "antyodaya",
+        "field": "agricultural_markets_cat_value"
+      },
+      "anty__agriculture_irrigation_watershed_cat_cluster": {
+        "source": "antyodaya",
+        "field": "agriculture_irrigation_watershed_cat_cluster"
+      },
+      "anty__agriculture_irrigation_watershed_cat_value": {
+        "source": "antyodaya",
+        "field": "agriculture_irrigation_watershed_cat_value"
+      },
+      "anty__agriculture_land_cultivation_cat_cluster": {
+        "source": "antyodaya",
+        "field": "agriculture_land_cultivation_cat_cluster"
+      },
+      "anty__agriculture_land_cultivation_cat_value": {
+        "source": "antyodaya",
+        "field": "agriculture_land_cultivation_cat_value"
+      },
+      "anty__agriculture_organic_farming_cat_cluster": {
+        "source": "antyodaya",
+        "field": "agriculture_organic_farming_cat_cluster"
+      },
+      "anty__agriculture_organic_farming_cat_value": {
+        "source": "antyodaya",
+        "field": "agriculture_organic_farming_cat_value"
+      },
+      "anty__agriculture_support_services_cat_cluster": {
+        "source": "antyodaya",
+        "field": "agriculture_support_services_cat_cluster"
+      },
+      "anty__agriculture_support_services_cat_value": {
+        "source": "antyodaya",
+        "field": "agriculture_support_services_cat_value"
+      },
+      "anty__area_irrigated_in_hac": {
+        "source": "antyodaya",
+        "field": "area_irrigated_in_hac"
+      },
+      "anty__availability_of_aquaculture_ext_facility": {
+        "source": "antyodaya",
+        "field": "availability_of_aquaculture_ext_facility"
+      },
+      "anty__availability_of_community_forest": {
+        "source": "antyodaya",
+        "field": "availability_of_community_forest"
+      },
+      "anty__availability_of_cottage_small_scale_units": {
+        "source": "antyodaya",
+        "field": "availability_of_cottage_small_scale_units"
+      },
+      "anty__availability_of_drainage_system": {
+        "source": "antyodaya",
+        "field": "availability_of_drainage_system"
+      },
+      "anty__availability_of_elect_supply_to_msme": {
+        "source": "antyodaya",
+        "field": "availability_of_elect_supply_to_msme"
+      },
+      "anty__availability_of_fish_community_ponds": {
+        "source": "antyodaya",
+        "field": "availability_of_fish_community_ponds"
+      },
+      "anty__availability_of_fish_farming": {
+        "source": "antyodaya",
+        "field": "availability_of_fish_farming"
+      },
+      "anty__availability_of_food_storage_warehouse": {
+        "source": "antyodaya",
+        "field": "availability_of_food_storage_warehouse"
+      },
+      "anty__availability_of_fpos_pacs": {
+        "source": "antyodaya",
+        "field": "availability_of_fpos_pacs"
+      },
+      "anty__availability_of_goatary_dev_project": {
+        "source": "antyodaya",
+        "field": "availability_of_goatary_dev_project"
+      },
+      "anty__availability_of_internal_pucca_road": {
+        "source": "antyodaya",
+        "field": "availability_of_internal_pucca_road"
+      },
+      "anty__availability_of_livestock_extension_services": {
+        "source": "antyodaya",
+        "field": "availability_of_livestock_extension_services"
+      },
+      "anty__availability_of_major_source_of_irrigation": {
+        "source": "antyodaya",
+        "field": "availability_of_major_source_of_irrigation"
+      },
+      "anty__availability_of_market": {
+        "source": "antyodaya",
+        "field": "availability_of_market"
+      },
+      "anty__availability_of_milk_routes": {
+        "source": "antyodaya",
+        "field": "availability_of_milk_routes"
+      },
+      "anty__availability_of_minor_forest_production": {
+        "source": "antyodaya",
+        "field": "availability_of_minor_forest_production"
+      },
+      "anty__availability_of_mother_child_health_facilities": {
+        "source": "antyodaya",
+        "field": "availability_of_mother_child_health_facilities"
+      },
+      "anty__availability_of_panchayat_bhawan": {
+        "source": "antyodaya",
+        "field": "availability_of_panchayat_bhawan"
+      },
+      "anty__availability_of_pigery_development": {
+        "source": "antyodaya",
+        "field": "availability_of_pigery_development"
+      },
+      "anty__availability_of_piped_tap_water": {
+        "source": "antyodaya",
+        "field": "availability_of_piped_tap_water"
+      },
+      "anty__availability_of_poultry_dev_project": {
+        "source": "antyodaya",
+        "field": "availability_of_poultry_dev_project"
+      },
+      "anty__availability_of_public_information_board": {
+        "source": "antyodaya",
+        "field": "availability_of_public_information_board"
+      },
+      "anty__availability_of_public_library": {
+        "source": "antyodaya",
+        "field": "availability_of_public_library"
+      },
+      "anty__availability_of_public_transport": {
+        "source": "antyodaya",
+        "field": "availability_of_public_transport"
+      },
+      "anty__availability_of_railway_station": {
+        "source": "antyodaya",
+        "field": "availability_of_railway_station"
+      },
+      "anty__availability_of_rain_harvest_system": {
+        "source": "antyodaya",
+        "field": "availability_of_rain_harvest_system"
+      },
+      "anty__availability_of_watershed_dev_project": {
+        "source": "antyodaya",
+        "field": "availability_of_watershed_dev_project"
+      },
+      "anty__availablility_hours_of_domestic_electricity": {
+        "source": "antyodaya",
+        "field": "availablility_hours_of_domestic_electricity"
+      },
+      "anty__civic_infrastructure_cat_cluster": {
+        "source": "antyodaya",
+        "field": "civic_infrastructure_cat_cluster"
+      },
+      "anty__civic_infrastructure_cat_value": {
+        "source": "antyodaya",
+        "field": "civic_infrastructure_cat_value"
+      },
+      "anty__data_availability_status": {
+        "source": "antyodaya",
+        "field": "data_availability_status"
+      },
+      "anty__district_id": {
+        "source": "antyodaya",
+        "field": "district_id"
+      },
+      "anty__district_name": {
+        "source": "antyodaya",
+        "field": "district_name"
+      },
+      "anty__energy_access_cat_cluster": {
+        "source": "antyodaya",
+        "field": "energy_access_cat_cluster"
+      },
+      "anty__energy_access_cat_value": {
+        "source": "antyodaya",
+        "field": "energy_access_cat_value"
+      },
+      "anty__financial_inclusion_cat_cluster": {
+        "source": "antyodaya",
+        "field": "financial_inclusion_cat_cluster"
+      },
+      "anty__financial_inclusion_cat_value": {
+        "source": "antyodaya",
+        "field": "financial_inclusion_cat_value"
+      },
+      "anty__gp_total_hhd_eligible_under_nfsa": {
+        "source": "antyodaya",
+        "field": "gp_total_hhd_eligible_under_nfsa"
+      },
+      "anty__gp_total_hhd_receiving_food_grains_from_fps": {
+        "source": "antyodaya",
+        "field": "gp_total_hhd_receiving_food_grains_from_fps"
+      },
+      "anty__gp_total_no_of_beneficiaries_receiving_benefits_under_pmjay": {
+        "source": "antyodaya",
+        "field": "gp_total_no_of_beneficiaries_receiving_benefits_under_pmjay"
+      },
+      "anty__gp_total_no_of_eligible_beneficiaries_under_pmjay": {
+        "source": "antyodaya",
+        "field": "gp_total_no_of_eligible_beneficiaries_under_pmjay"
+      },
+      "anty__housing_quality_cat_cluster": {
+        "source": "antyodaya",
+        "field": "housing_quality_cat_cluster"
+      },
+      "anty__housing_quality_cat_value": {
+        "source": "antyodaya",
+        "field": "housing_quality_cat_value"
+      },
+      "anty__index": {
+        "source": "antyodaya",
+        "field": "index"
+      },
+      "anty__institutionalization_cat_cluster": {
+        "source": "antyodaya",
+        "field": "institutionalization_cat_cluster"
+      },
+      "anty__institutionalization_cat_value": {
+        "source": "antyodaya",
+        "field": "institutionalization_cat_value"
+      },
+      "anty__is_aanganwadi_centre_available": {
+        "source": "antyodaya",
+        "field": "is_aanganwadi_centre_available"
+      },
+      "anty__is_atm_available": {
+        "source": "antyodaya",
+        "field": "is_atm_available"
+      },
+      "anty__is_bank_available": {
+        "source": "antyodaya",
+        "field": "is_bank_available"
+      },
+      "anty__is_bank_buss_correspondent_with_internet": {
+        "source": "antyodaya",
+        "field": "is_bank_buss_correspondent_with_internet"
+      },
+      "anty__is_bee_farming": {
+        "source": "antyodaya",
+        "field": "is_bee_farming"
+      },
+      "anty__is_common_pastures_available": {
+        "source": "antyodaya",
+        "field": "is_common_pastures_available"
+      },
+      "anty__is_community_biogas_waste_recycle_for_production": {
+        "source": "antyodaya",
+        "field": "is_community_biogas_waste_recycle_for_production"
+      },
+      "anty__is_community_waste_disposal_system": {
+        "source": "antyodaya",
+        "field": "is_community_waste_disposal_system"
+      },
+      "anty__is_early_childhood_edu_provided_in_anganwadi": {
+        "source": "antyodaya",
+        "field": "is_early_childhood_edu_provided_in_anganwadi"
+      },
+      "anty__is_fertilizer_shop_available": {
+        "source": "antyodaya",
+        "field": "is_fertilizer_shop_available"
+      },
+      "anty__is_govt_seed_centre_available": {
+        "source": "antyodaya",
+        "field": "is_govt_seed_centre_available"
+      },
+      "anty__is_handicrafts": {
+        "source": "antyodaya",
+        "field": "is_handicrafts"
+      },
+      "anty__is_handloom": {
+        "source": "antyodaya",
+        "field": "is_handloom"
+      },
+      "anty__is_post_office_available": {
+        "source": "antyodaya",
+        "field": "is_post_office_available"
+      },
+      "anty__is_sericulture": {
+        "source": "antyodaya",
+        "field": "is_sericulture"
+      },
+      "anty__is_soil_testing_centre_available": {
+        "source": "antyodaya",
+        "field": "is_soil_testing_centre_available"
+      },
+      "anty__is_veterinary_hospital_available": {
+        "source": "antyodaya",
+        "field": "is_veterinary_hospital_available"
+      },
+      "anty__is_village_connected_to_all_weather_road": {
+        "source": "antyodaya",
+        "field": "is_village_connected_to_all_weather_road"
+      },
+      "anty__livelihoods_alternative_farming_cat_cluster": {
+        "source": "antyodaya",
+        "field": "livelihoods_alternative_farming_cat_cluster"
+      },
+      "anty__livelihoods_alternative_farming_cat_value": {
+        "source": "antyodaya",
+        "field": "livelihoods_alternative_farming_cat_value"
+      },
+      "anty__livelihoods_common_resources_cat_cluster": {
+        "source": "antyodaya",
+        "field": "livelihoods_common_resources_cat_cluster"
+      },
+      "anty__livelihoods_common_resources_cat_value": {
+        "source": "antyodaya",
+        "field": "livelihoods_common_resources_cat_value"
+      },
+      "anty__livelihoods_cottage_traditional_industry_cat_cluster": {
+        "source": "antyodaya",
+        "field": "livelihoods_cottage_traditional_industry_cat_cluster"
+      },
+      "anty__livelihoods_cottage_traditional_industry_cat_value": {
+        "source": "antyodaya",
+        "field": "livelihoods_cottage_traditional_industry_cat_value"
+      },
+      "anty__livelihoods_employment_cat_cluster": {
+        "source": "antyodaya",
+        "field": "livelihoods_employment_cat_cluster"
+      },
+      "anty__livelihoods_employment_cat_value": {
+        "source": "antyodaya",
+        "field": "livelihoods_employment_cat_value"
+      },
+      "anty__livelihoods_fisheries_cat_cluster": {
+        "source": "antyodaya",
+        "field": "livelihoods_fisheries_cat_cluster"
+      },
+      "anty__livelihoods_fisheries_cat_value": {
+        "source": "antyodaya",
+        "field": "livelihoods_fisheries_cat_value"
+      },
+      "anty__livelihoods_forest_resources_cat_cluster": {
+        "source": "antyodaya",
+        "field": "livelihoods_forest_resources_cat_cluster"
+      },
+      "anty__livelihoods_forest_resources_cat_value": {
+        "source": "antyodaya",
+        "field": "livelihoods_forest_resources_cat_value"
+      },
+      "anty__livestock_veterinary_cat_cluster": {
+        "source": "antyodaya",
+        "field": "livestock_veterinary_cat_cluster"
+      },
+      "anty__livestock_veterinary_cat_value": {
+        "source": "antyodaya",
+        "field": "livestock_veterinary_cat_value"
+      },
+      "anty__maternal_child_health_cat_cluster": {
+        "source": "antyodaya",
+        "field": "maternal_child_health_cat_cluster"
+      },
+      "anty__maternal_child_health_cat_value": {
+        "source": "antyodaya",
+        "field": "maternal_child_health_cat_value"
+      },
+      "anty__net_sown_area_in_hac": {
+        "source": "antyodaya",
+        "field": "net_sown_area_in_hac"
+      },
+      "anty__net_sown_area_kharif_in_hac": {
+        "source": "antyodaya",
+        "field": "net_sown_area_kharif_in_hac"
+      },
+      "anty__net_sown_area_other_in_hac": {
+        "source": "antyodaya",
+        "field": "net_sown_area_other_in_hac"
+      },
+      "anty__net_sown_area_rabi_in_hac": {
+        "source": "antyodaya",
+        "field": "net_sown_area_rabi_in_hac"
+      },
+      "anty__no_of_farmers_using_drip_sprinkler": {
+        "source": "antyodaya",
+        "field": "no_of_farmers_using_drip_sprinkler"
+      },
+      "anty__road_connectivity_cat_cluster": {
+        "source": "antyodaya",
+        "field": "road_connectivity_cat_cluster"
+      },
+      "anty__road_connectivity_cat_value": {
+        "source": "antyodaya",
+        "field": "road_connectivity_cat_value"
+      },
+      "anty__shg_pen_feat_value": {
+        "source": "antyodaya",
+        "field": "shg_pen_feat_value"
+      },
+      "anty__social_protection_cat_cluster": {
+        "source": "antyodaya",
+        "field": "social_protection_cat_cluster"
+      },
+      "anty__social_protection_cat_value": {
+        "source": "antyodaya",
+        "field": "social_protection_cat_value"
+      },
+      "anty__state_id": {
+        "source": "antyodaya",
+        "field": "state_id"
+      },
+      "anty__state_name": {
+        "source": "antyodaya",
+        "field": "state_name"
+      },
+      "anty__tehsil_id": {
+        "source": "antyodaya",
+        "field": "tehsil_id"
+      },
+      "anty__tehsil_name": {
+        "source": "antyodaya",
+        "field": "tehsil_name"
+      },
+      "anty__total_anemic_pregnant_women": {
+        "source": "antyodaya",
+        "field": "total_anemic_pregnant_women"
+      },
+      "anty__total_approved_labour_budget_for_year": {
+        "source": "antyodaya",
+        "field": "total_approved_labour_budget_for_year"
+      },
+      "anty__total_childs_aged_0_to_3_years": {
+        "source": "antyodaya",
+        "field": "total_childs_aged_0_to_3_years"
+      },
+      "anty__total_childs_aged_0_to_3_years_immunized": {
+        "source": "antyodaya",
+        "field": "total_childs_aged_0_to_3_years_immunized"
+      },
+      "anty__total_childs_aged_0_to_3_years_reg_under_aanganwadi": {
+        "source": "antyodaya",
+        "field": "total_childs_aged_0_to_3_years_reg_under_aanganwadi"
+      },
+      "anty__total_childs_aged_3_to_6_years_reg_under_aanganwadi": {
+        "source": "antyodaya",
+        "field": "total_childs_aged_3_to_6_years_reg_under_aanganwadi"
+      },
+      "anty__total_childs_categorized_non_stunted_as_per_icds": {
+        "source": "antyodaya",
+        "field": "total_childs_categorized_non_stunted_as_per_icds"
+      },
+      "anty__total_cultivable_area_in_hac": {
+        "source": "antyodaya",
+        "field": "total_cultivable_area_in_hac"
+      },
+      "anty__total_expenditure_approved_under_nrm_labour_budget_during_yr": {
+        "source": "antyodaya",
+        "field": "total_expenditure_approved_under_nrm_labour_budget_during_yr"
+      },
+      "anty__total_female_child_age_bw_0_6": {
+        "source": "antyodaya",
+        "field": "total_female_child_age_bw_0_6"
+      },
+      "anty__total_hhd": {
+        "source": "antyodaya",
+        "field": "total_hhd"
+      },
+      "anty__total_hhd_availing_pension_under_nsap": {
+        "source": "antyodaya",
+        "field": "total_hhd_availing_pension_under_nsap"
+      },
+      "anty__total_hhd_availing_pmjdy_bank_ac": {
+        "source": "antyodaya",
+        "field": "total_hhd_availing_pmjdy_bank_ac"
+      },
+      "anty__total_hhd_availing_pmuy_benefits": {
+        "source": "antyodaya",
+        "field": "total_hhd_availing_pmuy_benefits"
+      },
+      "anty__total_hhd_engaged_cottage_small_scale_units": {
+        "source": "antyodaya",
+        "field": "total_hhd_engaged_cottage_small_scale_units"
+      },
+      "anty__total_hhd_engaged_in_farm_activities": {
+        "source": "antyodaya",
+        "field": "total_hhd_engaged_in_farm_activities"
+      },
+      "anty__total_hhd_got_benefit_under_state_housing_scheme": {
+        "source": "antyodaya",
+        "field": "total_hhd_got_benefit_under_state_housing_scheme"
+      },
+      "anty__total_hhd_have_got_pmay_house": {
+        "source": "antyodaya",
+        "field": "total_hhd_have_got_pmay_house"
+      },
+      "anty__total_hhd_having_bpl_cards": {
+        "source": "antyodaya",
+        "field": "total_hhd_having_bpl_cards"
+      },
+      "anty__total_hhd_having_piped_water_connection": {
+        "source": "antyodaya",
+        "field": "total_hhd_having_piped_water_connection"
+      },
+      "anty__total_hhd_in_pmay_permanent_wait_list": {
+        "source": "antyodaya",
+        "field": "total_hhd_in_pmay_permanent_wait_list"
+      },
+      "anty__total_hhd_mobilized_into_pg": {
+        "source": "antyodaya",
+        "field": "total_hhd_mobilized_into_pg"
+      },
+      "anty__total_hhd_mobilized_into_shg": {
+        "source": "antyodaya",
+        "field": "total_hhd_mobilized_into_shg"
+      },
+      "anty__total_hhd_not_having_sanitary_latrines": {
+        "source": "antyodaya",
+        "field": "total_hhd_not_having_sanitary_latrines"
+      },
+      "anty__total_hhd_registered_under_pmjay": {
+        "source": "antyodaya",
+        "field": "total_hhd_registered_under_pmjay"
+      },
+      "anty__total_hhd_source_of_minor_forest_production": {
+        "source": "antyodaya",
+        "field": "total_hhd_source_of_minor_forest_production"
+      },
+      "anty__total_hhd_with_clean_energy": {
+        "source": "antyodaya",
+        "field": "total_hhd_with_clean_energy"
+      },
+      "anty__total_hhd_with_kuccha_wall_kuccha_roof": {
+        "source": "antyodaya",
+        "field": "total_hhd_with_kuccha_wall_kuccha_roof"
+      },
+      "anty__total_male_child_age_bw_0_6": {
+        "source": "antyodaya",
+        "field": "total_male_child_age_bw_0_6"
+      },
+      "anty__total_no_farmers_adopted_organic_farming": {
+        "source": "antyodaya",
+        "field": "total_no_farmers_adopted_organic_farming"
+      },
+      "anty__total_no_of_beneficiaries_receiving_benefits_under_pmmvy": {
+        "source": "antyodaya",
+        "field": "total_no_of_beneficiaries_receiving_benefits_under_pmmvy"
+      },
+      "anty__total_no_of_children_in_icds_cas": {
+        "source": "antyodaya",
+        "field": "total_no_of_children_in_icds_cas"
+      },
+      "anty__total_no_of_elect_rep_oriented_under_rgsa": {
+        "source": "antyodaya",
+        "field": "total_no_of_elect_rep_oriented_under_rgsa"
+      },
+      "anty__total_no_of_elect_rep_undergone_training_under_rgsa": {
+        "source": "antyodaya",
+        "field": "total_no_of_elect_rep_undergone_training_under_rgsa"
+      },
+      "anty__total_no_of_elected_representatives": {
+        "source": "antyodaya",
+        "field": "total_no_of_elected_representatives"
+      },
+      "anty__total_no_of_eligible_beneficiaries_under_pmmvy": {
+        "source": "antyodaya",
+        "field": "total_no_of_eligible_beneficiaries_under_pmmvy"
+      },
+      "anty__total_no_of_farmers": {
+        "source": "antyodaya",
+        "field": "total_no_of_farmers"
+      },
+      "anty__total_no_of_farmers_add_fert_in_soil_as_per_report": {
+        "source": "antyodaya",
+        "field": "total_no_of_farmers_add_fert_in_soil_as_per_report"
+      },
+      "anty__total_no_of_farmers_received_benefit_under_pmfby": {
+        "source": "antyodaya",
+        "field": "total_no_of_farmers_received_benefit_under_pmfby"
+      },
+      "anty__total_no_of_farmers_registered_under_pmkpy": {
+        "source": "antyodaya",
+        "field": "total_no_of_farmers_registered_under_pmkpy"
+      },
+      "anty__total_no_of_lactating_mothers": {
+        "source": "antyodaya",
+        "field": "total_no_of_lactating_mothers"
+      },
+      "anty__total_no_of_lactating_mothers_receiving_services_under_icds": {
+        "source": "antyodaya",
+        "field": "total_no_of_lactating_mothers_receiving_services_under_icds"
+      },
+      "anty__total_no_of_newly_born_children": {
+        "source": "antyodaya",
+        "field": "total_no_of_newly_born_children"
+      },
+      "anty__total_no_of_newly_born_underweight_children": {
+        "source": "antyodaya",
+        "field": "total_no_of_newly_born_underweight_children"
+      },
+      "anty__total_no_of_pregnant_women": {
+        "source": "antyodaya",
+        "field": "total_no_of_pregnant_women"
+      },
+      "anty__total_no_of_pregnant_women_receiving_services_under_icds": {
+        "source": "antyodaya",
+        "field": "total_no_of_pregnant_women_receiving_services_under_icds"
+      },
+      "anty__total_no_of_registered_children_in_anganwadi": {
+        "source": "antyodaya",
+        "field": "total_no_of_registered_children_in_anganwadi"
+      },
+      "anty__total_no_of_shg_promoted": {
+        "source": "antyodaya",
+        "field": "total_no_of_shg_promoted"
+      },
+      "anty__total_no_of_women_delivered_babies_at_hospitals_registered_asha": {
+        "source": "antyodaya",
+        "field": "total_no_of_women_delivered_babies_at_hospitals_registered_asha"
+      },
+      "anty__total_no_of_young_anemic_children_6_59_months_in_icds_cas": {
+        "source": "antyodaya",
+        "field": "total_no_of_young_anemic_children_6_59_months_in_icds_cas"
+      },
+      "anty__total_shg": {
+        "source": "antyodaya",
+        "field": "total_shg"
+      },
+      "anty__total_shg_accessed_bank_loans": {
+        "source": "antyodaya",
+        "field": "total_shg_accessed_bank_loans"
+      },
+      "anty__total_underweight_child_age_under_6_years": {
+        "source": "antyodaya",
+        "field": "total_underweight_child_age_under_6_years"
+      },
+      "anty__village_name": {
+        "source": "antyodaya",
+        "field": "village_name"
+      },
+      "anty__water_sanitation_cat_cluster": {
+        "source": "antyodaya",
+        "field": "water_sanitation_cat_cluster"
+      },
+      "anty__water_sanitation_cat_value": {
+        "source": "antyodaya",
+        "field": "water_sanitation_cat_value"
+      },
+      "fac__advanced_health_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "advanced_health_cat_distance"
+      },
+      "fac__advanced_health_facility_label": {
+        "source": "facilities_proximity",
+        "field": "advanced_health_facility_label"
+      },
+      "fac__agri_industry_agri_processing_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_agri_processing_distance"
+      },
+      "fac__agri_industry_agri_support_infrastructure_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_agri_support_infrastructure_distance"
+      },
+      "fac__agri_industry_co_operatives_societies_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_co_operatives_societies_distance"
+      },
+      "fac__agri_industry_dairy_animal_husbandry_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_dairy_animal_husbandry_distance"
+      },
+      "fac__agri_industry_distribution_utilities_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_distribution_utilities_distance"
+      },
+      "fac__agri_industry_industrial_manufacturing_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_industrial_manufacturing_distance"
+      },
+      "fac__agri_industry_markets_trading_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_markets_trading_distance"
+      },
+      "fac__agri_industry_storage_warehousing_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_industry_storage_warehousing_distance"
+      },
+      "fac__agri_support_infra_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "agri_support_infra_cat_distance"
+      },
+      "fac__agri_support_infra_facility_label": {
+        "source": "facilities_proximity",
+        "field": "agri_support_infra_facility_label"
+      },
+      "fac__apmc_markets_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "apmc_markets_cat_distance"
+      },
+      "fac__apmc_markets_distance": {
+        "source": "facilities_proximity",
+        "field": "apmc_markets_distance"
+      },
+      "fac__apmc_markets_facility_label": {
+        "source": "facilities_proximity",
+        "field": "apmc_markets_facility_label"
+      },
+      "fac__bank_atm_distance": {
+        "source": "facilities_proximity",
+        "field": "bank_atm_distance"
+      },
+      "fac__bank_branch_distance": {
+        "source": "facilities_proximity",
+        "field": "bank_branch_distance"
+      },
+      "fac__bank_mitra_distance": {
+        "source": "facilities_proximity",
+        "field": "bank_mitra_distance"
+      },
+      "fac__college_distance": {
+        "source": "facilities_proximity",
+        "field": "college_distance"
+      },
+      "fac__cooperative_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "cooperative_cat_distance"
+      },
+      "fac__cooperative_facility_label": {
+        "source": "facilities_proximity",
+        "field": "cooperative_facility_label"
+      },
+      "fac__csc_distance": {
+        "source": "facilities_proximity",
+        "field": "csc_distance"
+      },
+      "fac__data_availability_status": {
+        "source": "facilities_proximity",
+        "field": "data_availability_status"
+      },
+      "fac__district_id": {
+        "source": "facilities_proximity",
+        "field": "district_id"
+      },
+      "fac__district_name": {
+        "source": "facilities_proximity",
+        "field": "district_name"
+      },
+      "fac__essential_education_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "essential_education_cat_distance"
+      },
+      "fac__essential_education_facility_label": {
+        "source": "facilities_proximity",
+        "field": "essential_education_facility_label"
+      },
+      "fac__essential_health_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "essential_health_cat_distance"
+      },
+      "fac__essential_health_facility_label": {
+        "source": "facilities_proximity",
+        "field": "essential_health_facility_label"
+      },
+      "fac__essential_services_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "essential_services_cat_distance"
+      },
+      "fac__essential_services_facility_label": {
+        "source": "facilities_proximity",
+        "field": "essential_services_facility_label"
+      },
+      "fac__financial_inclusion_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "financial_inclusion_cat_distance"
+      },
+      "fac__financial_inclusion_facility_label": {
+        "source": "facilities_proximity",
+        "field": "financial_inclusion_facility_label"
+      },
+      "fac__health_chc_distance": {
+        "source": "facilities_proximity",
+        "field": "health_chc_distance"
+      },
+      "fac__health_dis_h_distance": {
+        "source": "facilities_proximity",
+        "field": "health_dis_h_distance"
+      },
+      "fac__health_phc_distance": {
+        "source": "facilities_proximity",
+        "field": "health_phc_distance"
+      },
+      "fac__health_s_t_h_distance": {
+        "source": "facilities_proximity",
+        "field": "health_s_t_h_distance"
+      },
+      "fac__health_sub_cen_distance": {
+        "source": "facilities_proximity",
+        "field": "health_sub_cen_distance"
+      },
+      "fac__higher_education_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "higher_education_cat_distance"
+      },
+      "fac__higher_education_facility_label": {
+        "source": "facilities_proximity",
+        "field": "higher_education_facility_label"
+      },
+      "fac__index": {
+        "source": "facilities_proximity",
+        "field": "index"
+      },
+      "fac__livestock_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "livestock_cat_distance"
+      },
+      "fac__livestock_facility_label": {
+        "source": "facilities_proximity",
+        "field": "livestock_facility_label"
+      },
+      "fac__pds_distance": {
+        "source": "facilities_proximity",
+        "field": "pds_distance"
+      },
+      "fac__post_harvest_cat_distance": {
+        "source": "facilities_proximity",
+        "field": "post_harvest_cat_distance"
+      },
+      "fac__post_harvest_facility_label": {
+        "source": "facilities_proximity",
+        "field": "post_harvest_facility_label"
+      },
+      "fac__school_higher_secondary_distance": {
+        "source": "facilities_proximity",
+        "field": "school_higher_secondary_distance"
+      },
+      "fac__school_primary_distance": {
+        "source": "facilities_proximity",
+        "field": "school_primary_distance"
+      },
+      "fac__school_secondary_distance": {
+        "source": "facilities_proximity",
+        "field": "school_secondary_distance"
+      },
+      "fac__school_upper_primary_distance": {
+        "source": "facilities_proximity",
+        "field": "school_upper_primary_distance"
+      },
+      "fac__state_id": {
+        "source": "facilities_proximity",
+        "field": "state_id"
+      },
+      "fac__state_name": {
+        "source": "facilities_proximity",
+        "field": "state_name"
+      },
+      "fac__tehsil_id": {
+        "source": "facilities_proximity",
+        "field": "tehsil_id"
+      },
+      "fac__tehsil_name": {
+        "source": "facilities_proximity",
+        "field": "tehsil_name"
+      },
+      "fac__universities_distance": {
+        "source": "facilities_proximity",
+        "field": "universities_distance"
+      },
+      "fac__village_name": {
+        "source": "facilities_proximity",
+        "field": "village_name"
+      },
+      "lv__all_livestock_total": {
+        "source": "livestock",
+        "field": "all_livestock_total"
+      },
+      "lv__buffalo_total": {
+        "source": "livestock",
+        "field": "buffalo_total"
+      },
+      "lv__cattle_total": {
+        "source": "livestock",
+        "field": "cattle_total"
+      },
+      "lv__data_availability_status": {
+        "source": "livestock",
+        "field": "data_availability_status"
+      },
+      "lv__district_id": {
+        "source": "livestock",
+        "field": "district_id"
+      },
+      "lv__district_name": {
+        "source": "livestock",
+        "field": "district_name"
+      },
+      "lv__goat_total": {
+        "source": "livestock",
+        "field": "goat_total"
+      },
+      "lv__index": {
+        "source": "livestock",
+        "field": "index"
+      },
+      "lv__large_animals_total": {
+        "source": "livestock",
+        "field": "large_animals_total"
+      },
+      "lv__pig_total": {
+        "source": "livestock",
+        "field": "pig_total"
+      },
+      "lv__sheep_total": {
+        "source": "livestock",
+        "field": "sheep_total"
+      },
+      "lv__small_animals_total": {
+        "source": "livestock",
+        "field": "small_animals_total"
+      },
+      "lv__state_id": {
+        "source": "livestock",
+        "field": "state_id"
+      },
+      "lv__state_name": {
+        "source": "livestock",
+        "field": "state_name"
+      },
+      "lv__tehsil_id": {
+        "source": "livestock",
+        "field": "tehsil_id"
+      },
+      "lv__tehsil_name": {
+        "source": "livestock",
+        "field": "tehsil_name"
+      },
+      "lv__village_name": {
+        "source": "livestock",
+        "field": "village_name"
+      },
+      "soc__dist_census_id": {
+        "source": "social_economic_indicator",
+        "field": "dist_census_id"
+      },
+      "soc__literacy_rate": {
+        "source": "social_economic_indicator",
+        "field": "literacy_rate"
+      },
+      "soc__sc": {
+        "source": "social_economic_indicator",
+        "field": "sc"
+      },
+      "soc__st": {
+        "source": "social_economic_indicator",
+        "field": "st"
+      },
+      "soc__state_census_id": {
+        "source": "social_economic_indicator",
+        "field": "state_census_id"
+      },
+      "soc__tehsil_census_id": {
+        "source": "social_economic_indicator",
+        "field": "tehsil_census_id"
+      },
+      "soc__total_population": {
+        "source": "social_economic_indicator",
+        "field": "total_population"
+      },
+      "soc__total_sc_population": {
+        "source": "social_economic_indicator",
+        "field": "total_sc_population"
+      },
+      "soc__total_st_population": {
+        "source": "social_economic_indicator",
+        "field": "total_st_population"
+      },
+      "soc__village_name": {
+        "source": "social_economic_indicator",
+        "field": "village_name"
+      }
+    }
+  }
+}
