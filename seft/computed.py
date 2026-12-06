@@ -158,8 +158,10 @@ def tehsil_mtime(state, district, tehsil, part):
     """Latest modification time of the tehsil's raw files this part reads (whole seconds)."""
     d = raw_dir(state, district, tehsil)
     if not d.is_dir(): return None
-    files = [p for p in d.iterdir() if p.is_file()]
-    if part == 'mws': files = [p for p in files if p.name != LAYERS_FILE]
+    skip = {'village_geometries.json.gz'}     # Village Atlas only; scoring does not read outlines
+    if part == 'mws':
+        skip.add(LAYERS_FILE)
+    files = [p for p in d.iterdir() if p.is_file() and p.name not in skip]
     return int(max((p.stat().st_mtime for p in files), default=0))
 
 def cached_tehsils(state, district, part='mws', names=None):

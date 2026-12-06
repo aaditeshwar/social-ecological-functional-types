@@ -52,6 +52,11 @@ class Stamps(unittest.TestCase):
         self.assertIn('code', CP.why_stale(dict(st, code='other'), st))
         self.assertEqual(CP.cached_tehsils('Jharkhand', 'Godda', 'mws', ['Basantrai']), ['Basantrai'])
         self.assertEqual(CP.cached_tehsils('Jharkhand', 'Godda', 'waterbody', ['Basantrai']), [])
+        later = time.time() + 10
+        geom = self.raw / 'village_geometries.json.gz'
+        geom.write_bytes(b'x')
+        os.utime(geom, (later, later))
+        self.assertEqual(CP.read('Jharkhand', 'Godda', 'mws', T), ({'x': 2}, None))
 
     def test_stamp_side_file(self):
         from seft import computed as CP

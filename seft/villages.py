@@ -163,9 +163,13 @@ def write_web(cfg=None, outdir=None, log=print, prune=False):
                     o['area_ha'] = round((o.get('area_ha') or 0) + (v.get('area_ha') or 0), 2)
                 else:
                     outl[v['id']] = dict(v, tehsil=t)
-        if not outl:
-            continue
         pairs, info = district_pairs(state, district, tehs)
+        if not outl and not pairs:
+            log(f'  {district}: skipped (no village outlines and no mws_intersect_villages)')
+            continue
+        if not outl:
+            log(f'  {district}: no village_geometries.json.gz; writing villages without outlines '
+                f'(python -m seft.cli fetch --only village_geometries, then run again)')
         rows = []
         for vid, inter in pairs.items():
             o = outl.get(vid) or {}
@@ -177,6 +181,9 @@ def write_web(cfg=None, outdir=None, log=print, prune=False):
             rows.append([vid, vi.get('name') or o.get('name'), vi.get('tehsil') or o.get('tehsil'),
                          o.get('geom') or '', round(sum(inter.values()), 1),
                          [[m, s, a] for m, s, a, _ in lst], c[0], c[1]] + dev_row(vi.get('anty'), vi.get('fac'), spec))
+        if not rows:
+            log(f'  {district}: skipped (no village–MWS intersections)')
+            continue
         rows.sort(key=lambda r: (r[2] or '', r[1] or ''))
         bundle = {'district': district, 'state': state, 'min_share': S['min_share'], 'note': spec.get('note'),
                   'cols': ['id', 'name', 'tehsil', 'geom', 'area_ha', 'mws', 'lon', 'lat', 'themes', 'households', 'access'],
@@ -185,7 +192,10 @@ def write_web(cfg=None, outdir=None, log=print, prune=False):
         name = f'v_{slug(district)}'
         dump_json(bundle, outdir / f'{name}.json')
         written.append(name)
-        log(f'  {district}: {len(rows)} villages, {(outdir / (name + ".json")).stat().st_size // 1024} KB')
+        n_out = sum(1 for r in rows if r[3])
+        log(f'  {district}: {len(rows)} villages'
+            f'{"" if n_out == len(rows) else f" ({n_out} with outlines)"}, '
+            f'{(outdir / (name + ".json")).stat().st_size // 1024} KB')
     if prune:   # as for the district bundles: drop village bundles of districts no longer in the worklist
         keep = set(written)
         for f in outdir.glob('v_*.json'):
