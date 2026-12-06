@@ -157,15 +157,17 @@ command that downloads data and commands that compute results. Every command is 
 | Impact (desilting, new farm ponds) | `config/impact/locations.json` and `data/registries/` | `wb-fetch` | `impact-link`, `impact-run`, `impact-farmpond` | `impact/`; `atlas/waterbody/impact`, `imp_<district>`, `fp`, `fp_<district>` |
 
 The modules build on each other: a waterbody needs its home MWS's context (`wb-run` reads the saved MWS results,
-and scores the MWS itself when they are missing), and the impact module needs the waterbody layers. So for any
+and scores the MWS itself when they are missing), and the impact module needs the waterbody cache. So for any
 district the order is `fetch`, `run`, `wb-fetch`, `wb-run`, then `impact-run` and `impact-farmpond`. Adding a
 location to a module also adds it, as `coverage`, to the modules it depends on (`config/README.md`).
 
 * **`fetch` / `wb-fetch`** download into `data/raw/<state>/<district>/<tehsil>/` (and geometry into
   `data/geo/geometry_raw.json`). They need `CORE_STACK_API_KEY`; `wb-fetch` and `impact-build-registry` also need
-  GeoServer on port 8443. Cached files are skipped, so re-running only fills gaps; `--force` downloads again (the
+  GeoServer on port 8443. `--source api` fetches waterbodies from the Waterbody APIs v2 instead (no port 8443).
+  Cached files are skipped, so re-running only fills gaps; `--force` downloads again (the
   saved results of those tehsils then count as out of date). `audit` / `wb-audit` list what is missing; they read
-  the cache and write nothing.
+  the cache and write nothing. A layers-based waterbody cache needs `wb-fetch --source api --force` to rebuild
+  from the API (0.5.0); scores should match to two decimals.
 * **`run` / `wb-run` / `impact-run` / `impact-farmpond`** read only the cache, `knowledge/` and `config/`, never the
   network. They always recompute (they are how saved results are rebuilt from the command line). `run` refuses to
   start if a tehsil of its locations file is not cached, and names the command to fix it. `all` is `fetch`,
@@ -184,6 +186,8 @@ location to a module also adds it, as `coverage`, to the modules it depends on (
 | `--merge` | `run`, `all`, `wb-run`, `wb-all` | Keep the atlas districts that this run does not cover. **Without it, the run's districts replace the atlas**: bundles of any other district are deleted from `data/computed/atlas/`. Use it whenever the locations file is smaller than the atlas you have, e.g. when adding a district from its own file. Saved per-district results are never deleted. |
 | `--update-pools` | `run`, `all`, `wb-run`, `wb-all` | Recompute the percentile pools over the `pools` districts of the locations file (all must be cached), write them with their provenance to `knowledge/pools.json`, and score the run with them. Without it (the default) every run scores with the published pools, whatever districts it covers. Refused with `--examples`. Saved results of other districts become out of date (the knowledge pack changed) and are recomputed when next needed. |
 | `--force` | `fetch`, `wb-fetch`, `all`, `wb-all`, `groundtruth` | Download again what is already cached. |
+| `--source api\|layers` | `wb-fetch`, `wb-all` | Waterbodies from GeoServer layers (default) or the Waterbody APIs v2. |
+| `--workers N` | `wb-fetch`, `wb-all` | Parallel tehsil waterbody API fetches (default 4). |
 | `--only NAMES` | `fetch` | Only these datasets (comma-separated names from `config/datasets.json`; village outlines only if `village_geometries` is named). |
 | `--answers FILE` | `run`, `all`; `wb-assess` | Re-assess with community answers saved from the atlas (results with answers are not saved as the district's results). |
 | `--no-web` | `run`, `wb-run`, `impact-run`, `impact-farmpond` | Save the per-district results (and impact records) only, not the atlas bundles. |
@@ -435,7 +439,7 @@ are the villages intersecting that MWS.
 
 ```bash
 python -m seft.cli wb-add --state Maharashtra --district Yavatmal --tehsils "Darwha,Pusad"
-python -m seft.cli wb-fetch            # API datasets (as fetch) + GeoServer waterbody and zone-of-influence layers
+python -m seft.cli wb-fetch            # API datasets (as fetch) + GeoServer waterbody layers (--source api for APIs v2)
 python -m seft.cli wb-audit            # what is missing per tehsil
 python -m seft.cli wb-validate         # check knowledge/waterbody/*.json
 python -m seft.cli wb-run [--merge]    # build and score -> data/computed/<state>/<district>/waterbody.json.gz, atlas/waterbody/
@@ -451,9 +455,13 @@ python -m seft.cli wb-census           # compare with the Water Body Census fiel
   `swb:surface_waterbodies_{district}_{tehsil}` and `swb:waterbodies_zoi_{district}_{tehsil}` from
   `CORE_STACK_GEOSERVER` into `data/raw/<state>/<district>/<tehsil>/swb_layers.json.gz` (attributes, yearly
   series, centroid, bounding box and a simplified polygon per waterbody; centre, radius and yearly cropping per
-  zone of influence). GeoServer is on port 8443, so run it where that port is reachable.
-* **`wb-audit`** lists, per tehsil, the cached layers, waterbody and zone counts, whether zones carry `wb_id`
-  (WB-02) or must be matched by location, old layers without drainage fields (WB-10), and missing API datasets.
+  zone of influence). GeoServer is on port 8443. `--source api` uses the Waterbody APIs v2 instead
+  (`get_waterbodies_data_by_admin` and `get_waterbody_geometries`), with `--workers N` (default 4) tehsils in
+  parallel, and keeps the raw data response as `swb_response.json.gz`.
+* **`wb-audit`** lists, per tehsil, the cached waterbodies, source (`api-v2` or layers), waterbody and zone
+  counts, whether zones carry `wb_id` (WB-02) or must be matched by location, old layers without drainage
+  fields (WB-10), and missing API datasets. `--compare-sources STATE DISTRICT TEHSIL` fetches both sources
+  (without overwriting the cache) and reports matching UIDs, series agreement to 0.01, ZoI links and built counts.
 * **`wb-run`** (`seft/wb/run.py`):
   1. merges fragments of one waterbody (same `area_ored` and yearly series, polygons within about 30 m; WB-01),
      drops waterbodies under 0.05 ha, joins each zone of influence on `wb_id` or, where the zone layer lacks
@@ -503,7 +511,7 @@ get the new links.
 ```bash
 python -m seft.cli impact-build-registry --id atecf_desilting --layers swb_layers.csv --zoi zoi_layers.csv \
        [--name "..."] [--role test|reference|coverage] [--scope tehsil|district] [--refresh-locations]
-python -m seft.cli wb-fetch            # the tehsils the builder added (API data and waterbody layers)
+python -m seft.cli wb-fetch            # the tehsils the builder added (API data and waterbodies)
 python -m seft.cli wb-run --merge      # waterbody atlas bundles for them (MWS context for the averages)
 python -m seft.cli run --merge         # watershed atlas bundles for them (the waterbody pages need these too)
 python -m seft.cli impact-link         # link registry records to atlas waterbodies
@@ -556,7 +564,7 @@ summer cropping, multi-cropped and cropped shares, corrected after construction 
 against a background of its micro-watershed's cropping without the fields of other new ponds.
 
 ```bash
-python -m seft.cli wb-fetch            # waterbody layers, cropping intensity and kharif drought of every tehsil
+python -m seft.cli wb-fetch            # waterbodies, cropping intensity and kharif drought of every tehsil
 python -m seft.cli wb-run --merge      # waterbody atlas bundles (MWS context for the heterogeneity tests)
 python -m seft.cli impact-farmpond     # -> data/computed/impact/farmpond/{records,summary}.json, review.md; atlas/waterbody/fp*.json
 python -m seft.cli impact-validate

@@ -49,18 +49,19 @@ def _key():
         raise SystemExit('Set CORE_STACK_API_KEY in the environment (see README).')
     return k
 
-def _get(url, params, headers=None, retries=4, timeout=300):
+def _get(url, params, headers=None, retries=4, timeout=300, waits=None):
+    """GET with retries on timeouts and 429/5xx. waits[i] is the pause after attempt i (default 5, 10, 15, …)."""
     rq = _requests()
     for i in range(retries):
         try:
             r = rq.get(url, params=params, headers=headers or {}, timeout=timeout)
-        except rq.RequestException as e:
+        except rq.RequestException:
             if i == retries - 1: raise
-            time.sleep(5 * (i + 1)); continue
+            time.sleep(waits[i] if waits else 5 * (i + 1)); continue
         if r.status_code == 200:
             return r
         if r.status_code in (429, 500, 502, 503, 504) and i < retries - 1:
-            time.sleep(5 * (i + 1)); continue
+            time.sleep(waits[i] if waits else 5 * (i + 1)); continue
         raise RuntimeError(f'HTTP {r.status_code} for {url} {params}: {r.text[:300]}')
 
 # names the v1 response uses for datasets named differently in config/datasets.json (v2 names)

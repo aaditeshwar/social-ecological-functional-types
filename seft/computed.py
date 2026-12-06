@@ -161,6 +161,7 @@ def tehsil_mtime(state, district, tehsil, part):
     skip = {'village_geometries.json.gz'}     # Village Atlas only; scoring does not read outlines
     if part == 'mws':
         skip.add(LAYERS_FILE)
+        skip.add('swb_response.json.gz')      # waterbody API audit copy; scoring does not read it
     files = [p for p in d.iterdir() if p.is_file() and p.name not in skip]
     return int(max((p.stat().st_mtime for p in files), default=0))
 

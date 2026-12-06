@@ -1,6 +1,6 @@
 # Plan: waterbody APIs, local storage at scale, faster runs
 
-Written 2 December 2026. Nothing here is implemented yet. Each part below gives what was tested, what was found, and the steps to take. The measurements are from Claude's workspace, with the example tehsils and the 250-tehsil raw cache it holds; timings on a laptop will differ, but the proportions should hold.
+Written 2 December 2026. Part 1 (waterbody APIs) and part 3 steps 1–4 (faster runs) are done; parts 2 and the rest of 3 are not. Each part below gives what was tested, what was found, and the steps to take. The measurements are from Claude's workspace, with the example tehsils and the 250-tehsil raw cache it holds; timings on a laptop will differ, but the proportions should hold.
 
 ## Summary
 
@@ -36,7 +36,9 @@ Basantrai and Boarijor (Godda) and Daund (Pune), all three endpoints, compared w
 - **Speed and size.** The data call takes 15–70 s, almost all of it server time, and is not faster when repeated. Responses: 3.9 MB (Basantrai) to 17 MB (Daund). 81% of the metadata values are "NA" (empty census fields); without them Daund is 3.2 MB. The server gzips when asked: Basantrai drops from 3.9 MB to 0.17 MB with `Accept-Encoding: gzip`. Geometry calls take 2.5–6 s.
 - **Docs and the local MCP server.** The spec's example shows a `zoi_properties` object; the real response puts those fields flat in `metadata`. The local core-stack-public-api MCP server lists the data endpoints but not `get_waterbody_geometries`.
 
-### Steps to switch
+### Steps to switch (done 6 December 2026, 0.5.0)
+
+`seft/wb/api.py` is implemented; the default `wb-fetch` / `Session` source stays GeoServer layers until the API path is checked end to end. `--source api` and `Session(waterbody_source='api')` use the APIs. A cache built from layers needs `wb-fetch --source api --force` to move to the API; results should match to 2 decimals. Step 5 (impact registry linking by UID) is still later: see `docs/plan-waterbody-api-fetcher.md` out of scope.
 
 1. **Fetcher.** Add `seft/wb/api.py` with `fetch_tehsil_api(state, district, tehsil)`:
    - Call `get_waterbodies_data_by_admin` and both geometry layers.
@@ -51,7 +53,7 @@ Basantrai and Boarijor (Godda) and Daund (Pune), all three endpoints, compared w
    - In `build.match_zoi`, take the ZoI from the same record when `source` is `api-v2`; keep the location match only for old caches.
    - In `merge_fragments`, skip merging (one record per UID).
    - `cropable_ever` reads `total_cropable_area_ever_hydroyear` first. The name now has no year span, so it no longer breaks each year.
-4. **CLI and library.** `wb-fetch --source api|layers` (default api) and `Session.fetch_tehsils(..., include='waterbody')` use the API. The workspace can now fetch waterbodies, since port 8443 is no longer needed. Keep `--source layers` for one release.
+4. **CLI and library.** `wb-fetch --source api|layers` (default layers) and `Session(waterbody_source=...)`. `--source api` does not need port 8443.
 5. **Impact registry.**
    - Where a registry work has a waterbody UID (or its point falls in a waterbody polygon from the geometry API), take the ZoI series from `get_waterbody_data` or the tehsil cache instead of `registry.zoi_for`.
    - Ask CoRE Stack for the registry's `wb_id` so the point lookup can go.

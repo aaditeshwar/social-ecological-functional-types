@@ -23,9 +23,10 @@ KINDS = ('district', 'tehsil', 'mws', 'waterbody', 'waterbody-impact', 'village'
 LAYERS_FILE = 'swb_layers.json.gz'
 
 
-def configure(data_dir=None, api_key=None, knowledge_dir=None, log=print):
+def configure(data_dir=None, api_key=None, knowledge_dir=None, log=print, waterbody_source='layers'):
     global _DEFAULT
-    _DEFAULT = Session(data_dir=data_dir, api_key=api_key, knowledge_dir=knowledge_dir, log=log)
+    _DEFAULT = Session(data_dir=data_dir, api_key=api_key, knowledge_dir=knowledge_dir, log=log,
+                       waterbody_source=waterbody_source)
     return _DEFAULT
 
 
@@ -61,10 +62,13 @@ def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator
 class Session:
     """Analyse CoRE Stack entities against a local cache and a knowledge pack."""
 
-    def __init__(self, data_dir=None, api_key=None, knowledge_dir=None, log=print):
+    def __init__(self, data_dir=None, api_key=None, knowledge_dir=None, log=print, waterbody_source='layers'):
         default = os.environ.get('CORE_SEFT_DATA') or str(Path.home() / 'core-seft-data')
         self.data_dir = Path(data_dir or default).expanduser()
         self.api_key = api_key or os.environ.get('CORE_STACK_API_KEY')
+        if waterbody_source not in ('api', 'layers'):
+            raise ValueError("waterbody_source must be 'api' or 'layers'")
+        self.waterbody_source = waterbody_source
         self._knowledge_override = Path(knowledge_dir).expanduser() if knowledge_dir else None
         self.log = log if log is not None else (lambda *a, **k: None)
         # In-memory layer over <data_dir>/computed (seft.computed): results of each district, computed over every
@@ -263,8 +267,9 @@ class Session:
         )
 
     def fetch_tehsils(self, state, district, tehsils, include=None, force=False):
-        """Download the named tehsils into data_dir. Waterbody layers when include='waterbody'. force=True downloads
-        again what is already cached (as `fetch --force`); the district's saved results then count as out of date."""
+        """Download the named tehsils into data_dir. Waterbodies (GeoServer layers, or APIs v2 when
+        waterbody_source='api') when include='waterbody'. force=True downloads again what is already cached
+        (as `fetch --force`); the district's saved results then count as out of date."""
         self._activate()
         if not self.api_key:
             raise CacheMiss('Set CORE_STACK_API_KEY or pass api_key= to Session before fetching.')
@@ -276,14 +281,18 @@ class Session:
             from seft.fetch import fetch_all
             fetch_all(cfg, force=force, log=self.log)
         if include == 'waterbody' and (force or self._missing(cfg, layers=True)):
-            from seft.wb.layers import fetch_all_layers
-            fetch_all_layers(cfg, force=force, api=False, log=self.log)
+            if self.waterbody_source == 'layers':
+                from seft.wb.layers import fetch_all_layers
+                fetch_all_layers(cfg, force=force, api=False, log=self.log)
+            else:
+                from seft.wb.api import fetch_all_api
+                fetch_all_api(cfg, force=force, api=False, log=self.log)
         self._write_index(state, district, tehsils)
         self._invalidate(state, district)
         return cfg
 
     def fetch_district(self, state, district, include=None, force=False):
-        """Download every tehsil of this district into data_dir. Waterbody layers when include='waterbody'."""
+        """Download every tehsil of this district into data_dir. Waterbodies when include='waterbody'."""
         self._activate()
         return self.fetch_tehsils(state, district, self._tehsils(state, district), include=include, force=force)
 
@@ -296,7 +305,7 @@ class Session:
         and its micro-watersheds (share, intro note, triggered stresses).
         kind='waterbody' (or 'wb'): every waterbody whose centre lies in the tehsil, largest first, with type,
         status, every rule (status, on, intensity, posterior, band and the signal values it reads), roles and
-        recorded works; fetches the tehsil's waterbody layers on a miss.
+        recorded works; fetches the tehsil's waterbodies on a miss.
         Every row has intro_note and note_fields (the values the note is written from), as analyse() for that unit.
         Returns {'kind', 'state', 'district', 'tehsil', 'library_version', 'knowledge_version', 'n', 'entities'}."""
         from . import tehsil as TE

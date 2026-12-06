@@ -1,6 +1,6 @@
 # Plan: fetch waterbodies from the CoRE Stack Waterbody APIs v2
 
-Status: to implement (written 6 December 2026). Background and the comparison that justifies the switch are in
+Status: implemented 6 December 2026 (0.5.0). Background and the comparison that justifies the switch are in
 `docs/plan-apis-storage-speed.md`, part 1.
 
 ## Goal
@@ -117,12 +117,12 @@ In `seft/wb/build.py`:
 ### 4. Commands and library
 
 - `seft/cli.py`:
-  - `wb-fetch` and `wb-all` get `--source api|layers` (default `api`) and `--workers N` (default 4).
+  - `wb-fetch` and `wb-all` get `--source api|layers` (default `layers`) and `--workers N` (default 4).
   - `layers` calls the existing `fetch_all_layers`.
   - Update the module docstring and the help texts.
 - `core_seft/session.py`:
   - `fetch_tehsils(..., include='waterbody')` and `fetch_district` use `fetch_tehsil_api`.
-  - Add `Session(waterbody_source='api')`, accepting `'layers'` for one release.
+  - Add `Session(waterbody_source='layers')`, accepting `'api'`.
 - `seft/wb/layers.py`: keep it, with a module note that it is the fallback, to be removed in the release after
   next.
 - `tehsil_mtime` in `seft/computed.py` already treats `swb_layers.json.gz` as a waterbody input. Make sure the
@@ -155,7 +155,7 @@ In `seft/wb/build.py`:
 
 ### 6. Docs
 
-- `README.md` "Data and commands": `wb-fetch` now uses the API, and port 8443 is no longer needed.
+- `README.md` "Data and commands": `--source api` uses the API (no port 8443); default remains layers.
 - `docs/core-seft.md`: the `include='waterbody'` fetch and the new `waterbody_source`.
 - `docs/core_stack_waterbody_api_issues.md`: add the doc/response mismatch (`zoi_properties`) and any UID or
   `wb_id` differences found.

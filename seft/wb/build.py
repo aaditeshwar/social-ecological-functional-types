@@ -167,7 +167,8 @@ def build_tehsil(state, district, tehsil, types, log=print):
     zs = match_zoi(bodies, doc['zoi'], doc.get('zoi_has_wb_id'))
     for b in bodies:
         b.update(state=state, district=district, tehsil=tehsil, type=assign_type(b, types))
-    stats = {'records': len(W), 'waterbodies': n_all, 'kept': len(bodies), **{f'zoi_{k}': v for k, v in zs.items()}}
+    stats = {'records': len(W), 'waterbodies': n_all, 'kept': len(bodies), 'source': doc.get('source') or 'layers',
+             **{f'zoi_{k}': v for k, v in zs.items()}}
     log(f'  {district} / {tehsil}: {len(W)} records -> {n_all} waterbodies, {len(bodies)} >= {types["min_area_ha"]} ha; '
         f'ZoI by wb_id {zs["wb_id"]}, by location {zs["location"]}, none {zs["none"]}')
     return bodies, stats

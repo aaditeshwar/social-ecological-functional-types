@@ -20,7 +20,7 @@
 
 Waterbody atlas (same operations, on config/waterbody/locations.json):
     python -m seft.cli wb-add --state ... --district ... --tehsils "..."
-    python -m seft.cli wb-fetch        # API data (as fetch) + GeoServer waterbody and zone-of-influence layers
+    python -m seft.cli wb-fetch        # API data (as fetch) + GeoServer waterbody layers (or --source api)
     python -m seft.cli wb-audit        # missing layers and datasets
     python -m seft.cli wb-validate     # check knowledge/waterbody/*.json
     python -m seft.cli wb-run          # -> data/computed (saved waterbodies, atlas/waterbody)
@@ -249,10 +249,16 @@ def cmd_examples(a):
     print('done: python -m seft.cli atlas  (serves the repository and opens the atlas)')
 
 def cmd_wb_fetch(a):
-    from .wb.layers import fetch_all_layers
     from .util import sync_dependencies
     sync_dependencies('waterbody')                # the tehsils fetched here are also in the watershed locations
-    fetch_all_layers(load_locations(a.locations), force=a.force)
+    src = getattr(a, 'source', 'layers') or 'layers'
+    workers = getattr(a, 'workers', 4)
+    if src == 'layers':
+        from .wb.layers import fetch_all_layers
+        fetch_all_layers(load_locations(a.locations), force=a.force)
+    else:
+        from .wb.api import fetch_all_api
+        fetch_all_api(load_locations(a.locations), force=a.force, workers=workers)
     _bundle_check()
 
 def _bundle_check():
@@ -265,6 +271,10 @@ def _bundle_check():
               f"run `python -m seft.cli fetch` and `python -m seft.cli run --merge` so the atlas can show them.")
 
 def cmd_wb_audit(a):
+    if getattr(a, 'compare_sources', None):
+        from .wb.audit import compare_sources
+        compare_sources(*a.compare_sources)
+        return
     from .wb.audit import report
     report(load_locations(a.locations))
 
@@ -333,7 +343,12 @@ def main(argv=None):
     p.add_argument('--role', help=ROLE_HELP)
     p = sub.add_parser('wb-fetch', help='download API data and the GeoServer waterbody layers'); wloc(p); ex(p)
     p.add_argument('--force', action='store_true', help='re-download what is already cached')
+    p.add_argument('--source', choices=['api', 'layers'], default='layers',
+                   help='waterbodies: GeoServer layers (default) or CoRE Stack APIs v2')
+    p.add_argument('--workers', type=int, default=4, help='parallel tehsil waterbody fetches (default 4; API waits on the server)')
     p = sub.add_parser('wb-audit', help='list missing layers and datasets for the waterbody atlas'); wloc(p); ex(p)
+    p.add_argument('--compare-sources', nargs=3, metavar=('STATE', 'DISTRICT', 'TEHSIL'),
+                   help='compare Waterbody APIs v2 with the GeoServer layer cache for this tehsil')
     p = sub.add_parser('wb-validate', help='check the waterbody knowledge JSONs')
     for name in ('wb-run', 'wb-all'):
         p = sub.add_parser(name, help='waterbody atlas: build, score -> data/computed (saved results, atlas/waterbody)' if name == 'wb-run'
@@ -342,7 +357,11 @@ def main(argv=None):
         p.add_argument('--update-pools', action='store_true',
                        help="recompute the waterbody pools over the 'pools' districts and write knowledge/pools.json")
         p.add_argument('--no-web', action='store_true', help='only save the scored waterbodies in data/computed, not the atlas bundles')
-        if name == 'wb-all': p.add_argument('--force', action='store_true')
+        if name == 'wb-all':
+            p.add_argument('--force', action='store_true')
+            p.add_argument('--source', choices=['api', 'layers'], default='layers',
+                           help='waterbodies: GeoServer layers (default) or CoRE Stack APIs v2')
+            p.add_argument('--workers', type=int, default=4, help='parallel tehsil waterbody fetches (default 4)')
     p = sub.add_parser('wb-census', help='compare waterbody patterns with the Water Body Census fields -> docs/results/census'); wloc(p)
     p.add_argument('--out', default=str(ROOT / 'docs' / 'results' / 'census'))
     p.add_argument('--all', action='store_true', help="compare every district of the locations file, not only the 'groundtruth' ones")

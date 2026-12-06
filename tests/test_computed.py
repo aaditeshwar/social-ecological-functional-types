@@ -57,6 +57,10 @@ class Stamps(unittest.TestCase):
         geom.write_bytes(b'x')
         os.utime(geom, (later, later))
         self.assertEqual(CP.read('Jharkhand', 'Godda', 'mws', T), ({'x': 2}, None))
+        resp = self.raw / 'swb_response.json.gz'
+        resp.write_bytes(b'x')
+        os.utime(resp, (later + 10, later + 10))
+        self.assertEqual(CP.read('Jharkhand', 'Godda', 'mws', T), ({'x': 2}, None))
 
     def test_stamp_side_file(self):
         from seft import computed as CP

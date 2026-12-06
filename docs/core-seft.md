@@ -42,6 +42,7 @@ from core_seft import Session
 s = Session()                                 # cache: ~/core-seft-data
 # s = Session(data_dir="/path/to/repo/data")  # the repo's example tehsils (Godda, Pune); a relative "data"
 #                                             # is a new folder next to your script, filled by fresh fetches
+# s = Session(waterbody_source='api')         # Waterbody APIs v2; default is GeoServer layers
 # s.refresh_knowledge()                       # copy the pack bundled with this install (0.4.0)
 # s.refresh_knowledge("0.4.0")                # or pin the GitHub Release zip
 
@@ -145,7 +146,7 @@ Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=...,
 
 Every call needs **state and district** (CoRE Stack spelling). Tehsil is required for `kind="tehsil"`. For MWS and waterbody, pass **both** `tehsil=` and `uid=` — that is the call that downloads one tehsil on a miss. Omitting `tehsil=` still works if that uid is already in `data_dir`. `analyse` never searches India for a uid. CoRE Stack tehsil layers overlap: a waterbody fetched under `tehsil="Basantrai"` may be assigned to a neighbour (the polygon that holds its centre). Lookup is by `uid` across the district, so that still returns the waterbody; `r.tehsil` is the assigned tehsil. When that tehsil's layers are not cached, the waterbody is kept for such lookups only (marked `outside_run`, its tehsil spelled as in the locations files) and left out of tehsil and district summaries, the year reference, the pools and the atlas bundles; it is counted once its own tehsil is fetched.
 
-`fetch=True` (default): download **and cache** any missing tehsils, then score. The grain is **tehsil** for `kind="tehsil"|"mws"|"waterbody"`, and **all tehsils of the district** for `kind="district"`. `fetch=False` raises `CacheMiss` instead of hitting the network. A waterbody query may also fetch GeoServer layers for that tehsil. District queries do not fetch waterbody layers unless `include="waterbody"`.
+`fetch=True` (default): download **and cache** any missing tehsils, then score. The grain is **tehsil** for `kind="tehsil"|"mws"|"waterbody"`, and **all tehsils of the district** for `kind="district"`. `fetch=False` raises `CacheMiss` instead of hitting the network. A waterbody query may also fetch GeoServer layers for that tehsil (`Session(waterbody_source='api')` uses Waterbody APIs v2 instead). District queries do not fetch waterbodies unless `include="waterbody"`.
 
 ## Where results are kept, and refreshing them
 
@@ -175,7 +176,7 @@ nothing has to be cleared by hand. Saved results never include community answers
 | `s.fetch_registries(force=False, ref=None)` | download the intervention registries from GitHub into `data_dir/registries` (only changed files) | |
 | `s.status(state, district)` | for each part (`mws`, `waterbody`, `impact`): the cached tehsils, `up to date` or why not, when and by what it was computed, whether it is in memory | `audit` (for the raw cache) |
 | `s.recompute(state, district, parts=...)` | recompute and save from the raw cache and the current knowledge pack, whatever the stamps say | `run`, `wb-run`, `impact-run` |
-| `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (layers too when cached), then `recompute` | `fetch --force` + `run` |
+| `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (waterbodies too when cached), then `recompute` | `fetch --force` + `run` |
 | `s.fetch_tehsils(..., force=True)`, `s.fetch_district(..., force=True)` | download again; the saved results become out of date | `fetch --force` |
 | `s.analyse(..., recompute=True)`, `s.report(..., recompute=True)` | ignore the saved results of that district for this call | |
 | `s.clear_memory(state=None, district=None)` | forget the in-memory layer (all, or one district); files stay | |
@@ -252,11 +253,11 @@ Every kind includes `kind`, `state`, `district`, `library_version`, `knowledge_v
 | `commons_connect` | Commons Connect inform questions (landscape + resource mapping + planning on an MWS; waterbody form on a waterbody), same must-ask scores as the field-visit tab | — |
 | `must_ask_summary` | Counts of must / useful / skip for atlas and Commons Connect | — |
 | `diff` | After `answers`: status / posterior / schemes / interventions that changed | — |
-| `waterbodies` | MWS with `include="waterbody"`: `n_waterbodies` and `note` for the waterbodies whose home is this MWS | When waterbody layers are cached (or `include="waterbody"`): counts, rule rates and `note` on the waterbodies of the district or tehsil |
+| `waterbodies` | MWS with `include="waterbody"`: `n_waterbodies` and `note` for the waterbodies whose home is this MWS | When waterbodies are cached (or `include="waterbody"`): counts, rule rates and `note` on the waterbodies of the district or tehsil |
 
 Must-ask scores use the same rules as `seft.priority` and the Explore / Commons Connect tabs (`knowledge/commons_connect.json` → `priority`). Bands: **must** ≥ 60, **useful** ≥ 30, **skip** below that. `detail="summary"` omits Commons Connect questions in the skip band; `detail="full"` keeps them. Apps should treat skip-band atlas questions as collapsed, as the page does.
 
-The notes come from the rules in `knowledge/notes.json` (MWS, tehsil, district) and `knowledge/waterbody/notes.json` (waterbody, and the waterbodies of an MWS, tehsil or district), rendered by `seft/intro_notes.py`, which mirrors the atlas page: the same data and answers give the same note. For farm and headwater ponds the waterbody note also says whether the pond's water looks lined or unlined and whether it is a new pond (first wet from 2019), from `seft.impact.farmpond.note_fields` and the thresholds in `knowledge/impact/farmponds.json`; the effect of new ponds on cropping is computed by `impact-farmpond` and shown in the atlas, not by `analyse`. A tehsil query fetches only that tehsil's layers, so its waterbodies are those whose centre lies inside the tehsil boundary (`seft/wb/run.py` `dedupe`); a waterbody listed only in a neighbouring tehsil's layer is counted in the atlas but not here.
+The notes come from the rules in `knowledge/notes.json` (MWS, tehsil, district) and `knowledge/waterbody/notes.json` (waterbody, and the waterbodies of an MWS, tehsil or district), rendered by `seft/intro_notes.py`, which mirrors the atlas page: the same data and answers give the same note. For farm and headwater ponds the waterbody note also says whether the pond's water looks lined or unlined and whether it is a new pond (first wet from 2019), from `seft.impact.farmpond.note_fields` and the thresholds in `knowledge/impact/farmponds.json`; the effect of new ponds on cropping is computed by `impact-farmpond` and shown in the atlas, not by `analyse`. A tehsil query fetches only that tehsil's waterbodies, so they are those whose centre lies inside the tehsil boundary (`seft/wb/run.py` `dedupe`); a waterbody listed only in a neighbouring tehsil's response is counted in the atlas but not here.
 
 `r.to_dict()` is JSON-safe. `detail="full"` adds not-applicable rules and every indicator.
 
