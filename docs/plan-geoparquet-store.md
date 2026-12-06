@@ -1,7 +1,7 @@
 # Plan: a geoparquet backend for the local data cache
 
-Status: done for the raw cache (6 December 2026, 0.5.0). Computed results in parquet (step 7) is not in this
-release. Background, measurements and the reasons for building our own writer are in
+Status: done for the raw cache and for computed MWS/waterbody results (6 December 2026, 0.5.0). Atlas bundles
+stay JSON. Background, measurements and the reasons for building our own writer are in
 `docs/plan-apis-storage-speed.md`, part 2 (this plan covers its steps 2–4).
 
 ## Goal
@@ -218,7 +218,7 @@ Optional, after steps 1–6 below pass.
 4. **End to end:** done. Godda and Pune `load_district` match JSON vs parquet (0 diffs). Library `analyse` of Basantrai MWS `12_313813` and a waterbody match. Godda (9 tehsils): JSON cache 29.1 MB in 1.2 s; parquet 13.3 MB (document reconstruction 4.0 s this release — the pipeline still rebuilds JSON document shapes). Pune (11 tehsils): JSON 54.4 MB in 2.1 s; parquet 26.2 MB.
 5. **Fetch writes through the store;** `store-migrate`, `store-verify`, `store-info`, `--no-json`, `Session(store=...)`.
 6. **Tests:** `tests/test_store.py` as listed.
-7. **Optional:** computed results in parquet — not in this release.
+7. **Computed results in parquet:** done. `mws.parquet` / `waterbody.parquet` plus `*_meta.json.gz`; stamps unchanged; atlas bundles stay JSON. Older `*.json.gz` results are still read.
 8. **Docs:** done. Default backend is parquet; `pyarrow>=14` is required. Fetch is parquet-only (`--json` to dual-write). `load.py` reads MWS and village tables column-wise when parquet is present.
 
 ## Notes for the implementer

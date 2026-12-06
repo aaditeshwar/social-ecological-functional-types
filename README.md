@@ -55,8 +55,9 @@ Everything the commands and the `core_seft` library compute goes to `data/comput
 
 ```
 data/computed/
-  <state>/<district>/mws.json.gz        scored micro-watersheds, villages and clusters of the district
-  <state>/<district>/waterbody.json.gz  built and scored waterbodies of the district
+  <state>/<district>/mws.parquet        scored micro-watersheds (typed columns + record blob);
+                                        villages, clusters and meta in mws_meta.json.gz
+  <state>/<district>/waterbody.parquet  built and scored waterbodies (waterbody_meta.json.gz)
   <state>/<district>/impact.json.gz     impact estimates of the district's registered works (library)
   <state>/<district>/<part>.stamp.json what each file was computed from, read by status checks
   atlas/                                the atlas page's bundles (JSON): index, d_, v_ and waterbody/ (index, w_, impact, imp_, fp, fp_)
@@ -152,8 +153,8 @@ command that downloads data and commands that compute results. Every command is 
 
 | Module | Locations file | Download | Compute | Writes (in `data/computed/`) |
 |---|---|---|---|---|
-| Watersheds and villages | `config/locations.json` | `fetch` | `run` | `<state>/<district>/mws.json.gz`; `atlas/index`, `d_<district>`, `v_<district>` |
-| Waterbodies | `config/waterbody/locations.json` | `wb-fetch` | `wb-run` | `<state>/<district>/waterbody.json.gz`; `atlas/waterbody/index`, `w_<district>` |
+| Watersheds and villages | `config/locations.json` | `fetch` | `run` | `<state>/<district>/mws.parquet`; `atlas/index`, `d_<district>`, `v_<district>` |
+| Waterbodies | `config/waterbody/locations.json` | `wb-fetch` | `wb-run` | `<state>/<district>/waterbody.parquet`; `atlas/waterbody/index`, `w_<district>` |
 | Impact (desilting, new farm ponds) | `config/impact/locations.json` and `data/registries/` | `wb-fetch` | `impact-link`, `impact-run`, `impact-farmpond` | `impact/`; `atlas/waterbody/impact`, `imp_<district>`, `fp`, `fp_<district>` |
 
 The modules build on each other: a waterbody needs its home MWS's context (`wb-run` reads the saved MWS results,
@@ -374,7 +375,7 @@ Turns the cache and the knowledge files into scored micro-watersheds and village
   * `data/geo/geometry_raw.json` and `data/geo/india_states.json` (map outlines)
   * optional `--answers FILE` (`community_answers.json` saved from the atlas)
 * **Writes** (all in `data/computed/`):
-  * `<state>/<district>/mws.json.gz` — the district's scored MWS (full records: indicators, environment, context, mix, signals, stresses, pathways, schemes, interventions), its villages and village clusters, with a stamp of what they were computed from. Written for every district whose locations match its cached tehsils, and not with `--answers`. `wb-run` and the `core_seft` library read them.
+  * `<state>/<district>/mws.parquet` — the district's scored MWS (one row per watershed: typed stress/pathway/signal columns and a `record` blob with the full object), with villages, clusters and pipeline meta in `mws_meta.json.gz`, and a stamp of what they were computed from. Written for every district whose locations match its cached tehsils, and not with `--answers`. `wb-run` and the `core_seft` library read them. Atlas bundles stay JSON.
   * `atlas/index.json` — district summaries, India state outlines, a copy of the knowledge files, and the pooled percentile thresholds used in this run.
   * `atlas/d_<slug>.json` — one bundle per district: encoded MWS polygons, tehsil outlines, compact MWS records (indicators, mix, stresses, signals, schemes, village ids) and village rows with coordinates.
   * `atlas/v_<district>.json` — the Village Atlas bundles (each village with a census code: outline, the micro-watersheds holding at least 10% of it and always the largest, Mission Antyodaya theme ratings, household figures and distances to services; rule and limits in `knowledge/villages.json`), and `atlas/commons_connect.json` (the Commons Connect forms).
@@ -464,7 +465,7 @@ python -m seft.cli wb-add --state Maharashtra --district Yavatmal --tehsils "Dar
 python -m seft.cli wb-fetch            # API datasets (as fetch) + GeoServer waterbody layers (--source api for APIs v2)
 python -m seft.cli wb-audit            # what is missing per tehsil
 python -m seft.cli wb-validate         # check knowledge/waterbody/*.json
-python -m seft.cli wb-run [--merge]    # build and score -> data/computed/<state>/<district>/waterbody.json.gz, atlas/waterbody/
+python -m seft.cli wb-run [--merge]    # build and score -> data/computed/<state>/<district>/waterbody.parquet, atlas/waterbody/
 python -m seft.cli wb-all              # wb-fetch, wb-validate, wb-run
 python -m seft.cli wb-census           # compare with the Water Body Census fields -> docs/results/census/
 ```
@@ -491,12 +492,12 @@ python -m seft.cli wb-census           # compare with the Water Body Census fiel
      Tehsil layers overlap at borders, so each waterbody is kept once, in the tehsil whose boundary holds its
      centre; one whose centre lies in a tehsil outside the run is kept for lookups by id only (`outside_run`) and
      left out of the bundles, the year reference and the pools;
-  2. takes the scored MWS of each district from `data/computed/<state>/<district>/mws.json.gz` (scoring and
+  2. takes the scored MWS of each district from `data/computed/<state>/<district>/mws.parquet` (scoring and
      saving them first when they are missing or out of date; the watershed pipeline with the published pools),
      and gives each waterbody its home MWS's context dimensions, archetype shares and variables;
   3. adds village fishery and irrigation-source shares (Mission Antyodaya) and MWS drought years from the cached
      API files, computes the waterbody variables, and scores signals, roles and rules (`knowledge/waterbody/`);
-  4. saves each district's scored waterbodies in `data/computed/<state>/<district>/waterbody.json.gz` (read by the
+  4. saves each district's scored waterbodies in `data/computed/<state>/<district>/waterbody.parquet` (read by the
      library), and writes the atlas bundles `data/computed/atlas/waterbody/index.json` (knowledge, districts,
      firing rates, pooled thresholds) and `w_<district>.json` (`--merge` keeps districts this run does not cover;
      `--no-web` skips the bundles).
@@ -670,7 +671,7 @@ data/
   raw/                API data per tehsil: the example tehsils in git, the rest created by fetch (gitignored)
   registries/         intervention registries (impact module)
   computed/           everything computed, built locally (gitignored; seft/computed.py):
-    <state>/<district>/   saved results of the district: mws.json.gz, waterbody.json.gz, impact.json.gz
+    <state>/<district>/   saved results of the district: mws.parquet, waterbody.parquet, impact.json.gz
     atlas/                the atlas page's JSON bundles: index, d_, v_, waterbody/ (index, w_, impact, imp_, fp, fp_)
     impact/               impact-run and impact-farmpond records, averages and reviews
     priority/, ...        must-ask scores (priority), wb-assess answers, rules-xlsx workbook

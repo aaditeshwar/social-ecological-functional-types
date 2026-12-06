@@ -1,11 +1,16 @@
 """Computed results, saved under <data_dir>/computed/ and reused until their inputs change.
 
-    computed/<state>/<district>/mws.json.gz         scored micro-watersheds, villages and clusters of the district
-    computed/<state>/<district>/waterbody.json.gz   built and scored waterbodies of the district
+    computed/<state>/<district>/mws.parquet         scored micro-watersheds (one row each; typed stress/pathway/signal
+                                                    columns plus a `record` blob). villages/clusters/meta in mws_meta.json.gz
+    computed/<state>/<district>/waterbody.parquet   built and scored waterbodies (same shape; waterbody_meta.json.gz)
     computed/<state>/<district>/impact.json.gz      impact estimates of the district's registered works (library)
     computed/<state>/<district>/<part>.stamp.json   the stamp of each, so status checks need not open the results
-    computed/atlas/                                 the atlas page's bundles (run, wb-run, impact-run, impact-farmpond)
+    computed/atlas/                                 the atlas page's bundles (JSON for the browser)
     computed/impact/, computed/priority/, ...       other command outputs
+
+Older `mws.json.gz` / `waterbody.json.gz` files are still read. A full read of parquet reconstructs the same
+Python objects as the gzip JSON did. Values JSON cannot hold (numpy arrays, tuples, sets, dicts with
+non-string keys) are tagged in the `record` column (and in impact.json.gz) and restored on reading.
 
 Results are computed per district, over every tehsil of the district that is in the raw cache: a district's
 rainfall normal, village aggregates and waterbody year reference are taken over its loaded tehsils, so a smaller
@@ -15,9 +20,6 @@ write and read the same files.
 Each file carries a stamp of what it was computed from: the tehsils and the modification time of their raw cache,
 a hash of the knowledge pack (which holds the pools), a hash of the seft code and, for impact, a hash of the
 registries. A file whose stamp differs from the current state is out of date and is recomputed when next needed.
-
-Files are gzipped JSON. Values JSON cannot hold (numpy arrays, tuples, sets, dicts with non-string keys) are
-written as tagged objects and restored exactly on reading.
 """
 import gzip, hashlib, json, math, os, time
 from pathlib import Path
@@ -40,7 +42,29 @@ def district_dir(state, district):
 from .util import atlas_dir                      # noqa: E402  the atlas page's bundles
 
 def path(state, district, part):
+    """Legacy gzip JSON path (impact, and older mws/waterbody files)."""
     return district_dir(state, district) / f'{part}.json.gz'
+
+
+def parquet_path(state, district, part):
+    from .computed_pq import parquet_path as _p
+    return _p(state, district, part)
+
+
+def meta_path(state, district, part):
+    from .computed_pq import meta_path as _p
+    return _p(state, district, part)
+
+
+def result_path(state, district, part):
+    """The file `saved_stamp` fingerprints: parquet when present, else gzip JSON."""
+    pq = parquet_path(state, district, part) if part in ('mws', 'waterbody') else None
+    if pq is not None and pq.exists():
+        return pq
+    p = path(state, district, part)
+    if p.exists():
+        return p
+    return pq if pq is not None else p
 
 # ------------------------------------------------------------------ encoding
 def _enc_slow(o):
@@ -193,8 +217,9 @@ def stamp_path(state, district, part):
 def saved_stamp(state, district, part):
     """The stamp of a saved result, from its small side file when that matches the result file (same size and
     modification time), else from the result file itself. None when nothing is saved."""
-    p = path(state, district, part)
-    if not p.exists(): return None
+    p = result_path(state, district, part)
+    if p is None or not p.exists():
+        return None
     sp = stamp_path(state, district, part)
     if sp.exists():
         try:
@@ -204,6 +229,10 @@ def saved_stamp(state, district, part):
                 return side['stamp']
         except Exception:
             pass
+    if p.suffix == '.parquet':
+        from .computed_pq import meta_stamp
+        st = meta_stamp(state, district, part)
+        return st if st is not None else {'format': None}
     try:
         return load(p).get('stamp')
     except Exception:
@@ -212,23 +241,45 @@ def saved_stamp(state, district, part):
 def read(state, district, part, tehsils, kd=None):
     """(value, None) when the saved file is up to date for these tehsils, else (None, reason). The stamp is checked
     before the (large) result file is opened."""
-    p = path(state, district, part)
-    if not p.exists(): return None, 'not computed'
+    p = result_path(state, district, part)
+    if p is None or not p.exists():
+        return None, 'not computed'
     why = why_stale(saved_stamp(state, district, part), stamp(state, district, tehsils, part, kd))
     if why is not None:
         return None, why
     try:
-        doc = load(p)
+        if p.suffix == '.parquet':
+            from .computed_pq import read_value, meta_stamp
+            value = read_value(state, district, part)
+            file_stamp = meta_stamp(state, district, part) or saved_stamp(state, district, part)
+        else:
+            doc = load(p)
+            value, file_stamp = doc.get('value'), doc.get('stamp')
     except Exception as e:
         return None, f'unreadable ({type(e).__name__})'
-    why = why_stale(doc.get('stamp'), stamp(state, district, tehsils, part, kd))
-    return (doc['value'], None) if why is None else (None, why)
+    why = why_stale(file_stamp, stamp(state, district, tehsils, part, kd))
+    return (value, None) if why is None else (None, why)
 
 def write(state, district, part, tehsils, value, kd=None, by=''):
     st = stamp(state, district, tehsils, part, kd)
     st['computed'] = time.strftime('%Y-%m-%d %H:%M:%S'); st['by'] = by
-    p = path(state, district, part)
-    dump({'stamp': st, 'value': value}, p)
+    p = None
+    if part in ('mws', 'waterbody'):
+        from .computed_pq import write_value
+        p = write_value(state, district, part, value, st)
+        if p is not None:
+            old = path(state, district, part)
+            if old.exists():
+                old.unlink()
+    if p is None:
+        p = path(state, district, part)
+        dump({'stamp': st, 'value': value}, p)
+        if part in ('mws', 'waterbody'):
+            pq, mp = parquet_path(state, district, part), meta_path(state, district, part)
+            if pq.exists():
+                pq.unlink()
+            if mp.exists():
+                mp.unlink()
     s = p.stat()
     sp = stamp_path(state, district, part); tmp = sp.with_suffix('.json.tmp')
     tmp.write_text(json.dumps({'file': [s.st_size, s.st_mtime_ns], 'stamp': st}, ensure_ascii=False), encoding='utf-8')
@@ -248,8 +299,12 @@ def status(state, district, names=None, kd=None):
 
 def drop(state, district, parts=PARTS):
     for part in parts:
-        for p in (path(state, district, part), stamp_path(state, district, part)):
-            if p.exists(): p.unlink()
+        files = [path(state, district, part), stamp_path(state, district, part)]
+        if part in ('mws', 'waterbody'):
+            files += [parquet_path(state, district, part), meta_path(state, district, part)]
+        for p in files:
+            if p.exists():
+                p.unlink()
 
 # ------------------------------------------------------------------ the computations
 def compute_mws(state, district, tehsils, kd=None, log=None):

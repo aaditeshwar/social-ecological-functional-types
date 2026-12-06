@@ -7,7 +7,7 @@ watershed geometry of Basantrai tehsil (Godda), copies the repository to a tempo
 
 against it. The mock cuts the lulc_vector response short, so the GeoServer back-fill is exercised too.
 It checks that the new district lands in the atlas (data/computed/atlas) and that its scored MWS are saved
-(data/computed/<state>/<district>/mws.json.gz).
+(data/computed/<state>/<district>/mws.parquet).
 
     python tests/test_offline.py
 """
@@ -249,7 +249,7 @@ def main():
         assert DISTRICT in names and len(names) == before + 1, names
         b = json.loads((atlas / 'd_testpur.json').read_text())
         assert len(b['mws']) == len(MWS) and not list(atlas.glob('*.js')), 'JSON bundles only'
-        assert (work / 'data' / 'computed' / 'teststate' / 'testpur' / 'mws.json.gz').exists(), 'scored MWS saved'
+        assert (work / 'data' / 'computed' / 'teststate' / 'testpur' / 'mws.parquet').exists(), 'scored MWS saved'
         raw = work / 'data' / 'raw' / 'teststate' / 'testpur' / 'demo'
         lulc = json.loads((raw / 'lulc_vector.json').read_text())
         assert lulc['source'] == 'geoserver_backfill' and lulc['n_rows'] == len(MWS), 'lulc back-fill'

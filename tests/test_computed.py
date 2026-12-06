@@ -112,7 +112,8 @@ class SessionLayer(unittest.TestCase):
             (d / 'geo').mkdir(); shutil.copy(REPO / 'data' / 'geo' / 'geometry_examples.json', d / 'geo')
             s = Session(data_dir=d, knowledge_dir=REPO / 'knowledge', log=None)
             r1 = s.analyse('mws', state='Jharkhand', district='Godda', uid='12_313813', fetch=False)
-            self.assertTrue((d / 'computed' / 'jharkhand' / 'godda' / 'mws.json.gz').exists())
+            self.assertTrue((d / 'computed' / 'jharkhand' / 'godda' / 'mws.parquet').exists())
+            self.assertFalse((d / 'computed' / 'jharkhand' / 'godda' / 'mws.json.gz').exists())
             st = s.status('Jharkhand', 'Godda')
             self.assertEqual(st['mws']['state'], 'up to date'); self.assertTrue(st['mws']['in_memory'])
             s2 = Session(data_dir=d, knowledge_dir=REPO / 'knowledge', log=None)
@@ -133,6 +134,78 @@ class SessionLayer(unittest.TestCase):
             self.assertEqual(str(w.uid), L[0]['uid'])
             s2.clear_memory()
             self.assertFalse(s2.status('Jharkhand', 'Godda')['mws']['in_memory'])
+
+class ParquetResults(unittest.TestCase):
+    """District MWS/waterbody results round-trip through parquet with identical Python objects."""
+    def setUp(self):
+        from seft.util import set_data_root
+        self.tmp = Path(tempfile.mkdtemp())
+        t = self.tmp / 'raw' / 'jharkhand' / 'godda' / 'basantrai'; t.mkdir(parents=True)
+        (t / 'lulc_vector.json').write_text('{"tehsil": "Basantrai", "rows": []}')
+        self.tok = set_data_root(self.tmp)
+
+    def tearDown(self):
+        from seft.util import set_data_root
+        set_data_root(None); shutil.rmtree(self.tmp)
+
+    def test_dummy_value_stays_json(self):
+        from seft import computed as CP
+        p = CP.write('Jharkhand', 'Godda', 'mws', ['Basantrai'], {'x': 1}, by='test')
+        self.assertEqual(p.suffixes, ['.json', '.gz'])
+        self.assertFalse(CP.parquet_path('Jharkhand', 'Godda', 'mws').exists())
+        self.assertEqual(CP.read('Jharkhand', 'Godda', 'mws', ['Basantrai']), ({'x': 1}, None))
+
+    def test_mws_parquet_round_trip(self):
+        from seft import computed as CP
+        from seft.computed_pq import read_columns, records_for_tehsil
+        from seft.expr import Namespace
+        rec = {
+            'uid': '12_1', 'tehsil': 'Basantrai', 'tehsils': ['Basantrai', 'Mahagama'], 'area': 12.5,
+            'n_villages': 2,
+            'stress': {'groundwater.over_extraction': {
+                'status': 'triggered', 'intensity': 70.0, 'posterior': 0.81, 'band': 'confirmed'}},
+            'pathways': {'groundwater_irrigated.over_extraction': {
+                'status': 'triggered', 'intensity': 70.0, 'posterior': 0.81, 'band': 'confirmed'}},
+            'signals': {'s_soge_stage': {'on': True, 'grade': 0.9}},
+            'env': Namespace(tree=1.0),
+            'ind': {'precip_mean': np.array([1.5, np.nan])},
+        }
+        value = [[rec], {'Godda': {1: {'name': 'A'}}}, {'Godda': {'12_1': [1]}}, {'pools': {'x': 1}}]
+        p = CP.write('Jharkhand', 'Godda', 'mws', ['Basantrai'], value, by='test')
+        self.assertEqual(p.suffix, '.parquet')
+        self.assertTrue(CP.meta_path('Jharkhand', 'Godda', 'mws').exists())
+        self.assertFalse(CP.path('Jharkhand', 'Godda', 'mws').exists())
+        got, why = CP.read('Jharkhand', 'Godda', 'mws', ['Basantrai'])
+        self.assertIsNone(why)
+        self.assertEqual(got[0][0]['uid'], '12_1')
+        self.assertIsInstance(got[0][0]['env'], Namespace)
+        self.assertEqual(got[0][0]['env'].tree, 1.0)
+        self.assertTrue(np.array_equal(got[0][0]['ind']['precip_mean'], rec['ind']['precip_mean'], equal_nan=True))
+        self.assertEqual(got[1], {'Godda': {1: {'name': 'A'}}})
+        self.assertEqual(got[3], {'pools': {'x': 1}})
+        cols = read_columns('Jharkhand', 'Godda', 'mws',
+                            columns=['uid', 'stress__groundwater.over_extraction__status'], tehsil='Mahagama')
+        self.assertEqual(len(cols), 1)
+        self.assertEqual(cols[0]['stress__groundwater.over_extraction__status'], 'triggered')
+        shared = records_for_tehsil('Jharkhand', 'Godda', 'mws', 'Mahagama', ['Basantrai'])
+        self.assertEqual(len(shared), 1)
+        self.assertEqual(shared[0]['uid'], '12_1')
+
+    def test_waterbody_parquet_round_trip(self):
+        from seft import computed as CP
+        from seft.computed_pq import read_columns
+        body = {'wb_id': '9', 'tehsil': 'Basantrai', 'type': 'farm_pond', 'status': 'regular',
+                'area_ha': 1.2, 'home_mws': '12_1',
+                'rules': {'too_small': {'status': 'triggered', 'intensity': 40.0, 'post': 0.6, 'band': 'likely'}}}
+        p = CP.write('Jharkhand', 'Godda', 'waterbody', ['Basantrai'], [body], by='test')
+        self.assertEqual(p.suffix, '.parquet')
+        got, why = CP.read('Jharkhand', 'Godda', 'waterbody', ['Basantrai'])
+        self.assertIsNone(why)
+        self.assertEqual(got[0]['wb_id'], '9')
+        self.assertEqual(got[0]['rules']['too_small']['post'], 0.6)
+        cols = read_columns('Jharkhand', 'Godda', 'waterbody', columns=['wb_id', 'rule__too_small__status'],
+                            tehsil='Basantrai')
+        self.assertEqual(cols[0]['rule__too_small__status'], 'triggered')
 
 if __name__ == '__main__':
     unittest.main()

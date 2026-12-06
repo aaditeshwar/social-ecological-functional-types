@@ -3,7 +3,7 @@
 For every tehsil in the locations file (default config/waterbody/locations.json):
 build waterbodies from the cached GeoServer layers (seft.wb.build), take the home MWS's context from the saved
 watershed results (seft.computed; the watershed pipeline runs when they are missing), score signals, roles and
-rules (seft.wb.score), save each district's waterbodies in data/computed/<state>/<district>/waterbody.json.gz
+rules (seft.wb.score), save each district's waterbodies in data/computed/<state>/<district>/waterbody.parquet
 (seft.computed, read by the library) and write the atlas bundles to data/computed/atlas/waterbody/:
   index.json            knowledge, districts, counts and firing rates
   w_<district>.json     waterbodies of one district for the page

@@ -157,7 +157,7 @@ The library computes a district's results once and keeps them in two layers:
 
 | Layer | Where | Lives | Holds |
 |---|---|---|---|
-| Saved results | `<data_dir>/computed/<state>/<district>/mws.json.gz`, `waterbody.json.gz`, `impact.json.gz` (each with a small `<part>.stamp.json`, so checking whether a result is current does not open it) | on disk, across sessions | the district's scored MWS (with villages and clusters), its built and scored waterbodies, and the estimates for its registered works |
+| Saved results | `<data_dir>/computed/<state>/<district>/mws.parquet`, `waterbody.parquet`, `impact.json.gz` (each with a small `<part>.stamp.json`, so checking whether a result is current does not open it) | on disk, across sessions | the district's scored MWS (with villages and clusters), its built and scored waterbodies, and the estimates for its registered works |
 | Memory | the `Session` object (`s._mws`, `s._wb`, `s._imp`: Python dictionaries keyed by state and district) | until the object is discarded or the kernel restarts | the same results once read or computed, so repeat calls take milliseconds |
 
 On a request the library looks in memory, then in the saved files, and computes only when neither is up to date.

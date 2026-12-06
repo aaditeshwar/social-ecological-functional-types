@@ -1,6 +1,6 @@
 # Plan: waterbody APIs, local storage at scale, faster runs
 
-Written 2 December 2026. Part 1 (waterbody APIs), part 2 steps 2–4 (GeoParquet raw cache, 6 December 2026) and part 3 steps 1–4 (faster runs) are done; computed parquet (part 2 step 4's optional follow-on) and the rest of 3 are not. Each part below gives what was tested, what was found, and the steps to take. The measurements are from Claude's workspace, with the example tehsils and the 250-tehsil raw cache it holds; timings on a laptop will differ, but the proportions should hold.
+Written 2 December 2026. Part 1 (waterbody APIs), part 2 steps 2–4 (GeoParquet raw cache, 6 December 2026), computed parquet (part 2 step 4 follow-on) and part 3 steps 1–4 (faster runs) are done; the rest of part 3 is not. Each part below gives what was tested, what was found, and the steps to take. The measurements are from Claude's workspace, with the example tehsils and the 250-tehsil raw cache it holds; timings on a laptop will differ, but the proportions should hold.
 
 ## Summary
 
@@ -127,7 +127,7 @@ Use geoparquet in the cs-geodata layout, so one format serves us now and the CoR
 1. **Agree the layout** with the cs-geodata author: entity folders `mws`, `waterbody`, `village`, `tehsil`, each with `static`, `annual` and `sub-annual`, and the same column names and admin lists. Partition by state and district rather than basin for the local cache, since we fetch and refresh by tehsil.
 2. **Converter** `seft/store.py`: **done** (as `seft/store/`, 6 December 2026). API JSON → parquet per entity and table (zstd, GeoParquet 1.1, Hilbert order). Shared MWS kept per tehsil (no dedup). `store-migrate` converts an existing cache. Fetch is parquet-only (`--json` dual-writes).
 3. **Reader behind one interface.** **done.** `seft/load.py` reads through `Store` (`JsonStore` / `ParquetStore`). Parquet rebuilds the JSON document shapes for identity; core-lens is not used. Default backend is parquet (`SEFT_STORE=json` or `Session(store='json')` for the files under `data/raw/`).
-4. **Computed results** go to parquet too: **not in this release** (`data/computed/*.json.gz` and atlas bundles stay JSON). The stamps stay in a small JSON sidecar.
+4. **Computed results** go to parquet: **done** (`mws.parquet` / `waterbody.parquet`; atlas bundles stay JSON). The stamps stay in a small JSON sidecar.
 5. **Bump `requires-python` to 3.12** only when core-lens becomes a hard dependency; keep it optional until then.
 6. **Ask CoRE Stack** to run cs-geodata for all active tehsils and publish the output (S3 or HTTPS), including the waterbody ZoI fields and the datasets in the list above. core-seft can then read remote geoparquet by district and drop most of the local cache.
 7. **Measure.** Repeat the Godda and Pune timings and the cache size after the switch; target under 2 GB for 1,000 tehsils.
