@@ -72,7 +72,8 @@ class Suitability(unittest.TestCase):
         from core_seft.predict import suitability, _num_match
         from seft.util import knowledge_dir
         self.assertTrue(_num_match(25, '< 2 or > 20%')); self.assertFalse(_num_match(4, '1 or > 4')); self.assertTrue(_num_match(30, '≤ 30 m (on a drainage line)'))
-        I = json.load(open(knowledge_dir() / 'interventions.json'))
+        with open(knowledge_dir() / 'interventions.json', encoding='utf-8') as f:
+            I = json.load(f)
         r = {x['structure']: x for x in suitability(I, {'slope_pct': 2, 'stream_order': 3, 'catchment_ha': 3, 'drainage_distance_m': 100,
                                                           'land_use': 'single kharif', 'soil_group': 'C'})}
         self.assertEqual(r['farm_pond']['verdict'], 'suitable')

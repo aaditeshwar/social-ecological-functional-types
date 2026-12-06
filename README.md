@@ -41,7 +41,7 @@ command reads and writes.
 | `config/`: the locations files with their roles, `examples.json`, `datasets.json` | `data/computed/`: everything computed (below) |
 | `data/registries/` (intervention registries), `core_seft/models/` (prediction models) | |
 | `data/geo/`: `india_states.json`, `geoserver_backfill.json`, `geometry_examples.json` | |
-| `data/raw/` of the **example tehsils** (about 26 MB) | |
+| `data/raw/` and `data/store/` of the **example tehsils** (JSON plus GeoParquet) | `data/store/` for every other tehsil |
 | Evaluation reports in `docs/results/`: `groundtruth/`, `census/`, the full-sample impact reviews | |
 
 Everything in the right-hand column is rebuilt from the left-hand column, so git carries no copy of the CoRE Stack
@@ -55,8 +55,9 @@ Everything the commands and the `core_seft` library compute goes to `data/comput
 
 ```
 data/computed/
-  <state>/<district>/mws.json.gz        scored micro-watersheds, villages and clusters of the district
-  <state>/<district>/waterbody.json.gz  built and scored waterbodies of the district
+  <state>/<district>/mws.parquet        scored micro-watersheds (typed columns + record blob);
+                                        villages, clusters and meta in mws_meta.json.gz
+  <state>/<district>/waterbody.parquet  built and scored waterbodies (waterbody_meta.json.gz)
   <state>/<district>/impact.json.gz     impact estimates of the district's registered works (library)
   <state>/<district>/<part>.stamp.json what each file was computed from, read by status checks
   atlas/                                the atlas page's bundles (JSON): index, d_, v_ and waterbody/ (index, w_, impact, imp_, fp, fp_)
@@ -152,20 +153,23 @@ command that downloads data and commands that compute results. Every command is 
 
 | Module | Locations file | Download | Compute | Writes (in `data/computed/`) |
 |---|---|---|---|---|
-| Watersheds and villages | `config/locations.json` | `fetch` | `run` | `<state>/<district>/mws.json.gz`; `atlas/index`, `d_<district>`, `v_<district>` |
-| Waterbodies | `config/waterbody/locations.json` | `wb-fetch` | `wb-run` | `<state>/<district>/waterbody.json.gz`; `atlas/waterbody/index`, `w_<district>` |
+| Watersheds and villages | `config/locations.json` | `fetch` | `run` | `<state>/<district>/mws.parquet`; `atlas/index`, `d_<district>`, `v_<district>` |
+| Waterbodies | `config/waterbody/locations.json` | `wb-fetch` | `wb-run` | `<state>/<district>/waterbody.parquet`; `atlas/waterbody/index`, `w_<district>` |
 | Impact (desilting, new farm ponds) | `config/impact/locations.json` and `data/registries/` | `wb-fetch` | `impact-link`, `impact-run`, `impact-farmpond` | `impact/`; `atlas/waterbody/impact`, `imp_<district>`, `fp`, `fp_<district>` |
 
 The modules build on each other: a waterbody needs its home MWS's context (`wb-run` reads the saved MWS results,
-and scores the MWS itself when they are missing), and the impact module needs the waterbody layers. So for any
+and scores the MWS itself when they are missing), and the impact module needs the waterbody cache. So for any
 district the order is `fetch`, `run`, `wb-fetch`, `wb-run`, then `impact-run` and `impact-farmpond`. Adding a
 location to a module also adds it, as `coverage`, to the modules it depends on (`config/README.md`).
 
 * **`fetch` / `wb-fetch`** download into `data/raw/<state>/<district>/<tehsil>/` (and geometry into
-  `data/geo/geometry_raw.json`). They need `CORE_STACK_API_KEY`; `wb-fetch` and `impact-build-registry` also need
-  GeoServer on port 8443. Cached files are skipped, so re-running only fills gaps; `--force` downloads again (the
-  saved results of those tehsils then count as out of date). `audit` / `wb-audit` list what is missing; they read
-  the cache and write nothing.
+  `data/geo/geometry_raw.json`) and write the same tehsil as GeoParquet under `data/store/`. They need
+  `CORE_STACK_API_KEY`; `wb-fetch` and `impact-build-registry` also need GeoServer on port 8443. `--source api`
+  fetches waterbodies from the Waterbody APIs v2 instead (no port 8443). Cached files are skipped, so re-running
+  only fills gaps; `--force` downloads again (the saved results of those tehsils then count as out of date).
+  `audit` / `wb-audit` list what is missing; they read the cache and write nothing. A layers-based waterbody cache
+  needs `wb-fetch --source api --force` to rebuild from the API (0.5.0); scores should match to two decimals.
+  Fetch writes GeoParquet only by default (keeps `_response.json.gz` and `swb_response.json.gz`). `--json` also writes per-dataset JSON.
 * **`run` / `wb-run` / `impact-run` / `impact-farmpond`** read only the cache, `knowledge/` and `config/`, never the
   network. They always recompute (they are how saved results are rebuilt from the command line). `run` refuses to
   start if a tehsil of its locations file is not cached, and names the command to fix it. `all` is `fetch`,
@@ -184,6 +188,8 @@ location to a module also adds it, as `coverage`, to the modules it depends on (
 | `--merge` | `run`, `all`, `wb-run`, `wb-all` | Keep the atlas districts that this run does not cover. **Without it, the run's districts replace the atlas**: bundles of any other district are deleted from `data/computed/atlas/`. Use it whenever the locations file is smaller than the atlas you have, e.g. when adding a district from its own file. Saved per-district results are never deleted. |
 | `--update-pools` | `run`, `all`, `wb-run`, `wb-all` | Recompute the percentile pools over the `pools` districts of the locations file (all must be cached), write them with their provenance to `knowledge/pools.json`, and score the run with them. Without it (the default) every run scores with the published pools, whatever districts it covers. Refused with `--examples`. Saved results of other districts become out of date (the knowledge pack changed) and are recomputed when next needed. |
 | `--force` | `fetch`, `wb-fetch`, `all`, `wb-all`, `groundtruth` | Download again what is already cached. |
+| `--source api\|layers` | `wb-fetch`, `wb-all` | Waterbodies from GeoServer layers (default) or the Waterbody APIs v2. |
+| `--workers N` | `wb-fetch`, `wb-all` | Parallel tehsil waterbody API fetches (default 4). |
 | `--only NAMES` | `fetch` | Only these datasets (comma-separated names from `config/datasets.json`; village outlines only if `village_geometries` is named). |
 | `--answers FILE` | `run`, `all`; `wb-assess` | Re-assess with community answers saved from the atlas (results with answers are not saved as the district's results). |
 | `--no-web` | `run`, `wb-run`, `impact-run`, `impact-farmpond` | Save the per-district results (and impact records) only, not the atlas bundles. |
@@ -191,6 +197,10 @@ location to a module also adds it, as `coverage`, to the modules it depends on (
 | `--registry IDS`, `--no-link`, `--finalize-only` | `impact-run` | Only these registries; use the links already in the registries; rebuild verdicts, notes and averages from `data/computed/impact/records.json` without re-estimating. |
 | `--partial` | `impact-model` | Fit the desilting model even if some impact districts have no bundle (otherwise refused, so a partial build never replaces the published model). |
 | `--port`, `--no-browser` | `atlas` | Port of the local server (default 8000); do not open a browser. |
+| `--store json\|parquet` | all commands | Raw cache backend. Default is parquet (`SEFT_STORE` overrides). `json` reads `data/raw/` only. |
+| `--json` | `fetch`, `wb-fetch`, `all`, `wb-all` | Also write per-dataset JSON (default is parquet only; `_response.json.gz` is always kept). |
+| `--no-json` | `store-migrate` | Drop per-dataset JSON after converting (keep `_response.json.gz`). |
+| `--keep-json` | `store-migrate` | Keep the JSON files (the default on migrate). |
 
 ### Recipes
 
@@ -287,9 +297,12 @@ flowchart LR
   add["add / wb-add"] --> loc["config/*locations.json"]
   loc --> fetch["fetch / wb-fetch"]
   fetch --> raw["data/raw/ + data/geo/geometry_raw.json"]
+  fetch --> store["data/store parquet"]
   loc --> run["run / wb-run / impact-*"]
   raw --> run
+  store --> run
   raw --> lib["core_seft library"]
+  store --> lib
   kn["knowledge/*.json + pools.json"] --> run
   kn --> lib
   run --> comp["data/computed/&lt;state&gt;/&lt;district&gt;/"]
@@ -325,7 +338,8 @@ Downloads CoRE Stack data for every tehsil in the locations file. Cached complet
 * **Writes:**
   * `data/geo/geometry_raw.json` — MWS polygons, village points and tehsil outlines, keyed `district_slug/tehsil_slug`. The MWS count is the expected row count for MWS-level datasets. `run` later copies these polygons into the atlas bundles.
   * `data/raw/<state>/<district>/<tehsil>/_response.json.gz` — the tehsil's full API response (presigned S3 links stripped). A dataset added to `config/datasets.json` later is extracted from this file with no new API call.
-  * `data/raw/<state>/<district>/<tehsil>/<dataset>.json` — one cache file per dataset, with `rows`, `complete`, `n_rows` and `expected_mws`. These are the only raw inputs `run` needs.
+  * `data/raw/<state>/<district>/<tehsil>/<dataset>.json` — optional per-dataset JSON (`fetch --json` or `--store json`). The default fetch is parquet only.
+  * `data/store/<entity>/<table>/state=<s>/district=<d>/<tehsil>.parquet` — GeoParquet raw cache (the default backend). Hive folders for `mws`, `waterbody`, `village`, `tehsil` and `links`.
 * **Used by:** `load.py` during `run` and `groundtruth`; `audit` to list gaps. Only the example tehsils' cache is in git (see Data and commands); without a cache, `python -m seft.rescore` re-scores the atlas already in `data/computed/atlas/`.
 
 What it does, in order:
@@ -338,17 +352,30 @@ What it does, in order:
 
 The default endpoints can be changed with `CORE_STACK_API_BASE` and `CORE_STACK_GEOSERVER`.
 
+### `store-migrate` / `store-verify` / `store-info`
+
+The raw cache default is GeoParquet under `data/store/` (`SEFT_STORE=json` or `--store json` reads `data/raw/` instead). `fetch` and `wb-fetch` write parquet only unless `--json`.
+
+```bash
+python -m seft.cli store-migrate --examples          # JSON -> parquet for the example tehsils
+python -m seft.cli store-migrate                     # every tehsil already in data/raw/
+python -m seft.cli store-verify --examples           # JsonStore vs ParquetStore documents
+python -m seft.cli store-info                        # sizes by entity/table
+```
+
+`--keep-json` is the default on migrate. `--no-json` drops per-dataset JSON after converting (not `_response.json.gz`). Unmigrated tehsils still load from JSON.
+
 ### `run`
 
 Turns the cache and the knowledge files into scored micro-watersheds and villages, saved per district, and the atlas. `python -m seft.cli all` is `fetch`, then `validate`, then `run`. `validate` only reads `knowledge/*.json` and checks that every expression parses and every id resolves; it writes nothing.
 
 * **Reads:**
   * `--locations` and every `knowledge/*.json`
-  * `data/raw/<state>/<district>/<tehsil>/*.json` (refuses to start if `lulc_vector.json` is missing)
+  * `data/store/` GeoParquet (refuses to start if a tehsil has no MWS cache) and any leftover `data/raw/` JSON
   * `data/geo/geometry_raw.json` and `data/geo/india_states.json` (map outlines)
   * optional `--answers FILE` (`community_answers.json` saved from the atlas)
 * **Writes** (all in `data/computed/`):
-  * `<state>/<district>/mws.json.gz` — the district's scored MWS (full records: indicators, environment, context, mix, signals, stresses, pathways, schemes, interventions), its villages and village clusters, with a stamp of what they were computed from. Written for every district whose locations match its cached tehsils, and not with `--answers`. `wb-run` and the `core_seft` library read them.
+  * `<state>/<district>/mws.parquet` — the district's scored MWS (one row per watershed: typed stress/pathway/signal columns and a `record` blob with the full object), with villages, clusters and pipeline meta in `mws_meta.json.gz`, and a stamp of what they were computed from. Written for every district whose locations match its cached tehsils, and not with `--answers`. `wb-run` and the `core_seft` library read them. Atlas bundles stay JSON.
   * `atlas/index.json` — district summaries, India state outlines, a copy of the knowledge files, and the pooled percentile thresholds used in this run.
   * `atlas/d_<slug>.json` — one bundle per district: encoded MWS polygons, tehsil outlines, compact MWS records (indicators, mix, stresses, signals, schemes, village ids) and village rows with coordinates.
   * `atlas/v_<district>.json` — the Village Atlas bundles (each village with a census code: outline, the micro-watersheds holding at least 10% of it and always the largest, Mission Antyodaya theme ratings, household figures and distances to services; rule and limits in `knowledge/villages.json`), and `atlas/commons_connect.json` (the Commons Connect forms).
@@ -435,10 +462,10 @@ are the villages intersecting that MWS.
 
 ```bash
 python -m seft.cli wb-add --state Maharashtra --district Yavatmal --tehsils "Darwha,Pusad"
-python -m seft.cli wb-fetch            # API datasets (as fetch) + GeoServer waterbody and zone-of-influence layers
+python -m seft.cli wb-fetch            # API datasets (as fetch) + GeoServer waterbody layers (--source api for APIs v2)
 python -m seft.cli wb-audit            # what is missing per tehsil
 python -m seft.cli wb-validate         # check knowledge/waterbody/*.json
-python -m seft.cli wb-run [--merge]    # build and score -> data/computed/<state>/<district>/waterbody.json.gz, atlas/waterbody/
+python -m seft.cli wb-run [--merge]    # build and score -> data/computed/<state>/<district>/waterbody.parquet, atlas/waterbody/
 python -m seft.cli wb-all              # wb-fetch, wb-validate, wb-run
 python -m seft.cli wb-census           # compare with the Water Body Census fields -> docs/results/census/
 ```
@@ -451,9 +478,13 @@ python -m seft.cli wb-census           # compare with the Water Body Census fiel
   `swb:surface_waterbodies_{district}_{tehsil}` and `swb:waterbodies_zoi_{district}_{tehsil}` from
   `CORE_STACK_GEOSERVER` into `data/raw/<state>/<district>/<tehsil>/swb_layers.json.gz` (attributes, yearly
   series, centroid, bounding box and a simplified polygon per waterbody; centre, radius and yearly cropping per
-  zone of influence). GeoServer is on port 8443, so run it where that port is reachable.
-* **`wb-audit`** lists, per tehsil, the cached layers, waterbody and zone counts, whether zones carry `wb_id`
-  (WB-02) or must be matched by location, old layers without drainage fields (WB-10), and missing API datasets.
+  zone of influence). GeoServer is on port 8443. `--source api` uses the Waterbody APIs v2 instead
+  (`get_waterbodies_data_by_admin` and `get_waterbody_geometries`), with `--workers N` (default 4) tehsils in
+  parallel, and keeps the raw data response as `swb_response.json.gz`.
+* **`wb-audit`** lists, per tehsil, the cached waterbodies, source (`api-v2` or layers), waterbody and zone
+  counts, whether zones carry `wb_id` (WB-02) or must be matched by location, old layers without drainage
+  fields (WB-10), and missing API datasets. `--compare-sources STATE DISTRICT TEHSIL` fetches both sources
+  (without overwriting the cache) and reports matching UIDs, series agreement to 0.01, ZoI links and built counts.
 * **`wb-run`** (`seft/wb/run.py`):
   1. merges fragments of one waterbody (same `area_ored` and yearly series, polygons within about 30 m; WB-01),
      drops waterbodies under 0.05 ha, joins each zone of influence on `wb_id` or, where the zone layer lacks
@@ -461,12 +492,12 @@ python -m seft.cli wb-census           # compare with the Water Body Census fiel
      Tehsil layers overlap at borders, so each waterbody is kept once, in the tehsil whose boundary holds its
      centre; one whose centre lies in a tehsil outside the run is kept for lookups by id only (`outside_run`) and
      left out of the bundles, the year reference and the pools;
-  2. takes the scored MWS of each district from `data/computed/<state>/<district>/mws.json.gz` (scoring and
+  2. takes the scored MWS of each district from `data/computed/<state>/<district>/mws.parquet` (scoring and
      saving them first when they are missing or out of date; the watershed pipeline with the published pools),
      and gives each waterbody its home MWS's context dimensions, archetype shares and variables;
   3. adds village fishery and irrigation-source shares (Mission Antyodaya) and MWS drought years from the cached
      API files, computes the waterbody variables, and scores signals, roles and rules (`knowledge/waterbody/`);
-  4. saves each district's scored waterbodies in `data/computed/<state>/<district>/waterbody.json.gz` (read by the
+  4. saves each district's scored waterbodies in `data/computed/<state>/<district>/waterbody.parquet` (read by the
      library), and writes the atlas bundles `data/computed/atlas/waterbody/index.json` (knowledge, districts,
      firing rates, pooled thresholds) and `w_<district>.json` (`--merge` keeps districts this run does not cover;
      `--no-web` skips the bundles).
@@ -503,7 +534,7 @@ get the new links.
 ```bash
 python -m seft.cli impact-build-registry --id atecf_desilting --layers swb_layers.csv --zoi zoi_layers.csv \
        [--name "..."] [--role test|reference|coverage] [--scope tehsil|district] [--refresh-locations]
-python -m seft.cli wb-fetch            # the tehsils the builder added (API data and waterbody layers)
+python -m seft.cli wb-fetch            # the tehsils the builder added (API data and waterbodies)
 python -m seft.cli wb-run --merge      # waterbody atlas bundles for them (MWS context for the averages)
 python -m seft.cli run --merge         # watershed atlas bundles for them (the waterbody pages need these too)
 python -m seft.cli impact-link         # link registry records to atlas waterbodies
@@ -556,7 +587,7 @@ summer cropping, multi-cropped and cropped shares, corrected after construction 
 against a background of its micro-watershed's cropping without the fields of other new ponds.
 
 ```bash
-python -m seft.cli wb-fetch            # waterbody layers, cropping intensity and kharif drought of every tehsil
+python -m seft.cli wb-fetch            # waterbodies, cropping intensity and kharif drought of every tehsil
 python -m seft.cli wb-run --merge      # waterbody atlas bundles (MWS context for the heterogeneity tests)
 python -m seft.cli impact-farmpond     # -> data/computed/impact/farmpond/{records,summary}.json, review.md; atlas/waterbody/fp*.json
 python -m seft.cli impact-validate
@@ -640,7 +671,7 @@ data/
   raw/                API data per tehsil: the example tehsils in git, the rest created by fetch (gitignored)
   registries/         intervention registries (impact module)
   computed/           everything computed, built locally (gitignored; seft/computed.py):
-    <state>/<district>/   saved results of the district: mws.json.gz, waterbody.json.gz, impact.json.gz
+    <state>/<district>/   saved results of the district: mws.parquet, waterbody.parquet, impact.json.gz
     atlas/                the atlas page's JSON bundles: index, d_, v_, waterbody/ (index, w_, impact, imp_, fp, fp_)
     impact/               impact-run and impact-farmpond records, averages and reviews
     priority/, ...        must-ask scores (priority), wb-assess answers, rules-xlsx workbook
@@ -666,7 +697,7 @@ Nothing in `seft/` hard-codes a district, an indicator or a rule. Locations live
 
 ### 3. Shared helpers — `seft/util.py`
 
-Repository root, JSON load/save, `slug` (cache path names) and `gs_slug` (GeoServer layer names, which keep hyphens). `raw_dir(state, district, tehsil)` is `data/raw/<slug>/<slug>/<slug>/`. `iter_locations` walks the locations file.
+Repository root, JSON load/save, `slug` (cache path names) and `gs_slug` (GeoServer layer names, which keep hyphens). `raw_dir(state, district, tehsil)` is `data/raw/<slug>/<slug>/<slug>/`. `iter_locations` walks the locations file. `set_store('json'|'parquet')` selects the raw cache backend (see `seft/store/`).
 
 ### 4. Download — `seft/fetch.py`, `geo.py`, `ingest.py`, `schema.py`, `backfill.py`
 
@@ -683,7 +714,7 @@ Reads each required dataset file in `data/raw/` and prints `missing` / `incomple
 
 ### 6. Cache → one record per MWS — `seft/load.py`
 
-This is the join step. For each tehsil it reads the cached JSON files, aliases datasets (`lulc_vector` → `lulc`, `hydrological_annual` → `hydro`, …), turns yearly columns into numpy series on 2017–2024, and builds village tables. An MWS that straddles tehsils appears in several responses, sometimes with different values (CS-63); `load_district` keeps the copy from the home tehsil (largest village-area overlap) and records the others in `tehsils`. Village census and livestock values are apportioned to MWS by intersection area for indicators, and each village is assigned to the MWS it overlaps most for the cluster list.
+This is the join step. For each tehsil it reads through `seft.store` (GeoParquet under `data/store/` by default, or JSON under `data/raw/`), aliases datasets (`lulc_vector` → `lulc`, `hydrological_annual` → `hydro`, …), turns yearly columns into numpy series on 2017–2024, and builds village tables. An MWS that straddles tehsils appears in several responses, sometimes with different values (CS-63); `load_district` keeps the copy from the home tehsil (largest village-area overlap) and records the others in `tehsils`. Village census and livestock values are apportioned to MWS by intersection area for indicators, and each village is assigned to the MWS it overlaps most for the cluster list.
 
 ### 7. Expression language — `seft/expr.py`
 

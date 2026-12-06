@@ -10,18 +10,13 @@ Writes docs/results/census/:
   detail.csv      one row per waterbody with census fields: atlas type, roles, rule statuses and census fields
   comparison.json the same numbers as the report, for scripts
 """
-import collections, csv, gzip, json, statistics as st
+import collections, csv, json, statistics as st
 from pathlib import Path
-from ..util import ROOT, load_json, raw_dir, iter_locations
+from ..util import ROOT, load_json, iter_locations
+from .keep import CENSUS_FIELDS
 from .run import score_all
 
 OUT = ROOT / 'docs' / 'results' / 'census'
-CENSUS_FIELDS = ['ref_water_body_type_id_name', 'water_body_nature_name', 'water_body_ownership_name',
-                 'ref_water_body_in_use_id_name', 'ref_reason_water_body_in_use_id1_name', 'reason_water_body_in_use_name2',
-                 'reason_water_body_in_use_name3', 'scheme_status_reason_name', 'filled_up_storage_name',
-                 'filled_up_storage_space_name', 'storage_capacity_water_body_original', 'storage_capacity_water_body_present',
-                 'ref_water_body_under_repair_renovation_restoration_id_name', 'ref_selection_id_water_body_encroached_name',
-                 'ref_selection_id_wua_exists_name', 'renovation_year', 'construcion_year']
 USES = ('ref_reason_water_body_in_use_id1_name', 'reason_water_body_in_use_name2', 'reason_water_body_in_use_name3')
 
 def _tf(x): return {'True': True, '1.0': True, 'False': False, '0.0': False}.get(x)
@@ -30,13 +25,16 @@ def _num(x):
     except (TypeError, ValueError): return None
 
 def census_fields(cfg):
+    from ..store import get_store
     C = {}
+    store = get_store()
     for s, d, t in iter_locations(cfg):
-        p = raw_dir(s, d, t) / 'swb_layers.json.gz'
-        if not p.exists(): continue
-        with gzip.open(p, 'rt', encoding='utf-8') as f:
-            for w in json.load(f)['waterbodies']:
-                if w.get('census_id') not in (None, 'NA'): C[str(w.get('UID', w.get('wb_id')))] = w
+        doc = store.waterbody_layers(s, d, t)
+        if not doc:
+            continue
+        for w in doc.get('waterbodies') or []:
+            if w.get('census_id') not in (None, 'NA'):
+                C[str(w.get('UID', w.get('wb_id')))] = w
     return C
 
 def _uses(c): return {c.get(u) for u in USES} - {None}

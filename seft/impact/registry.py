@@ -262,9 +262,9 @@ def _fragments(state, district, tehsils):
     from shapely.geometry import shape
     out = []
     for t in tehsils:
-        p = raw_dir(state, district, t) / 'swb_layers.json.gz'
-        if not p.exists(): continue
-        with gzip.open(p, 'rt', encoding='utf-8') as f: doc = json.load(f)
+        from ..store import get_store
+        doc = get_store().waterbody_layers(state, district, t)
+        if not doc: continue
         for w in doc['waterbodies']:
             if w.get('geom'):
                 try: out.append((str(w.get('UID', w.get('wb_id'))), t, shape(w['geom'])))
@@ -288,7 +288,8 @@ def link(doc, cfg=None, bodies=None, log=print):
     stats = defaultdict(int)
     for (s, d), rs in by.items():
         ent = next((x for x in cfg['districts'] if x['state'] == s and x['district'] == d), None)
-        tehs = [t for t in (ent or {}).get('tehsils', []) if (raw_dir(s, d, t) / 'swb_layers.json.gz').exists()]
+        from ..store.presence import has_waterbodies
+        tehs = [t for t in (ent or {}).get('tehsils', []) if has_waterbodies(s, d, t)]
         if not tehs:
             stats['district not cached'] += len(rs); continue
         # Only records in cached tehsils are (re)linked; the others keep their link, so that linking with part of

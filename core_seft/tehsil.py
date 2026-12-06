@@ -70,19 +70,34 @@ def mws_row(r, kn, spec, keys, district):
     }
 
 
-def tehsil_mws(session, state, district, tehsil, fetch=True):
+def _mws_touching(session, state, district, tehsil, fetch=True):
+    """MWS records that touch this tehsil. Uses the parquet tehsil filter when the district is not in memory."""
     tehs = session._tehsils_for_query('tehsil', state, district, tehsil=tehsil, fetch=fetch)
-    recs, _, _, _ = session._score_mws(state, district, tehs, fetch=fetch)
+    session._ensure(state, district, tehs, fetch=fetch, layers=False)
+    cached = session._cached_tehsils(state, district)
+    v = session._stamp_ok(session._mws, (state, district), 'mws', cached)
+    if v is not None:
+        recs = v[0]
+    else:
+        from seft.computed_pq import records_for_tehsil
+        recs = records_for_tehsil(state, district, 'mws', tehsil, cached, session.knowledge_dir)
+        if recs is not None:
+            return recs
+        recs, _, _, _ = session._district_mws(state, district)
+    return [r for r in recs if tehsil in (r.get('tehsils') or [r.get('tehsil')])]
+
+
+def tehsil_mws(session, state, district, tehsil, fetch=True):
+    recs = _mws_touching(session, state, district, tehsil, fetch=fetch)
     kn = session._knowledge()
     spec = note_rules('watershed').get('mws'); keys = note_keys(spec)
     rows = []
     for r in recs:
-        if tehsil in (r.get('tehsils') or [r.get('tehsil')]):
-            row = mws_row(r, kn, spec, keys, district)
-            # home: the tehsil holding most of its village area (seft.load), the only tehsil whose rollup counts it;
-            # shared: it straddles the boundary and its home is a neighbouring tehsil
-            row['in_tehsil'] = 'home' if r.get('tehsil') == tehsil else 'shared'
-            rows.append(row)
+        row = mws_row(r, kn, spec, keys, district)
+        # home: the tehsil holding most of its village area (seft.load), the only tehsil whose rollup counts it;
+        # shared: it straddles the boundary and its home is a neighbouring tehsil
+        row['in_tehsil'] = 'home' if r.get('tehsil') == tehsil else 'shared'
+        rows.append(row)
     rows.sort(key=lambda x: (x['in_tehsil'] != 'home', x['uid']))
     out = _header(session, 'mws', state, district, tehsil, rows)
     out['n_home'] = sum(x['in_tehsil'] == 'home' for x in rows)
@@ -175,11 +190,25 @@ def wb_row(b, K, pools, works, spec, keys, pa):
     }
 
 
+def _wb_in_tehsil(session, state, district, tehsil, fetch=True):
+    tehs = session._tehsils_for_query('tehsil', state, district, tehsil=tehsil, fetch=fetch)
+    session._ensure(state, district, tehs, fetch=fetch, layers=True)
+    cached = session._cached_tehsils(state, district, 'waterbody')
+    v = session._stamp_ok(session._wb, (state, district), 'waterbody', cached)
+    if v is not None:
+        bodies = [b for b in v if b.get('tehsil') == tehsil]
+    else:
+        from seft.computed_pq import records_for_tehsil
+        bodies = records_for_tehsil(state, district, 'waterbody', tehsil, cached, session.knowledge_dir)
+        if bodies is None:
+            bodies = [b for b in session._district_wb(state, district) if b.get('tehsil') == tehsil]
+    return [b for b in bodies if not b.get('outside_run')]
+
+
 def tehsil_waterbodies(session, state, district, tehsil, fetch=True):
     from seft.wb.score import load_knowledge
     from seft.util import atlas_wb_pools
-    tehs = session._tehsils_for_query('tehsil', state, district, tehsil=tehsil, fetch=fetch)
-    bodies = [b for b in session._score_wb(state, district, tehs, fetch=fetch) if b.get('tehsil') == tehsil]
+    bodies = _wb_in_tehsil(session, state, district, tehsil, fetch=fetch)
     K = load_knowledge(); pools = atlas_wb_pools() or {}
     pa = K['questions']['assessment'].get('positive_at', 0.5)
     works = session._works(district, fetch=fetch)

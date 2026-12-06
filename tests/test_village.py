@@ -17,8 +17,10 @@ class VillageRule(unittest.TestCase):
         self.assertEqual(len(rows), 1)                                    # none reaches 10%: the largest only
 
 
-@unittest.skipUnless((ROOT / 'data' / 'raw' / 'jharkhand' / 'godda' / 'basantrai' / 'village_geometries.json.gz').exists(),
-                     'Godda village outlines not cached')
+@unittest.skipUnless(
+    (ROOT / 'data' / 'store' / 'village' / 'static' / 'state=jharkhand' / 'district=godda' / 'basantrai.parquet').exists()
+    or (ROOT / 'data' / 'raw' / 'jharkhand' / 'godda' / 'basantrai' / 'village_geometries.json.gz').exists(),
+    'Godda village outlines not cached')
 class VillageAnalyse(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

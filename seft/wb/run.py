@@ -3,7 +3,7 @@
 For every tehsil in the locations file (default config/waterbody/locations.json):
 build waterbodies from the cached GeoServer layers (seft.wb.build), take the home MWS's context from the saved
 watershed results (seft.computed; the watershed pipeline runs when they are missing), score signals, roles and
-rules (seft.wb.score), save each district's waterbodies in data/computed/<state>/<district>/waterbody.json.gz
+rules (seft.wb.score), save each district's waterbodies in data/computed/<state>/<district>/waterbody.parquet
 (seft.computed, read by the library) and write the atlas bundles to data/computed/atlas/waterbody/:
   index.json            knowledge, districts, counts and firing rates
   w_<district>.json     waterbodies of one district for the page
@@ -348,7 +348,8 @@ def main(cfg_path=None, out=None, merge=False, web=True, update_pools=False, log
     from ..util import with_role, pools_doc, write_pools, district_roles
     import datetime
     cfg = load_locations(cfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
-    missing = [(d, t) for s, d, t in iter_locations(cfg) if not (raw_dir(s, d, t) / 'swb_layers.json.gz').exists()]
+    from ..store.presence import has_waterbodies
+    missing = [(d, t) for s, d, t in iter_locations(cfg) if not has_waterbodies(s, d, t)]
     if missing:
         names = ', '.join(f'{d}/{t}' for d, t in missing[:8]) + (' ...' if len(missing) > 8 else '')
         raise SystemExit(f'No waterbody layers for {len(missing)} tehsil(s): {names}\nRun `python -m seft.cli wb-fetch` first.')

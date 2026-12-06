@@ -21,10 +21,14 @@ def geom_path():
 def load_geometry():
     """MWS, village and tehsil geometry keyed 'district/tehsil': the example tehsils kept in git
     (data/geo/geometry_examples.json) overlaid by the local cache that fetch writes (data/geo/geometry_raw.json)."""
-    geo = {}
-    for p in (data_root() / 'geo' / 'geometry_examples.json', geom_path()):
-        if p.exists(): geo.update(load_json(p))
-    return geo
+    from .store import get_store
+    return get_store().geometry_index()
+
+
+def set_store(kind):
+    """'json' | 'parquet'. See seft.store.set_store."""
+    from .store import set_store as _set
+    return _set(kind)
 
 def set_data_root(p):
     """Point the raw cache and geometry at a folder (library use). None restores the repo default."""
@@ -222,13 +226,19 @@ def pool_provenance(tehsils, part):
     teh, fet = {}, {}
     for s, d, t in sorted(tehsils):
         teh.setdefault(d, []).append(t)
-        f = raw_dir(s, d, t) / ('lulc_vector.json' if part == 'mws' else 'swb_layers.json.gz')
-        if not f.exists(): continue
-        try:
-            doc = json.load(gzip.open(f, 'rt', encoding='utf-8')) if f.suffix == '.gz' else load_json(f)
-            day = str(doc.get('fetched') or '')[:10]
-        except Exception:
-            day = ''
+        from .store.presence import _trow
+        trow = _trow(s, d, t) or {}
+        key = 'lulc_vector__fetched' if part == 'mws' else 'swb_layers__fetched'
+        day = str(trow.get(key) or '')[:10]
+        if not day:
+            f = raw_dir(s, d, t) / ('lulc_vector.json' if part == 'mws' else 'swb_layers.json.gz')
+            if not f.exists():
+                continue
+            try:
+                doc = json.load(gzip.open(f, 'rt', encoding='utf-8')) if f.suffix == '.gz' else load_json(f)
+                day = str(doc.get('fetched') or '')[:10]
+            except Exception:
+                day = ''
         if day:
             lo, hi = fet.get(d, [day, day]); fet[d] = [min(lo, day), max(hi, day)]
     return {'tehsils': teh, 'fetched': fet}

@@ -5,26 +5,27 @@ yearly k / kr / krz series) plus, per home MWS, the yearly rainfall and kharif d
 tehsil data and the MWS landscape context (from the waterbody atlas bundles or from records scored in a session).
 """
 import json, math
-from pathlib import Path
 import numpy as np
-from ..util import ROOT, raw_dir, slug, load_json
+from ..util import slug
 
 CTX_KEYS = ('ctx_rainfall', 'ctx_aquifer', 'ctx_terrain', 'ctx_gw_category', 'ctx_canal', 'ctx_cropping', 'dominant_system')
 
 def mws_years(state, district, tehsil):
     """{mws uid: {'rain': {year: mm}, 'drought': {year: weeks}}} from hydrological_annual and croppingdrought_kharif."""
+    from ..store import get_store
+    st = get_store()
     out = {}
-    d = raw_dir(state, district, tehsil)
-    try:
-        for r in load_json(d / 'hydrological_annual.json')['rows']:
-            a = r['annual']; u = r['metadata']['uid']
-            out.setdefault(u, {})['rain'] = {int(t): v for t, v in zip(a['time'], a['precipitation'])}
-    except (FileNotFoundError, KeyError): pass
-    try:
-        for r in load_json(d / 'croppingdrought_kharif.json')['rows']:
-            a = r['annual']; u = r['metadata']['uid']
-            out.setdefault(u, {})['drought'] = {int(t): (a['moderate'][i] or 0) + (a['severe'][i] or 0) for i, t in enumerate(a['time'])}
-    except (FileNotFoundError, KeyError): pass
+    doc = st.dataset(state, district, tehsil, 'hydrological_annual')
+    for r in (doc or {}).get('rows') or []:
+        a = r.get('annual') or {}; u = (r.get('metadata') or {}).get('uid')
+        if u and a.get('time'):
+            out.setdefault(u, {})['rain'] = {int(t): v for t, v in zip(a['time'], a.get('precipitation') or [])}
+    doc = st.dataset(state, district, tehsil, 'croppingdrought_kharif')
+    for r in (doc or {}).get('rows') or []:
+        a = r.get('annual') or {}; u = (r.get('metadata') or {}).get('uid')
+        if u and a.get('time'):
+            mod, sev = a.get('moderate') or [], a.get('severe') or []
+            out.setdefault(u, {})['drought'] = {int(t): (mod[i] or 0) + (sev[i] or 0) for i, t in enumerate(a['time'])}
     return out
 
 def bundle_ctx(district):

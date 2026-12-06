@@ -19,7 +19,8 @@ def apply(path=None, cfg=None):
             s, d, t = names[key]
             p = raw_dir(s, d, t) / (ds + '.json')
             cur = load_json(p) if p.exists() else None
-            if cur and cur.get('complete') and cur['n_rows'] >= len(rows):
+            from .store.presence import dataset_complete
+            if dataset_complete(s, d, t, ds) or (cur and cur.get('complete') and cur['n_rows'] >= len(rows)):
                 continue
             if ds == 'croppingintensity_annual':
                 for r in rows:
@@ -40,6 +41,8 @@ def apply(path=None, cfg=None):
             dump_json({'dataset': ds, 'state': s, 'district': d, 'tehsil': t, 'complete': True, 'n_rows': len(rows),
                        'units': (cur or {}).get('units', {}), 'rows': rows, 'fetched': datetime.date.today().isoformat(),
                        'source': 'geoserver_backfill', 'replaced': None if not cur else {'n_rows': cur['n_rows'], 'complete': cur.get('complete')}}, p)
+            from .store.write import after_fetch
+            after_fetch(s, d, t)
             log.append((d, t, ds, len(rows), None if not cur else cur['n_rows']))
     return log
 

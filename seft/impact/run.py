@@ -11,7 +11,7 @@ from pathlib import Path
 import warnings
 import numpy as np
 warnings.filterwarnings("ignore", category=RuntimeWarning, module=__name__)
-from ..util import ROOT, load_json, raw_dir, slug, knowledge_dir, load_locations
+from ..util import ROOT, load_json, slug, knowledge_dir, load_locations
 from . import registry as REG
 from .notes import rules as load_notes
 from .pool import Pool, pool_years, mws_years, bundle_ctx, CTX_KEYS
@@ -40,7 +40,8 @@ def build_pool(districts, wcfg=None, log=print):
     for s, d in districts:
         e = next((x for x in wcfg['districts'] if x['state'] == s and x['district'] == d), None)
         for t in (e or {}).get('tehsils', []):
-            if not (raw_dir(s, d, t) / 'swb_layers.json.gz').exists(): continue
+            from ..store.presence import has_waterbodies
+            if not has_waterbodies(s, d, t): continue
             bs, _ = build_tehsil(s, d, t, types, log=lambda *a: None); bodies += bs; ms.update(mws_years(s, d, t)); tehs.append((d, t))
         ctx.update(bundle_ctx(d))
     P = Pool(bodies, pool_years(bodies), scope, ctx, ms)

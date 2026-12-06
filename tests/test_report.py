@@ -122,9 +122,10 @@ class ReportKnowledgeTests(unittest.TestCase):
 
 class ReportSessionTests(unittest.TestCase):
     def setUp(self):
-        from seft.util import raw_dir, set_data_root
+        from seft.util import set_data_root
         set_data_root(REPO / 'data')
-        if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'lulc_vector.json').exists():
+        from seft.store.presence import has_mws
+        if not has_mws('Jharkhand', 'Godda', 'Basantrai'):
             self.skipTest('Godda cache not present')
         from core_seft import Session
         self.s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
@@ -242,8 +243,8 @@ class ReportSessionTests(unittest.TestCase):
             self.s.report('district', state='Jharkhand', district='Godda', fetch=False)
 
     def test_waterbody(self):
-        from seft.util import raw_dir
-        if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'swb_layers.json.gz').exists():
+        from seft.store.presence import has_waterbodies
+        if not has_waterbodies('Jharkhand', 'Godda', 'Basantrai'):
             self.skipTest('Godda waterbody layers not present')
         page = self.s.report('waterbody', state='Jharkhand', district='Godda',
                              uid='4327904', persona='officer', fetch=False)

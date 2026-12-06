@@ -1,6 +1,6 @@
 # Plan: waterbody APIs, local storage at scale, faster runs
 
-Written 2 December 2026. Nothing here is implemented yet. Each part below gives what was tested, what was found, and the steps to take. The measurements are from Claude's workspace, with the example tehsils and the 250-tehsil raw cache it holds; timings on a laptop will differ, but the proportions should hold.
+Written 2 December 2026. Part 1 (waterbody APIs), part 2 steps 2–4 (GeoParquet raw cache, 6 December 2026), computed parquet (part 2 step 4 follow-on) and part 3 steps 1–4 (faster runs) are done; the rest of part 3 is not. Each part below gives what was tested, what was found, and the steps to take. The measurements are from Claude's workspace, with the example tehsils and the 250-tehsil raw cache it holds; timings on a laptop will differ, but the proportions should hold.
 
 ## Summary
 
@@ -36,7 +36,9 @@ Basantrai and Boarijor (Godda) and Daund (Pune), all three endpoints, compared w
 - **Speed and size.** The data call takes 15–70 s, almost all of it server time, and is not faster when repeated. Responses: 3.9 MB (Basantrai) to 17 MB (Daund). 81% of the metadata values are "NA" (empty census fields); without them Daund is 3.2 MB. The server gzips when asked: Basantrai drops from 3.9 MB to 0.17 MB with `Accept-Encoding: gzip`. Geometry calls take 2.5–6 s.
 - **Docs and the local MCP server.** The spec's example shows a `zoi_properties` object; the real response puts those fields flat in `metadata`. The local core-stack-public-api MCP server lists the data endpoints but not `get_waterbody_geometries`.
 
-### Steps to switch
+### Steps to switch (done 6 December 2026, 0.5.0)
+
+`seft/wb/api.py` is implemented; the default `wb-fetch` / `Session` source stays GeoServer layers until the API path is checked end to end. `--source api` and `Session(waterbody_source='api')` use the APIs. A cache built from layers needs `wb-fetch --source api --force` to move to the API; results should match to 2 decimals. Step 5 (impact registry linking by UID) is still later: see `docs/plan-waterbody-api-fetcher.md` out of scope.
 
 1. **Fetcher.** Add `seft/wb/api.py` with `fetch_tehsil_api(state, district, tehsil)`:
    - Call `get_waterbodies_data_by_admin` and both geometry layers.
@@ -51,7 +53,7 @@ Basantrai and Boarijor (Godda) and Daund (Pune), all three endpoints, compared w
    - In `build.match_zoi`, take the ZoI from the same record when `source` is `api-v2`; keep the location match only for old caches.
    - In `merge_fragments`, skip merging (one record per UID).
    - `cropable_ever` reads `total_cropable_area_ever_hydroyear` first. The name now has no year span, so it no longer breaks each year.
-4. **CLI and library.** `wb-fetch --source api|layers` (default api) and `Session.fetch_tehsils(..., include='waterbody')` use the API. The workspace can now fetch waterbodies, since port 8443 is no longer needed. Keep `--source layers` for one release.
+4. **CLI and library.** `wb-fetch --source api|layers` (default layers) and `Session(waterbody_source=...)`. `--source api` does not need port 8443.
 5. **Impact registry.**
    - Where a registry work has a waterbody UID (or its point falls in a waterbody polygon from the geometry API), take the ZoI series from `get_waterbody_data` or the tehsil cache instead of `registry.zoi_for`.
    - Ask CoRE Stack for the registry's `wb_id` so the point lookup can go.
@@ -123,12 +125,9 @@ Use geoparquet in the cs-geodata layout, so one format serves us now and the CoR
 ### Steps
 
 1. **Agree the layout** with the cs-geodata author: entity folders `mws`, `waterbody`, `village`, `tehsil`, each with `static`, `annual` and `sub-annual`, and the same column names and admin lists. Partition by state and district rather than basin for the local cache, since we fetch and refresh by tehsil.
-2. **Converter** `seft/store.py`:
-   - API JSON → parquet per entity and table (zstd, Bloom filter on the key), appended per tehsil and deduplicated on the key.
-   - Only the columns the knowledge pack uses go into the hot tables; full API responses stay as gzipped JSON in an `_raw/` folder, or are dropped behind a flag.
-   - `seft.cli store-migrate` converts an existing cache.
-3. **Reader behind one interface.** `seft/load.py` gets a `Store` with `mws(district)`, `villages(district)`, `waterbodies(district)` and `geometry(district)`. There are two backends, the JSON cache and parquet; the parquet one uses Polars directly and core-lens when installed (`pip install core-seft[lens]`). Pipeline code does not change.
-4. **Computed results** go to parquet too: one row per entity with the stress, pathway and signal columns, and nested lists as JSON strings. The stamps stay in a small JSON sidecar. Atlas bundles stay JSON for the browser.
+2. **Converter** `seft/store.py`: **done** (as `seft/store/`, 6 December 2026). API JSON → parquet per entity and table (zstd, GeoParquet 1.1, Hilbert order). Shared MWS kept per tehsil (no dedup). `store-migrate` converts an existing cache. Fetch is parquet-only (`--json` dual-writes).
+3. **Reader behind one interface.** **done.** `seft/load.py` reads through `Store` (`JsonStore` / `ParquetStore`). Parquet rebuilds the JSON document shapes for identity; core-lens is not used. Default backend is parquet (`SEFT_STORE=json` or `Session(store='json')` for the files under `data/raw/`).
+4. **Computed results** go to parquet: **done** (`mws.parquet` / `waterbody.parquet`; atlas bundles stay JSON). The stamps stay in a small JSON sidecar.
 5. **Bump `requires-python` to 3.12** only when core-lens becomes a hard dependency; keep it optional until then.
 6. **Ask CoRE Stack** to run cs-geodata for all active tehsils and publish the output (S3 or HTTPS), including the waterbody ZoI fields and the datasets in the list above. core-seft can then read remote geoparquet by district and drop most of the local cache.
 7. **Measure.** Repeat the Godda and Pune timings and the cache size after the switch; target under 2 GB for 1,000 tehsils.

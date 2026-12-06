@@ -154,9 +154,10 @@ class SessionOfflineTests(unittest.TestCase):
         self.assertEqual(b['wb_id'], 99)
 
     def test_mws_scope_is_tehsil_not_district(self):
-        from seft.util import raw_dir, set_data_root
+        from seft.util import set_data_root
         set_data_root(REPO / 'data')
-        if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'lulc_vector.json').exists():
+        from seft.store.presence import has_mws
+        if not has_mws('Jharkhand', 'Godda', 'Basantrai'):
             self.skipTest('Godda cache not present')
         from core_seft import Session
         s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
@@ -167,9 +168,10 @@ class SessionOfflineTests(unittest.TestCase):
         self.assertLess(len(ts), len(s._tehsils('Jharkhand', 'Godda')))
 
     def test_analyse_cached_godda_mws(self):
-        from seft.util import raw_dir, set_data_root, ROOT
+        from seft.util import set_data_root
         set_data_root(REPO / 'data')
-        if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'lulc_vector.json').exists():
+        from seft.store.presence import has_mws
+        if not has_mws('Jharkhand', 'Godda', 'Basantrai'):
             self.skipTest('Godda cache not present')
         from core_seft import Session
         s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),
@@ -194,9 +196,10 @@ class SessionOfflineTests(unittest.TestCase):
         self.assertIsNotNone(r2.diff)
 
     def test_analyse_cached_godda_waterbody(self):
-        from seft.util import raw_dir, set_data_root, ROOT
+        from seft.util import set_data_root
         set_data_root(REPO / 'data')
-        if not (raw_dir('Jharkhand', 'Godda', 'Basantrai') / 'swb_layers.json.gz').exists():
+        from seft.store.presence import has_waterbodies
+        if not has_waterbodies('Jharkhand', 'Godda', 'Basantrai'):
             self.skipTest('Godda waterbody layers not present')
         from core_seft import Session
         s = Session(data_dir=str(REPO / 'data'), knowledge_dir=str(REPO / 'knowledge'),

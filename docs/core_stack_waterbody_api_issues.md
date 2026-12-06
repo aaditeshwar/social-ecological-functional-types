@@ -12,6 +12,15 @@ Severity:
 - **Medium**: forced a workaround or left a result ambiguous.
 - **Low**: cosmetic or documentation.
 
+**OpenAPI vs response (2 Dec 2026).** The spec example nests ZoI fields in a `zoi_properties` object. The live
+`get_waterbodies_data_by_admin` / `get_waterbody_data` responses put `zoi_radius`, `zoi_area` and
+`total_cropable_area_ever_hydroyear` flat in `metadata`. Geometry is a separate call (`get_waterbody_geometries`,
+`layer=waterbody` or `layer=zoi`). `seft/wb/api.py` codes against the live shape.
+
+**UID and `wb_id` (2 Dec 2026).** On Basantrai (484) and Daund (2,137) every record has `metadata.UID == metadata.wb_id`,
+and that id is the GeoServer layer `UID` and the ZoI feature `UID` / `wb_id`. The fetcher logs any record where they
+differ.
+
 Clarified by the CoRE Stack team (22 Nov 2026), so not logged as issues:
 - `k`, `kr` and `krz` are the percentages of the waterbody's area that held water in kharif, in kharif and rabi, and in kharif, rabi and zaid.
 - The zone of influence is a radius in metres around the waterbody that grows with the logarithm of its size.

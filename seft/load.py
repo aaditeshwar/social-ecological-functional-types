@@ -9,7 +9,7 @@ import json
 import re
 from collections import defaultdict
 import numpy as np
-from .util import raw_dir, load_json, ROOT
+from .util import ROOT
 from .expr import Namespace, NAN
 from .schema import normalise_row, village_row, live_key
 
@@ -84,21 +84,27 @@ def _series(annual, col):
         return [m.get(y) for y in YEARS]
     return np.array([NAN if m.get(y) is None else float(m.get(y)) for y in YEARS])
 
-def _read(p, name):
-    f = p / f'{name}.json'
-    if not f.exists(): return None
-    return load_json(f)
+def _read(state, district, tehsil, name):
+    from .store import get_store
+    return get_store().dataset(state, district, tehsil, name)
 
 def load_tehsil_bio(state, district, tehsil):
     """Biophysical records for every MWS listed in one tehsil's datasets."""
-    p = raw_dir(state, district, tehsil)
+    from .store import schema as S
+    if S.parquet_path('mws', 'static', state, district, tehsil).exists():
+        from .store.columnar import load_tehsil_bio as _pq
+        return _pq(state, district, tehsil)
+    return _load_tehsil_bio_docs(state, district, tehsil)
+
+def _load_tehsil_bio_docs(state, district, tehsil):
+    """JSON-document path (JsonStore, or tests that reconstruct documents)."""
     mws = defaultdict(lambda: {a: Namespace() for a in list(ALIASES.values()) + ['canal', 'gc', 'mine', 'vill', 'vtop', 'vmax'] + EXTRA_ALIASES})
     present = {}
     for ds, alias in ALIASES.items():
-        d = _read(p, ds)
+        d = _read(state, district, tehsil, ds)
         if not d:
             alt = next((n for n, o in RENAMED.items() if o == ds), None)
-            d = _read(p, alt) if alt else None
+            d = _read(state, district, tehsil, alt) if alt else None
         present[alias] = bool(d and d['rows'])
         if not d: continue
         for r in d['rows']:
@@ -118,7 +124,7 @@ def load_tehsil_bio(state, district, tehsil):
                 ns['n'] = 1; ns['imputed_zero'] = True
     # canals and green credit are one row per item
     for alias, ds in (('canal', 'canal'), ('gc', 'green_credit'), ('mine', 'mining')):
-        d = _read(p, ds)
+        d = _read(state, district, tehsil, ds)
         if d is None and alias == 'mine':      # not fetched: unknown, not zero
             for uid in list(mws): mws[uid][alias]['n'] = NAN
             continue
@@ -133,7 +139,7 @@ def load_tehsil_bio(state, district, tehsil):
                 mws[uid][alias]['projects'] = sorted({i.get('project_name') for i in items if i.get('project_name')})
     # newer flat MWS datasets
     for ds, alias in FLAT_MWS.items():
-        d = _read(p, ds)
+        d = _read(state, district, tehsil, ds)
         if not d: continue
         for r in d['rows']:
             uid = _uid_of(r)
@@ -146,14 +152,14 @@ def load_tehsil_bio(state, district, tehsil):
                 if 'fire_count_per_year' not in mws[uid]['fire']:
                     mws[uid]['fire']['fire_count_per_year'] = 0.0
     # rivers: one row per river reach crossing the MWS; connectivity: lists of upstream MWS
-    d = _read(p, 'river')
+    d = _read(state, district, tehsil, 'river')
     if d:
         cnt = defaultdict(int)
         for r in d['rows']:
             u = _uid_of(r)
             if u: cnt[u] += 1
         for uid in mws: mws[uid]['river']['n'] = cnt.get(uid, 0)
-    d = _read(p, 'mws_connectivity')
+    d = _read(state, district, tehsil, 'mws_connectivity')
     if d:
         for r in d['rows']:
             u = _uid_of(r)
@@ -178,10 +184,16 @@ def load_tehsil_bio(state, district, tehsil):
     return out
 
 def load_tehsil_villages(state, district, tehsil):
-    p = raw_dir(state, district, tehsil)
-    inter = _read(p, 'mws_intersect_villages')
-    soc = _read(p, 'social_economic_indicator')
-    lv = _read(p, 'livestock')
+    from .store import schema as S
+    if S.parquet_path('links', 'mws_village', state, district, tehsil).exists():
+        from .store.columnar import load_tehsil_villages as _pq
+        return _pq(state, district, tehsil)
+    return _load_tehsil_villages_docs(state, district, tehsil)
+
+def _load_tehsil_villages_docs(state, district, tehsil):
+    inter = _read(state, district, tehsil, 'mws_intersect_villages')
+    soc = _read(state, district, tehsil, 'social_economic_indicator')
+    lv = _read(state, district, tehsil, 'livestock')
     for D in (inter, soc, lv):
         if D: D['rows'] = [village_row(r) for r in D['rows']]
     socd = {int(r['village_id']): r for r in (soc or {}).get('rows', []) if r.get('village_id') is not None}
@@ -200,7 +212,7 @@ def load_tehsil_villages(state, district, tehsil):
             pairs.append((r['mws_uid'], int(k), float(v.get('area_intersect') or 0)))
     flat = {}
     for ds, alias in FLAT_VILLAGE.items():
-        d = _read(p, ds)
+        d = _read(state, district, tehsil, ds)
         flat[alias] = {}
         for r in (d or {}).get('rows', []):
             vid = _vid_of(r)

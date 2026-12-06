@@ -27,7 +27,7 @@ and left out of accuracy, precision and recall.
 import csv, json, math, re
 from collections import defaultdict, OrderedDict
 from pathlib import Path
-from .util import ROOT, load_json, dump_json, raw_dir
+from .util import ROOT, load_json, dump_json
 
 GT_DIR = ROOT / 'config' / 'groundtruth'
 OUT_DIR = ROOT / 'docs' / 'results' / 'groundtruth'
@@ -78,10 +78,11 @@ def _cfg(triples):
             'districts': [{'state': s, 'district': d, 'tehsils': ts, 'roles': ['groundtruth']} for (s, d), ts in by.items()]}
 
 def _uids_in(state, district, tehsil):
-    f = raw_dir(state, district, tehsil) / 'lulc_vector.json'
-    if not f.exists(): return set()
+    from .store import get_store
+    d = get_store().dataset(state, district, tehsil, 'lulc_vector')
+    if not d: return set()
     out = set()
-    for r in load_json(f).get('rows', []):
+    for r in d.get('rows') or []:
         u = (r.get('metadata') or {}).get('uid') if isinstance(r.get('metadata'), dict) else None
         u = u or r.get('uid') or r.get('UID')
         if u: out.add(str(u))
