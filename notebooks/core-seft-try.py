@@ -1,6 +1,25 @@
+from pathlib import Path
+
 from core_seft import Session
 
-s = Session(data_dir="data")          # a new folder next to this script, filled by fresh fetches
+# git clone: the example GeoParquet under data/store (no API key).
+# pip install core-seft, script copied elsewhere: fetch into ./data next to this file
+# (needs CORE_STACK_API_KEY on the first miss).
+try:
+    HERE = Path(__file__).resolve().parent
+except NameError:
+    HERE = Path.cwd()
+ROOT = next((p for p in [HERE, *HERE.parents]
+             if (p / 'knowledge' / 'manifest.json').exists() and (p / 'data' / 'store').exists()), None)
+DATA = (ROOT / 'data') if ROOT else (HERE / 'data')
+
+s = Session(data_dir=DATA)
+if not any((DATA / 'store').glob('**/*.parquet')) and not s.api_key:
+    raise SystemExit(
+        f'No cached CoRE Stack data at {DATA} and CORE_STACK_API_KEY is not set.\n'
+        'In a git clone this script uses data/store. After a pip-only install, set the key '
+        '(see docs/core-seft.md) so Godda/Basantrai and Pune/Daund can be fetched.'
+    )
 
 # --- Godda / Basantrai ---
 r = s.analyse("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", uid="12_313813")

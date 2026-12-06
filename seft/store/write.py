@@ -213,6 +213,56 @@ def _sort_geo(rows):
     return rows
 
 
+def _seed_parquet(state, district, tehsil):
+    """Existing parquet tables for this tehsil, so a later after_fetch (waterbody layers,
+    village outlines, one-dataset back-fill) overlays JSON instead of wiping MWS rows."""
+    tpath = S.parquet_path('tehsil', 'static', state, district, tehsil)
+    trow = None
+    if tpath.exists():
+        rows = _read_table(tpath).to_pylist()
+        trow = rows[0] if rows else None
+    trow = {**(trow or {}), **_admin(state, district, tehsil)}
+
+    mws_static = {}
+    p = S.parquet_path('mws', 'static', state, district, tehsil)
+    if p.exists():
+        for r in _read_table(p).to_pylist():
+            uid = r.get('mws_id')
+            if uid:
+                r['mws_id'] = str(uid)
+                mws_static[str(uid)] = r
+
+    annual_ix = {}
+    p = S.parquet_path('mws', 'annual', state, district, tehsil)
+    if p.exists():
+        for r in _read_table(p).to_pylist():
+            uid, y = r.get('mws_id'), r.get('year')
+            if uid is not None and y is not None:
+                annual_ix[(str(uid), int(y))] = r
+
+    sub_ix = {}
+    p = S.parquet_path('mws', 'sub-annual', state, district, tehsil)
+    if p.exists():
+        for r in _read_table(p).to_pylist():
+            uid, y, season = r.get('mws_id'), r.get('year'), r.get('season')
+            if uid is not None and y is not None and season:
+                sub_ix[(str(uid), int(y), season)] = r
+
+    vill_static = {}
+    p = S.parquet_path('village', 'static', state, district, tehsil)
+    if p.exists():
+        for r in _read_table(p).to_pylist():
+            vid = r.get('village_id')
+            if vid is not None:
+                vill_static[int(vid)] = r
+
+    links = []
+    p = S.parquet_path('links', 'mws_village', state, district, tehsil)
+    if p.exists():
+        links = _read_table(p).to_pylist()
+    return trow, mws_static, annual_ix, sub_ix, vill_static, links
+
+
 def _put_geom(row, shapely_g, encoded=None, bbox=None):
     row['geometry'] = geom_to_wkb(shapely_g)
     if encoded is not None:
@@ -224,14 +274,14 @@ def _put_geom(row, shapely_g, encoded=None, bbox=None):
 
 
 def write_tehsil(state, district, tehsil, store=None):
-    """Read this tehsil's JSON (and geometry) and write its parquet files."""
+    """Write this tehsil's parquet from JSON, keeping tables already in parquet when a
+    later fetch (layers, village outlines, back-fill) only has some JSON files left."""
     js = store or JsonStore()
-    trow = _admin(state, district, tehsil)
-    mws_static, annual_ix, sub_ix = {}, {}, {}
-    vill_static, links = {}, []
+    trow, mws_static, annual_ix, sub_ix, vill_static, links = _seed_parquet(state, district, tehsil)
     cols_seen = defaultdict(dict)
 
     def mws(uid):
+        uid = str(uid)
         return mws_static.setdefault(uid, {'mws_id': uid, **_admin(state, district, tehsil)})
 
     def note(table, name, field, unit=None, typ=None):
@@ -329,6 +379,7 @@ def write_tehsil(state, district, tehsil, store=None):
     doc = js.dataset(state, district, tehsil, S.LINKS)
     _meta(trow, S.LINKS, doc)
     if doc:
+        links = []
         for r in doc.get('rows') or []:
             uid = r.get('mws_uid') or _uid(r)
             if not uid:

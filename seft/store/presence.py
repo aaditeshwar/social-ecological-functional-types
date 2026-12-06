@@ -13,7 +13,10 @@ def _trow(state, district, tehsil):
 
 
 def has_mws(state, district, tehsil):
-    if S.parquet_path('mws', 'static', state, district, tehsil).exists():
+    """True when MWS datasets are cached. A geometry-only parquet left by a layers
+    after_fetch (JSON already dropped) does not count — analyse would skip every uid."""
+    trow = _trow(state, district, tehsil)
+    if trow and trow.get('lulc_vector__present'):
         return True
     return (raw_dir(state, district, tehsil) / 'lulc_vector.json').exists()
 

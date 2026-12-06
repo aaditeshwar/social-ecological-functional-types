@@ -126,6 +126,51 @@ class StoreRoundTrip(unittest.TestCase):
 
 
 class StoreWrite(unittest.TestCase):
+    def test_after_fetch_layers_keeps_mws_parquet(self):
+        """Parquet-only fetch drops dataset JSON; a later waterbody after_fetch must not
+        rebuild MWS tables from geometry alone (UnknownEntity on analyse/report)."""
+        from seft.util import set_data_root
+        from seft.store import schema as S
+        from seft.store.presence import dataset_complete
+        from seft.store.pqio import read_table
+        from seft.store.read import set_no_json, set_store
+        from seft.store.write import after_fetch
+        s, d, t = 'Jharkhand', 'Godda', 'Basantrai'
+        uid = '12_313813'
+        src_geo = REPO / 'data' / 'geo' / 'geometry_examples.json'
+        layers = REPO / 'data' / 'raw' / 'jharkhand' / 'godda' / 'basantrai' / 'swb_layers.json.gz'
+        store_src = REPO / 'data' / 'store'
+        if not list(store_src.glob('**/basantrai.parquet')) or not layers.exists():
+            self.skipTest('example store or swb_layers missing')
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for p in store_src.glob('**/basantrai.parquet'):
+                dest = tmp / 'store' / p.relative_to(store_src)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(p, dest)
+            (tmp / 'geo').mkdir()
+            shutil.copy(src_geo, tmp / 'geo' / 'geometry_examples.json')
+            raw = tmp / 'raw' / 'jharkhand' / 'godda' / 'basantrai'
+            raw.mkdir(parents=True)
+            shutil.copy(layers, raw / 'swb_layers.json.gz')
+            set_data_root(tmp)
+            set_store('parquet')
+            set_no_json(True)
+            try:
+                before = {str(r['mws_id']): r.get('lulc__area') or r.get('area_ha')
+                          for r in read_table(S.parquet_path('mws', 'static', s, d, t)).to_pylist()}
+                self.assertTrue(before.get(uid), f'{uid} missing from example parquet')
+                after_fetch(s, d, t)
+                got = {str(r['mws_id']): r.get('lulc__area') or r.get('area_ha')
+                       for r in read_table(S.parquet_path('mws', 'static', s, d, t)).to_pylist()}
+                self.assertEqual(got.get(uid), before[uid])
+                self.assertTrue(dataset_complete(s, d, t, 'lulc_vector'))
+                self.assertTrue(S.parquet_path('waterbody', 'static', s, d, t).exists())
+            finally:
+                set_no_json(False)
+                set_store('parquet')
+                set_data_root(None)
+
     def test_write_tehsil_round_trip(self):
         from seft.util import set_data_root
         from seft.store.write import write_tehsil
