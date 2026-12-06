@@ -83,6 +83,12 @@ print(t.identity, t.mix["dominant"])
 d = s.analyse("district", state="Jharkhand", district="Godda")
 print(d.identity, d.mix["dominant"])
 
+# scoring columns (variable names used in rules and signals, including computed shares and context)
+row = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813")
+print(row["f_crop"], row["rain_norm"], row["share_groundwater_irrigated"], row["ctx_aquifer"])
+wb_row = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id=wb_uid)
+print(wb_row["k_fill"], wb_row.get("mws_f_crop"))
+
 # village: census code; the micro-watersheds it falls in
 v = s.analyse("village", state="Jharkhand", district="Godda", uid=357120)
 print(v.intro_note)
@@ -142,6 +148,19 @@ come from every cached tehsil of the district plus the waterbody's own tehsil; f
 for waterbodies near a tehsil edge. The first call in a district estimates every registered work there and saves
 the estimates (see below); later calls, in this or a later session, read them. A district with no registered work
 needs no estimation.
+
+## Data dump
+
+`s.data(kind, state=, district=, id=)` returns a JSON-serializable dict of one entity's scoring columns: the same names rules and signals read, including computed indicators, `ctx_*` classes and `share_*` mix shares. It uses the same locate/fetch path as `analyse` (`tehsil=`, `fetch=`, `answers=`, `recompute=`). `uid=` is an alias of `id=`. `kind="wb"` is `waterbody`.
+
+```python
+row = s.data("mws", state="Jharkhand", district="Godda", tehsil="Basantrai", id="12_313813")
+print(row["f_crop"], row["rain_norm"], row["share_groundwater_irrigated"], row["ctx_aquifer"])
+wb = s.data("wb", state="Jharkhand", district="Godda", tehsil="Basantrai", id="4264443")
+print(wb["k_fill"], wb["retention_kr"], wb.get("mws_f_crop"), wb.get("share_groundwater_irrigated"))
+```
+
+An MWS dump has identity (`kind`, `id`/`uid`, state, district, tehsil, area), every non-series id from `knowledge/variables.json` (plus `rain_factor` and any other scalar in `ind`), `ctx_<dimension>` and `share_<system>`. A waterbody dump has the ids in `knowledge/waterbody/variables.json` (from `vars` and type fields) plus the home MWS columns (`mws_*`, `share_*`, `ctx_*`). It is not the `analyse` envelope: no notes, questions or schemes.
 
 Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=..., api_key=...)`.
 
@@ -393,8 +412,8 @@ State, district and tehsil strings must match CoRE Stack `get_active_locations` 
 
 Under `notebooks/` (repo only, not required on `pip install`):
 
-1. `01_analyse_mws.ipynb` — mix, **intro_note**, notes, answers/diff
-2. `02_analyse_waterbody.ipynb` — type, roles, intro_note, **waterbody-impact**
+1. `01_analyse_mws.ipynb` — mix, **intro_note**, notes, answers/diff, **data** dump
+2. `02_analyse_waterbody.ipynb` — type, roles, intro_note, **data** dump, **waterbody-impact**
 3. `03_district_and_tehsil.ipynb`
 4. `04_fetch_and_knowledge.ipynb`
 5. `05_impact_and_predict.ipynb` — `predict_impact`, `site_suitability`

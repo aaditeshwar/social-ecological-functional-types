@@ -15,11 +15,13 @@ from seft.interventions import load_interventions
 from . import __version__
 from .errors import CacheMiss, UnknownEntity, KnowledgeError
 from .knowledge import bundled_knowledge, pack_version, min_library, parse_ver, refresh as refresh_pack
-from .present import present_mws, present_waterbody, rollup, mws_diff
+from .present import present_mws, present_waterbody, rollup, mws_diff, dump_mws, dump_waterbody
 from .report import REPORT_KINDS, build as build_report
 
 _DEFAULT = None
 KINDS = ('district', 'tehsil', 'mws', 'waterbody', 'waterbody-impact', 'village')
+DATA_KINDS = ('mws', 'waterbody')
+_KIND_ALIAS = {'wb': 'waterbody'}
 LAYERS_FILE = 'swb_layers.json.gz'
 
 
@@ -57,6 +59,13 @@ def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator
     return _DEFAULT.report(kind, state=state, district=district, tehsil=tehsil, uid=uid, persona=persona,
                            answers=answers, fetch=fetch, include=include, detail=detail,
                            embed_maps=embed_maps, map_timeout=map_timeout, recompute=recompute)
+
+
+def data(kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True, recompute=False):
+    if _DEFAULT is None:
+        configure()
+    return _DEFAULT.data(kind, state=state, district=district, tehsil=tehsil, id=id, uid=uid,
+                         answers=answers, fetch=fetch, recompute=recompute)
 
 
 class Session:
@@ -669,6 +678,51 @@ class Session:
                     home = None
         return present_waterbody(b, K, home, versions, answers=answers, detail=detail,
                                  A=kn['A'], C=kn['C'], CC=kn.get('CC'), works=self._works(district, fetch=fetch).get(str(b.get('wb_id'))))
+
+    def data(self, kind, *, state, district, tehsil=None, id=None, uid=None, answers=None,
+             fetch=True, recompute=False):
+        """JSON dump of one entity's scoring columns: variables.json ids, computed extras, ctx_* and share_*.
+
+        kind is 'mws' or 'waterbody' ('wb'). Pass id= (uid= is the same as analyse). Same locate/fetch as analyse."""
+        self._recompute, self._fresh = bool(recompute), set()
+        try:
+            return self._data(kind, state=state, district=district, tehsil=tehsil, id=id, uid=uid,
+                              answers=answers, fetch=fetch)
+        finally:
+            self._recompute, self._fresh = False, set()
+
+    def _data(self, kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True):
+        kind = _KIND_ALIAS.get(kind, kind)
+        if kind not in DATA_KINDS:
+            raise UnknownEntity(f'data kind must be one of {DATA_KINDS} (or "wb"), not {kind!r}')
+        if not state or not district:
+            raise UnknownEntity('data requires state= and district=')
+        eid = uid if uid is not None else id
+        if eid is None:
+            raise UnknownEntity(f'kind="{kind}" requires id= (or uid=)')
+        if id is not None and uid is not None and str(id) != str(uid):
+            raise UnknownEntity('id= and uid= disagree')
+        self._activate()
+        kn = self._knowledge()
+        versions = self._versions()
+        tehsils = self._tehsils_for_query(kind, state, district, tehsil=tehsil, uid=eid, fetch=fetch)
+        if kind == 'mws':
+            recs, _, _, meta = self._score_mws(state, district, tehsils, fetch=fetch)
+            r = self._find_mws(recs, eid, state, district)
+            if answers:
+                r, _, _ = self._apply_answers(r, answers, meta.get('pools') or atlas_mws_pools() or {})
+            return dump_mws(r, kn['V'], kn['A'], kn['C'], versions)
+        self._score_wb(state, district, tehsils, fetch=fetch)
+        b = self._find_wb(self._district_wb(state, district), eid, state, district)
+        from seft.wb.score import load_knowledge
+        K = load_knowledge()
+        if answers:
+            from seft.wb.assess import assess
+            R = assess(b, answers, K, atlas_wb_pools() or {}, K['types'])
+            b = dict(b)
+            b['type'] = R['type']
+            b['type_data'] = R['type_data']
+        return dump_waterbody(b, K, versions)
 
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
                answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):
