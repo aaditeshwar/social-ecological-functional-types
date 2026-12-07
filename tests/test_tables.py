@@ -67,6 +67,24 @@ class Tables(unittest.TestCase):
             self.assertIn(k, Y.column_names)
         self.assertEqual(sorted(set(Y.column('year').to_pylist())), list(range(2017, 2025)))
         self.assertIn(b'year_note', Y.schema.metadata)
+        # every series variable of variables.json is a column, equal to its sum of ci.* parts
+        from seft.indicators import load_variables
+        series = [v for v in load_variables() if v.get('series')]
+        constant = {'nrega_present'}            # a 0/1 flag per MWS, not a yearly series
+        for v in series:
+            if v['id'] in constant:
+                self.assertNotIn(v['id'], Y.column_names)
+                continue
+            self.assertIn(v['id'], Y.column_names)
+            self.assertEqual(str(Y.schema.field(v['id']).type), 'double')
+            parts = [x.strip() for x in v['expr'].split('+')]
+            self.assertTrue(all(x.startswith('ci.') for x in parts), v['expr'])
+            for row in Y.to_pylist():
+                vals = [row[x] for x in parts]
+                if row[v['id']] is None or any(x is None for x in vals):
+                    continue
+                self.assertAlmostEqual(row[v['id']], sum(vals), places=6)
+        self.assertEqual(Y.column('irr_ts').null_count < Y.num_rows, True)
         S = self.s.table('mws', 'Basantrai', grain='season', as_='rows')
         self.assertEqual({x['season'] for x in S}, {'kharif', 'rabi', 'zaid'})
         self.assertEqual(len(S), 3 * Y.num_rows)
@@ -108,6 +126,9 @@ class Tables(unittest.TestCase):
         self.assertEqual(S['share_rainfed_dryland']['group'], 'system share')
         Y = {d['name']: d for d in self.s.schema('mws', 'year', 'Basantrai')}
         self.assertEqual(Y['hydro.precipitation']['unit'], 'mm')
+        self.assertEqual((Y['irr_ts']['label'], Y['irr_ts']['unit'], Y['irr_ts']['group'], Y['irr_ts']['source']),
+                         ('Area cropped outside kharif (series)', 'ha', 'cropping', 'knowledge/variables.json'))
+        self.assertTrue(Y['crop_ts']['expr'].startswith('ci.single_cropped_area'))
         self.assertIn('2017 is 2017-18', Y['year']['description'])
         W = {d['name']: d for d in self.s.schema('waterbody', 'year', 'Basantrai')}
         self.assertEqual(W['krz']['unit'], '%')

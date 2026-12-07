@@ -208,7 +208,7 @@ def _miss_message(p, have, what):
 
 
 # ---------------------------------------------------------------------------------------------------- tables
-TABLE_FORMAT = 1
+TABLE_FORMAT = 2         # 2: series variables of variables.json on the year grain
 
 
 def build_table(session, kind, places, grain, conditions, fetch, meta):
@@ -327,6 +327,13 @@ def _mws_rows(r, kn, versions, grain, conditions):
     out = []
     if grain == 'year':
         series = {}
+        # the series SEFT derives (variables.json, series: true; crop_ts, irr_ts, dbl_ts), under their ids.
+        # A series variable that is one value for the whole record (nrega_present, a 0/1 flag) is not a series
+        # here and stays off the year grain.
+        for v in kn['V']:
+            a = env.get(v['id']) if v.get('series') else None
+            if isinstance(a, np.ndarray) and a.shape == (len(years),):
+                series[v['id']] = a
         for ns in NAMESPACES:
             block = env.get(ns)
             if not isinstance(block, dict):

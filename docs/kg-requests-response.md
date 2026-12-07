@@ -121,6 +121,23 @@ These are the same results that `analyse()` and the atlas report; nothing is sco
 
 - **Fixing the 10 s in your data folder.** Run `python -m seft.cli run --examples` (or one `s.table(...)`) once against it. After that, scripts start from the saved results.
 
+## Follow-up: series variables on the year grain (CORE_SEFT_REQUESTS_2.md)
+
+- **Done in 0.5.4.** Every `series: true` variable of `knowledge/variables.json` is a column of `table(..., grain="year")` under its id:
+  - `crop_ts`: net cropped area;
+  - `irr_ts`: area cropped outside kharif;
+  - `dbl_ts`: double and triple cropped area.
+- **Values.** They are the values SEFT already computes (the same as `data(detail=True)`), aligned with `year`, as float columns. Each equals the sum of its `ci.*` parts on the same row.
+- **Schema.** `schema(..., grain="year")` gives each one:
+  - its label (for `irr_ts`, "Area cropped outside kharif (series)", so it is not read as irrigation);
+  - unit `ha`;
+  - group `cropping`;
+  - its `variables.json` expression;
+  - source `knowledge/variables.json`.
+- **`nrega_present` is kept off the year grain.** It is a 0/1 flag per micro-watershed, so it is not a series in the data. Its `series: true` mark in `variables.json` is unchanged, so the knowledge pack needs no change for this. The rule for consumers is therefore: every series variable except `nrega_present` is on the year grain.
+- **Saved tables.** The saved-table format moved to 2, so year tables saved by the first 0.5.4 build are rebuilt on the next call.
+- **Tests.** `tests/test_tables.py` checks that each series variable is a double column of the year grain and equals the sum of its `ci.*` parts, row by row, and that the schema has the right label, unit, group and source.
+
 ## Left in the experiment code
 
 As the requests say:
