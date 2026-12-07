@@ -134,7 +134,7 @@ These are the same results that `analyse()` and the atlas report; nothing is sco
   - group `cropping`;
   - its `variables.json` expression;
   - source `knowledge/variables.json`.
-- **`nrega_present` is kept off the year grain.** It is a 0/1 flag per micro-watershed, so it is not a series in the data. Its `series: true` mark in `variables.json` is unchanged, so that the knowledge pack stays at 0.5.3. The rule for consumers is therefore: every series variable except `nrega_present` is on the year grain.
+- **`nrega_present` is kept off the year grain.** It is a 0/1 flag per micro-watershed, so it is not a series in the data. Its `series: true` mark in `variables.json` is unchanged, so the knowledge pack needs no change for this. The rule for consumers is therefore: every series variable except `nrega_present` is on the year grain.
 - **Saved tables.** The saved-table format moved to 2, so year tables saved by the first 0.5.4 build are rebuilt on the next call.
 - **Tests.** `tests/test_tables.py` checks that each series variable is a double column of the year grain and equals the sum of its `ci.*` parts, row by row, and that the schema has the right label, unit, group and source.
 
