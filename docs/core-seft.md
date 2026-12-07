@@ -170,6 +170,33 @@ print(wb_full["years"], wb_full["k"], wb_full["zoi"]["cropping_intensity"])
 
 An MWS dump has identity (`kind`, `id`/`uid`, state, district, tehsil, area), every non-series id from `knowledge/variables.json` (plus `rain_factor` and any other scalar in `ind`), `ctx_<dimension>` and `share_<system>`. With `detail=True` it also has `years`, series helpers (`crop_ts`, …), and the dataset aliases used in expressions (`lulc`, `ci`, `hydro`, `hseas`, `swb`, `drought`, `nrega`, …) as nested objects whose yearly columns are lists. A waterbody dump has the ids in `knowledge/waterbody/variables.json` (from `vars` and type fields) plus the home MWS columns (`mws_*`, `share_*`, `ctx_*`). With `detail=True` it also has `years`, `k` / `kr` / `krz` / `water_area`, `zoi`, centroid, villages and the other record fields.
 
+With `detail=True`, yearly series are lists of numbers aligned with `years` (before 0.5.4 they came out as text).
+
+## Tables across places
+
+`s.table(...)` returns one flat table of micro-watersheds or waterbodies over several places, built from the same saved results as `data()` and `analyse()`. `s.places()` lists what is cached, and `s.schema(...)` describes the table's columns.
+
+```python
+s.places()                                   # [{state, district, tehsil, mws, waterbody}, ...] of every cached tehsil
+T = s.table("mws", ["Godda", ("Maharashtra", "Pune", "Baramati")])          # pyarrow.Table, one row per MWS
+Y = s.table("mws", "Godda", grain="year", as_="polars")                     # one row per MWS and year
+S = s.table("mws", "Basantrai", grain="season", as_="pandas")              # one row per MWS, year and season
+C = s.table("mws", "Pune", conditions=True, columns=["dg_share", "groundwater.over_extraction__holds"])
+W = s.table("waterbody", "Godda", grain="year")                            # water_area, k, kr, krz by year
+cols = s.schema("mws", "year", "Godda")      # [{name, dtype, unit, label, description, group, values, expr, source}]
+```
+
+- **places**: `None` (everything cached), or one or a list of a district, tehsil or state name, `(state, district)` or `(state, district, tehsil)`. Names are matched without regard to case, spaces or underscores. A name that is a district in two states (Aurangabad) needs `(state, district)`. A miss raises `CacheMiss` naming the closest cached places (`('Pune', 'Pune')` → `('Maharashtra', 'Pune')`). `fetch=True` fetches an exact `(state, district[, tehsil])` that is not cached yet.
+- **grain**: `entity` has the `data()` columns, with the id as `mws_id` (or `wb_id`). `year` has one row per entity and agricultural year, with each yearly series as a number column named as in SEFT expressions (`hydro.precipitation`, `drought.moderate`, `ci.cropping_intensity`, `hseas.et_kharif`). `season` (MWS only) has one row per entity, year and season (`kharif`, `rabi`, `zaid`), with `hseas.precipitation`, `hseas.et`, `hseas.runoff`, `hseas.delta_g`, `hseas.g` and `swb.area`. Every grain carries `state`, `district`, `tehsil`, `tehsils`, `ctx_*`, `share_*` and `dominant_system`, so yearly work needs no join back. Waterbody years run to 2025, MWS years to 2024.
+- **year** is the agricultural year keyed by its first calendar year: 2017 is 2017-18. Datasets with calendar-year labels (land use, kharif drought, NREGA works) are placed on the agricultural year that starts in that calendar year. The table metadata (`year_note`) says the same.
+- **A micro-watershed that crosses tehsils** is one row per district: `tehsil` is its main tehsil and `tehsils` lists all of them. Asking for a tehsil matches on `tehsils`, so border micro-watersheds are kept.
+- **conditions=True** adds the SEFT outcome of every rule and pathway: `<id>__holds` (true when triggered, null when it cannot be judged), `__status`, `__intensity`, and for MWS `__severity` and `__posterior`. `signals_on` lists the signals that fired as `{id, kind, grade}`. These are the results `analyse()` reports, not a new scoring.
+- **columns=[...]** keeps those columns plus the keys. An unknown name raises `UnknownColumn` with the nearest names by spelling. The error also says when the name is a column of another grain (`hydro.precipitation` on the entity grain), or a category value rather than a column (`canal_present` → `ctx_canal == 'canal_present'`).
+- **as_**: `arrow` (default), `polars`, `pandas` or `rows`.
+- **Speed**: each district's table is saved under `computed/<state>/<district>/table_*.parquet`. It is used again while the district's saved results and the library version are unchanged, so a new process loads Godda and Pune (1,493 micro-watersheds) in under a second.
+
+`schema()` builds its rows from `variables.json`, `contexts.json`, `archetypes.json` and the table itself, so it matches the data. `values` lists the categories present in those places (for example `ctx_aquifer`: `alluvium`, `hard_rock`).
+
 Module-level `analyse(...)` is the same after `core_seft.configure(data_dir=..., api_key=...)`.
 
 Every call needs **state and district** (CoRE Stack spelling). Tehsil is required for `kind="tehsil"`. For MWS and waterbody, pass **both** `tehsil=` and `uid=` — that is the call that downloads one tehsil on a miss. Omitting `tehsil=` still works if that uid is already in `data_dir`. `analyse` never searches India for a uid. CoRE Stack tehsil layers overlap: a waterbody fetched under `tehsil="Basantrai"` may be assigned to a neighbour (the polygon that holds its centre). Lookup is by `uid` across the district, so that still returns the waterbody; `r.tehsil` is the assigned tehsil. When that tehsil's layers are not cached, the waterbody is kept for such lookups only (marked `outside_run`, its tehsil spelled as in the locations files) and left out of tehsil and district summaries, the year reference, the pools and the atlas bundles; it is counted once its own tehsil is fetched.

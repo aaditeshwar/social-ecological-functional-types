@@ -728,6 +728,66 @@ class Session:
             b['type_data'] = R['type_data']
         return dump_waterbody(b, K, versions, detail=detail)
 
+    # ------------------------------------------------------------------ flat tables across places
+    def places(self, as_='rows'):
+        """Every cached tehsil: rows {state, district, tehsil, mws, waterbody} (mws/waterbody: data cached).
+        as_: 'rows' (default), 'arrow', 'polars' or 'pandas'."""
+        from . import tables as TB
+        rows = TB.cached_places(self)
+        if as_ == 'rows':
+            return rows
+        return TB.convert(TB.to_arrow(rows, {}), self._check_format(as_))
+
+    def table(self, kind='mws', places=None, *, grain='entity', conditions=False, columns=None, fetch=False,
+              as_='arrow'):
+        """One flat table of micro-watersheds (kind='mws') or waterbodies (kind='waterbody') across places.
+
+        places: None (every cached place), or one or a list of: a district, tehsil or state name; (state, district);
+          (state, district, tehsil). Names are matched to the cache (Session.places()); a miss raises CacheMiss
+          naming the closest cached places.
+        grain: 'entity' (one row per MWS or waterbody, the data() columns), 'year' (one row per entity and
+          agricultural year, every yearly series as a number column named as in SEFT expressions, e.g.
+          hydro.precipitation), 'season' (MWS only: one row per MWS, year and season, hseas.* and swb.area).
+          Every grain carries state, district, tehsil, tehsils, ctx_* and share_*.
+        conditions=True adds the SEFT outcome of every condition: <id>__holds, __status, __intensity (and for
+          MWS __severity, __posterior), plus signals_on (list of {id, kind, grade}).
+        columns: keep only these (plus the key columns); unknown names raise UnknownColumn with the nearest names.
+        fetch=True fetches an exact (state, district[, tehsil]) that is not cached yet.
+        as_: 'arrow' (pyarrow.Table, default), 'polars', 'pandas' or 'rows' (list of dicts).
+        A micro-watershed that crosses tehsils is one row per district: tehsil is its main tehsil, tehsils all of
+        them, and asking for a tehsil matches on tehsils. Table metadata (arrow) carries kind, grain, the year
+        convention and the library and knowledge versions."""
+        from . import tables as TB
+        as_ = self._check_format(as_)
+        tbl = self._table(kind, places, grain, conditions, fetch)
+        if columns:
+            tbl = TB.select_columns(tbl, list(columns), {'wb': 'waterbody'}.get(kind, kind), grain)
+        return TB.convert(tbl, as_)
+
+    def schema(self, kind='mws', grain='entity', places=None, *, conditions=False):
+        """The columns of table(kind, places, grain=grain, conditions=conditions), one dict each:
+        {name, dtype, unit, label, description, group, values (categories present), expr, source}.
+        Built from variables.json, contexts.json, archetypes.json and the table itself."""
+        from . import tables as TB
+        kind = {'wb': 'waterbody'}.get(kind, kind)
+        tbl = self._table(kind, places, grain, conditions, False)
+        return TB.schema_rows(self, kind, grain, tbl)
+
+    def _table(self, kind, places, grain, conditions, fetch):
+        from . import tables as TB
+        self._activate()
+        versions = self._versions()
+        meta = {'kind': {'wb': 'waterbody'}.get(kind, kind), 'grain': grain, 'year_note': TB.YEAR_NOTE,
+                'library_version': versions['library'], 'knowledge_version': versions['knowledge']}
+        return TB.build_table(self, kind, places, grain, conditions, fetch, {k: str(v) for k, v in meta.items()})
+
+    @staticmethod
+    def _check_format(as_):
+        from .tables import FORMATS
+        if as_ not in FORMATS:
+            raise ValueError(f'as_ must be one of {FORMATS}, not {as_!r}')
+        return as_
+
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
                answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):
         """Briefing HTML/JSON for one MWS or waterbody. Calls analyse; does not change its contract.

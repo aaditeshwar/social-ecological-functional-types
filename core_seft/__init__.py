@@ -1,12 +1,12 @@
 """core-seft: on-demand analysis of CoRE Stack micro-watersheds, waterbodies, tehsils and districts."""
-__version__ = "0.5.3"
+__version__ = "0.5.4"
 
-from .errors import CacheMiss, CoreSeftError, KnowledgeError, UnknownEntity
+from .errors import CacheMiss, CoreSeftError, KnowledgeError, UnknownColumn, UnknownEntity
 from .session import Session, analyse, configure, predict_impact, site_suitability, report, data
 from .types import AnalyseResult, ReportResult
 __all__ = [
     "Session", "analyse", "configure", "predict_impact", "site_suitability", "report", "data",
     "AnalyseResult", "ReportResult",
-    "CacheMiss", "CoreSeftError", "KnowledgeError", "UnknownEntity",
+    "CacheMiss", "CoreSeftError", "KnowledgeError", "UnknownColumn", "UnknownEntity",
     "__version__",
 ]

@@ -15,3 +15,10 @@ class UnknownEntity(CoreSeftError):
 
 class KnowledgeError(CoreSeftError):
     """Knowledge pack missing, incompatible, or below this library's min_library."""
+
+
+class UnknownColumn(CoreSeftError, KeyError):
+    """A column asked for (Session.table(columns=...)) is not in the table; the message lists the nearest names."""
+
+    def __str__(self):
+        return self.args[0] if self.args else ''
