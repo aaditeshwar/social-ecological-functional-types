@@ -16,13 +16,15 @@ def jsonable(x):
         if math.isnan(x) or math.isinf(x):
             return None
         return x
+    if isinstance(x, dict):
+        return {k: jsonable(v) for k, v in x.items()}
+    if hasattr(x, 'tolist') and hasattr(x, 'shape') and getattr(x, 'shape', ()) != ():
+        return jsonable(x.tolist())          # numpy arrays: lists of numbers, not their printed form
     if hasattr(x, 'item') and not isinstance(x, (bytes, bytearray)):
         try:
             return jsonable(x.item())
         except Exception:
             pass
-    if isinstance(x, dict):
-        return {k: jsonable(v) for k, v in x.items()}
     if isinstance(x, (list, tuple)):
         return [jsonable(v) for v in x]
     return str(x)
@@ -61,6 +63,10 @@ def _detail_value(x, depth=0):
         return jsonable(x)
     if depth > 6:
         return jsonable(x)
+    # dicts first: dataset namespaces (seft.expr.Namespace) answer any attribute, so the array test below
+    # would take them for arrays and print their series as strings
+    if isinstance(x, dict):
+        return {str(k): _detail_value(v, depth + 1) for k, v in x.items()}
     if hasattr(x, 'tolist') and hasattr(x, 'dtype') and hasattr(x, 'shape'):
         try:
             return jsonable(x.tolist())

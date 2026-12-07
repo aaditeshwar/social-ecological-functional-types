@@ -5,7 +5,40 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 
 
-class StoreRoundTrip(unittest.TestCase):
+def _migrated_root():
+    """Temp data root holding Basantrai's tracked raw JSON and a parquet store built from it.
+
+    The committed example parquets come from a later fetch than the committed JSON,
+    so the JSON->parquet round trip is checked on a fresh conversion, not on data/store."""
+    from seft.util import set_data_root
+    from seft.store.cmd import _one_migrate
+    tmp = Path(tempfile.mkdtemp(prefix='seft-store-'))
+    src = REPO / 'data'
+    shutil.copytree(src / 'raw' / 'jharkhand' / 'godda' / 'basantrai', tmp / 'raw' / 'jharkhand' / 'godda' / 'basantrai')
+    shutil.copytree(src / 'geo', tmp / 'geo')
+    for f in ('locations.json',):
+        if (src / f).exists():
+            shutil.copy(src / f, tmp / f)
+    tok = set_data_root(tmp)
+    from seft.store.read import _store_kind
+    kt = _store_kind.set(_store_kind.get())
+    _one_migrate(('Jharkhand', 'Godda', 'Basantrai'))
+    _store_kind.reset(kt)
+    return tmp, tok
+
+
+class StoreRoundTripFresh(unittest.TestCase):
+    """JSON and parquet compared on one conversion of the tracked JSON."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp, cls.tok = _migrated_root()
+
+    @classmethod
+    def tearDownClass(cls):
+        from seft.util import _data_root
+        _data_root.reset(cls.tok)
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
     def test_json_to_parquet_documents(self):
         from seft.store import JsonStore, ParquetStore
         from seft.store import schema as S
@@ -22,6 +55,19 @@ class StoreRoundTrip(unittest.TestCase):
         self.assertEqual(len(wa.get('waterbodies') or []), len(wb.get('waterbodies') or []))
         self.assertEqual(wa.get('fetched'), wb.get('fetched'))
 
+
+    def test_stamps_unchanged_by_backend(self):
+        from seft.store import JsonStore, ParquetStore
+        js, ps = JsonStore(), ParquetStore()
+        for part in ('mws', 'waterbody'):
+            a = js.tehsil_mtime('Jharkhand', 'Godda', 'Basantrai', part)
+            b = ps.tehsil_mtime('Jharkhand', 'Godda', 'Basantrai', part)
+            self.assertEqual(a, b)
+            self.assertTrue(a)
+
+
+
+class StoreRoundTrip(unittest.TestCase):
     def test_geoparquet_metadata(self):
         from seft.store import schema as S
         from seft.store.pqio import read_schema
@@ -89,15 +135,6 @@ class StoreRoundTrip(unittest.TestCase):
         shared = a & b
         self.assertTrue(shared, 'example tehsils should share MWS rows')
         self.assertTrue(shared <= a and shared <= b)
-
-    def test_stamps_unchanged_by_backend(self):
-        from seft.store import JsonStore, ParquetStore
-        js, ps = JsonStore(), ParquetStore()
-        for part in ('mws', 'waterbody'):
-            a = js.tehsil_mtime('Jharkhand', 'Godda', 'Basantrai', part)
-            b = ps.tehsil_mtime('Jharkhand', 'Godda', 'Basantrai', part)
-            self.assertEqual(a, b)
-            self.assertTrue(a)
 
     def test_missing_dataset_none(self):
         from seft.store import JsonStore, ParquetStore

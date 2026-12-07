@@ -123,8 +123,8 @@ In `seft/wb/build.py`:
 - `core_seft/session.py`:
   - `fetch_tehsils(..., include='waterbody')` and `fetch_district` use `fetch_tehsil_api`.
   - Add `Session(waterbody_source='layers')`, accepting `'api'`.
-- `seft/wb/layers.py`: keep it, with a module note that it is the fallback, to be removed in the release after
-  next.
+- `seft/wb/layers.py`: keep it as a supported source. Both `--source api` and `--source layers` stay, with
+  `layers` as the default.
 - `tehsil_mtime` in `seft/computed.py` already treats `swb_layers.json.gz` as a waterbody input. Make sure the
   new `swb_response.json.gz` is also excluded from the MWS stamp, like `LAYERS_FILE`. Otherwise a waterbody
   re-fetch makes the watershed results stale.
@@ -164,7 +164,6 @@ In `seft/wb/build.py`:
 ## Out of scope
 
 - Using `get_waterbody_data` per waterbody in batch runs. It is for one-off lookups in the library.
-- Removing the layer fetcher. That comes one release later.
 - Impact registry linking (`seft/impact/registry.py`, `zoi_for`), to be done later. The registry layers use a
   different waterbody ID from the tehsil-wise layers and the API, so registry records cannot be matched on `UID`.
   `impact-link` keeps its current location-based matching against the registry's own ZoIs. A later change could:
@@ -177,4 +176,5 @@ In `seft/wb/build.py`:
 ## Release
 
 Bump to 0.5.0 (cache source changes, though the format does not). Note in the changelog that a waterbody
-re-fetch (`wb-fetch --force`) is needed to move a cache from layers to the API, and that results should match.
+re-fetch with `wb-fetch --source api --force` moves a cache from layers to the API, that results should match,
+and that both sources stay supported.
