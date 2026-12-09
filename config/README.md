@@ -24,7 +24,10 @@
   `groundtruth` command from `final_ground_truth.json`; `add --role groundtruth` appends to it.
 * `impact/locations.json` — districts of the waterbody-impact module, with roles `reference` (untreated
   waterbodies here form the published reference distributions), `test` (results reviewed for decisions; now
-  Pune and Amaravati) and `coverage` (fetched for control pools or on demand). `impact-build-registry --role`
+  Pune and Amaravati) and `coverage` (fetched for control pools or on demand). `reference` and `test` districts
+  are the training sample of the desilting module (cross-place averages, `review.md`, `impact-model`); works
+  elsewhere are assessed wherever their tehsil is cached in `waterbody/locations.json`, whether or not the
+  district is listed here. `impact-build-registry --role`
   sets the role of districts it adds; it also adds their tehsils to `waterbody/locations.json` as `coverage`.
 * `impact/aliases.json` — district and tehsil names in registry layers that `get_active_locations` spells
   differently (`"Maharashtra/Beed": "Bid"`). Add an entry when `impact-build-registry` reports a name unresolved.

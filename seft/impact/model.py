@@ -127,8 +127,9 @@ def ds_features(area_ha, volume_m3, catchment_ha, stream_order, rainfall, wtype,
     return [1.0, math.log1p(area_ha or 0), min(depth, 3.0), math.log1p(catchment_ha or 0), float(stream_order or 0)] + \
            [float(rainfall == r) for r in DS_RAIN[1:]] + [float(wtype == t) for t in types[1:]]
 
-def build_desilting_model(web=None, version='', log=print):
-    """From the atlas's desilting bundles (data/computed/atlas/waterbody imp_*.json and w_*.json)."""
+def build_desilting_model(web=None, version='', log=print, districts=None):
+    """From the atlas's desilting bundles (data/computed/atlas/waterbody imp_*.json and w_*.json). districts: slugs of
+    the training districts (impact districts with the role reference or test); None takes every bundle."""
     from ..util import atlas_dir
     web = Path(web or atlas_dir() / 'waterbody')
     idx = json.loads((web / 'index.json').read_text(encoding='utf-8-sig')); E = idx['env_ids']
@@ -136,6 +137,7 @@ def build_desilting_model(web=None, version='', log=print):
     rows = []
     for p in sorted(web.glob('imp_*.json')):
         b = json.loads(p.read_text(encoding='utf-8')); s = p.stem[4:]
+        if districts is not None and s not in districts: continue
         wp = web / f'w_{s}.json'
         W = {str(w['id']): w for w in json.loads(wp.read_text(encoding='utf-8-sig'))['waterbodies']} if wp.exists() else {}
         for wid, recs in b['waterbodies'].items():

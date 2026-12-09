@@ -125,3 +125,30 @@ def test_notes_panel_covers_page():
     from seft.impact.validate import panel_errors
     from seft.util import load_json, knowledge_dir
     assert panel_errors(load_json(knowledge_dir() / 'impact' / 'notes.json')) == []
+
+
+def test_training_districts_and_sample():
+    """The training sample is the impact districts with the role reference or test; other works are coverage."""
+    from seft.impact.run import training_districts, in_training
+    cfg = {'districts': [{'state': 'S', 'district': 'A', 'tehsils': ['x'], 'roles': ['test']},
+                         {'state': 'S', 'district': 'B', 'tehsils': ['y'], 'roles': ['reference']},
+                         {'state': 'S', 'district': 'C', 'tehsils': ['z'], 'roles': ['coverage']}]}
+    assert training_districts(cfg) == {('S', 'A'), ('S', 'B')}
+    assert in_training({}) and in_training({'sample': 'training'}) and not in_training({'sample': 'coverage'})
+
+
+def test_tehsil_bounds_reuses_cache(tmp_path, monkeypatch):
+    """Bounds are read once per tehsil and reused while the cache's stamp is unchanged."""
+    import seft.impact.registry as R
+    from shapely.geometry import box
+    calls = []
+    monkeypatch.setattr(R, '_fragments', lambda s, d, ts: calls.append(ts) or [('1', ts[0], box(77, 28, 77.1, 28.2))])
+    monkeypatch.setattr(R, '_layer_stamp', lambda s, d, t: 42)
+    import seft.store.presence as P
+    monkeypatch.setattr(P, 'has_waterbodies', lambda s, d, t: True)
+    import seft.util as U
+    monkeypatch.setattr(U, 'computed_dir', lambda: tmp_path)
+    cfg = {'districts': [{'state': 'S', 'district': 'D', 'tehsils': ['T'], 'roles': ['coverage']}]}
+    b1 = R.tehsil_bounds(cfg, log=lambda *a: None); b2 = R.tehsil_bounds(cfg, log=lambda *a: None)
+    assert b1 == b2 == {('S', 'D', 'T'): (77.0, 28.0, 77.1, 28.2)}
+    assert len(calls) == 1

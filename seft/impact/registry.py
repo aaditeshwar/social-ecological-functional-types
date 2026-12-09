@@ -271,9 +271,50 @@ def _fragments(state, district, tehsils):
                 except Exception: pass
     return out
 
+def _layer_stamp(state, district, tehsil):
+    """A stamp that changes when a tehsil's waterbody cache is rewritten."""
+    from ..store import schema as S
+    for p in (S.parquet_path('waterbody', 'static', state, district, tehsil), raw_dir(state, district, tehsil) / S.LAYERS_FILE):
+        try:
+            if p.exists(): return int(p.stat().st_mtime)
+        except Exception: pass
+    return None
+
+def tehsil_bounds(cfg=None, log=print):
+    """{(state, district, tehsil): (minx, miny, maxx, maxy)} of every tehsil of the waterbody locations with cached
+    waterbodies, from its waterbody fragments. Kept in data/computed/impact/tehsil_bounds.json, keyed by the cache's
+    modification time, so only new or re-fetched tehsils are read."""
+    from ..util import computed_dir
+    from ..store.presence import has_waterbodies
+    cfg = cfg or load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
+    path = computed_dir() / 'impact' / 'tehsil_bounds.json'
+    old = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    out, new, n = {}, dict(old), 0          # entries of tehsils outside this run (e.g. --examples) are kept
+    for d in cfg['districts']:
+        for t in d['tehsils']:
+            st, dn = d['state'], d['district']
+            if not has_waterbodies(st, dn, t): continue
+            key = f'{st}|{dn}|{t}'; stamp = _layer_stamp(st, dn, t)
+            if key in old and old[key].get('stamp') == stamp and old[key].get('bounds'):
+                new[key] = old[key]
+            else:
+                fr = _fragments(st, dn, [t]); n += 1
+                if not fr: continue
+                xs = [g.bounds for _, _, g in fr]
+                new[key] = {'stamp': stamp, 'bounds': [min(b[0] for b in xs), min(b[1] for b in xs), max(b[2] for b in xs), max(b[3] for b in xs)]}
+            out[(st, dn, t)] = tuple(new[key]['bounds'])
+    if n:
+        path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(new, indent=0), encoding='utf-8')
+    if n: log(f'  tehsil bounds: {n} tehsil(s) read, {len(out)} cached in all')
+    return out
+
 def link(doc, cfg=None, bodies=None, log=print):
-    """Fill record['waterbody'] for records in cached tehsils. bodies: seft.wb.build records of those districts
-    (to map a fragment to its merged atlas waterbody, its type and whether it passed the size floor)."""
+    """Fill record['waterbody'] by geometry: a record's point inside a cached waterbody fragment, else the nearest
+    fragment within link_max_m, over every tehsil of the waterbody locations with cached waterbodies (whatever the
+    record's state, district and tehsil names say). Names are a check: a link outside the named district is noted in
+    record['link_note']. Records whose points fall near no cached tehsil keep their earlier link (so that linking with
+    part of the cache, e.g. --examples, does not mark them unlinked). bodies: seft.wb.build records (to map a fragment to
+    its merged atlas waterbody, its type and whether it passed the size floor)."""
     from shapely.geometry import Point
     from shapely.strtree import STRtree
     from ..wb.build import build_tehsil
@@ -281,56 +322,72 @@ def link(doc, cfg=None, bodies=None, log=print):
     S = settings(); Q = S['registry_quality']
     types = load_json(knowledge_dir() / 'waterbody' / 'types.json'); scope = {t['id'] for t in types['types'] if t['in_scope']}
     cfg = cfg or load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
-    by = defaultdict(list)
-    for r in doc['interventions']:
-        L = r.get('location') or {}
-        if L.get('district'): by[(L['state'], L['district'])].append(r)
+    BB = tehsil_bounds(cfg, log)
+    pad = Q['link_max_m'] / 111000 * 1.5                     # degrees: a point just outside a tehsil can still link
+    def near(pt):
+        x, y = pt
+        return [k for k, b in BB.items() if b[0] - pad <= x <= b[2] + pad and b[1] - pad <= y <= b[3] + pad]
     stats = defaultdict(int)
-    for (s, d), rs in by.items():
-        ent = next((x for x in cfg['districts'] if x['state'] == s and x['district'] == d), None)
-        from ..store.presence import has_waterbodies
-        tehs = [t for t in (ent or {}).get('tehsils', []) if has_waterbodies(s, d, t)]
-        if not tehs:
-            stats['district not cached'] += len(rs); continue
-        # Only records in cached tehsils are (re)linked; the others keep their link, so that linking with part of
-        # a district cached (e.g. --examples) does not mark them unlinked. Records whose tehsil was not resolved
-        # are linked only when the whole district is cached.
-        whole = len(tehs) == len((ent or {}).get('tehsils', [])) and not examples_only()
-        here = [r for r in rs if (r.get('location') or {}).get('tehsil') in tehs
-                or (whole and not (r.get('location') or {}).get('tehsil'))]
-        if len(here) < len(rs): stats['tehsil not cached'] += len(rs) - len(here)
-        rs = here
-        if not rs: continue
-        frags = _fragments(s, d, tehs)
-        if not frags: continue
-        tree = STRtree([g for _, _, g in frags])
-        fmap = {}
-        Bs = [b for b in (bodies or []) if b.get('district') == d] or [b for t in tehs for b in build_tehsil(s, d, t, types, log=lambda *a: None)[0]]
+    todo, want = [], set()
+    for r in doc['interventions']:
+        pts = [p for p in (r.get('point'), r.get('desilting_point')) if p]
+        ks = sorted({k for p in pts for k in near(p)})
+        if not ks: stats['not near a cached tehsil'] += 1; continue
+        todo.append((r, pts)); want.update(ks)
+    if not todo:
+        log('  linking: ' + ', '.join(f'{k} {v}' for k, v in stats.items())); return stats
+    frags, fmap = [], {}
+    bydist = defaultdict(list)
+    for st, dn, t in sorted(want): bydist[(st, dn)].append(t)
+    for (st, dn), tehs in sorted(bydist.items()):
+        for fid, teh, g in _fragments(st, dn, tehs): frags.append((fid, (st, dn, teh), g))
+        Bs = [b for b in (bodies or []) if b.get('district') == dn and b.get('tehsil') in tehs] or \
+             [b for t in tehs for b in build_tehsil(st, dn, t, types, log=lambda *a: None)[0]]
         for b in Bs:
-            for fid in b.get('fragment_ids') or []: fmap.setdefault(str(fid), b)
-        for r in rs:
-            for k in ('match_far', 'type_out_of_scope', 'below_min_area', 'unlinked'):
-                if k in r['quality_flags']: r['quality_flags'].remove(k)
-            pts = [p for p in (r['point'], r['desilting_point']) if p]
-            hit = None
-            for pt in pts:
-                P = Point(*pt); idx = [i for i in tree.query(P) if frags[i][2].contains(P)]
-                if idx: hit = (idx[0], 0.0, 'point_in_polygon'); break
-            if not hit and pts:
-                P = Point(*pts[0]); i = int(tree.nearest(P)); dm = frags[i][2].distance(P) * 111000
-                if dm <= Q['link_max_m']: hit = (i, dm, 'nearest')
-            if not hit:
-                r['waterbody'] = None; r['quality_flags'].append('unlinked'); stats['unlinked'] += 1; continue
-            fid, teh, _ = frags[hit[0]]; b = fmap.get(fid)
-            r['waterbody'] = {'wb_id': b['wb_id'] if b else None, 'fragment_id': fid, 'state': s, 'district': d, 'tehsil': b['tehsil'] if b else teh,
-                              'type': b.get('type') if b else None, 'area_ha': b.get('area_ha') if b else None,
-                              'match': {'method': hit[2], 'distance_m': round(hit[1], 1)}}
-            if hit[1] > Q['match_far_m']: r['quality_flags'].append('match_far')
-            if not b: r['quality_flags'].append('below_min_area'); stats['below min area'] += 1; continue
-            if b.get('type') not in scope: r['quality_flags'].append('type_out_of_scope')
-            if r['volume_m3'] and b.get('area_ha') and r['volume_m3'] / (b['area_ha'] * 1e4) > Q['max_depth_m'] and 'volume_implausible' not in r['quality_flags']:
-                r['quality_flags'].append('volume_implausible')
-            stats['linked'] += 1
+            for fid in b.get('fragment_ids') or []: fmap.setdefault((st, dn, str(fid)), b)
+    tree = STRtree([g for _, _, g in frags])
+    cached = set(BB)
+    for r, pts in todo:
+        hit = None
+        for pt in pts:
+            P = Point(*pt); idx = [i for i in tree.query(P) if frags[i][2].contains(P)]
+            if idx: hit = (idx[0], 0.0, 'point_in_polygon'); break
+        if not hit:
+            P = Point(*pts[0]); i = int(tree.nearest(P)); dm = frags[i][2].distance(P) * 111000
+            if dm <= Q['link_max_m']: hit = (i, dm, 'nearest')
+        if not hit:
+            # A bounding box is coarse: the point may lie in a neighbouring tehsil that is not cached. Mark the record
+            # unlinked only when its own (named) tehsil is cached; otherwise leave it, and any earlier link, as it was.
+            L = r.get('location') or {}; prev = r.get('waterbody') or {}
+            if (L.get('state'), L.get('district'), L.get('tehsil')) in cached and not (
+                    prev.get('wb_id') and (prev.get('state'), prev.get('district'), prev.get('tehsil')) not in cached):
+                for k in ('match_far', 'type_out_of_scope', 'below_min_area'):
+                    if k in r['quality_flags']: r['quality_flags'].remove(k)
+                r.pop('link_note', None)
+                r['waterbody'] = None
+                if 'unlinked' not in r['quality_flags']: r['quality_flags'].append('unlinked')
+                stats['unlinked'] += 1
+            else:
+                stats['no waterbody within reach in the cached tehsils (left as it was)'] += 1
+            continue
+        for k in ('match_far', 'type_out_of_scope', 'below_min_area', 'unlinked'):
+            if k in r['quality_flags']: r['quality_flags'].remove(k)
+        r.pop('link_note', None)
+        fid, (st, dn, teh), _ = frags[hit[0]]; b = fmap.get((st, dn, fid))
+        r['waterbody'] = {'wb_id': b['wb_id'] if b else None, 'fragment_id': fid, 'state': st, 'district': dn, 'tehsil': b['tehsil'] if b else teh,
+                          'type': b.get('type') if b else None, 'area_ha': b.get('area_ha') if b else None,
+                          'match': {'method': hit[2], 'distance_m': round(hit[1], 1)}}
+        L = r.get('location') or {}
+        if L.get('district') and (L.get('state'), L.get('district')) != (st, dn):
+            r['link_note'] = f"named {L.get('district')}, {L.get('state')}; the point lies in {dn}, {st}"; stats['outside the named district'] += 1
+        elif not L.get('district'):
+            stats['linked without a resolved district'] += 1
+        if hit[1] > Q['match_far_m']: r['quality_flags'].append('match_far')
+        if not b: r['quality_flags'].append('below_min_area'); stats['below min area'] += 1; continue
+        if b.get('type') not in scope: r['quality_flags'].append('type_out_of_scope')
+        if r['volume_m3'] and b.get('area_ha') and r['volume_m3'] / (b['area_ha'] * 1e4) > Q['max_depth_m'] and 'volume_implausible' not in r['quality_flags']:
+            r['quality_flags'].append('volume_implausible')
+        stats['linked'] += 1
     nolo = sum(1 for r in doc['interventions'] if not (r.get('location') or {}).get('district'))
     if nolo: stats['location unresolved'] = nolo
     log('  linking: ' + ', '.join(f'{k} {v}' for k, v in stats.items()))

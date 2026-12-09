@@ -1,5 +1,6 @@
 """New farm ponds: the lined/unlined rule, the waterbody-note fields and the public notes (seft/impact/farmpond.py)."""
 import unittest
+import numpy as np
 from seft.impact import farmpond as F
 from seft.impact.notes import rules
 render = F.render
@@ -52,6 +53,26 @@ class Notes(unittest.TestCase):
         self.assertTrue(t.startswith('30 new farm ponds in Jalna district raised cropping intensity')); self.assertNotIn('{', t)
         o = render('fp_old', F.old_env({'gap': -0.05, 'premium': -0.09, 'corrected': 0.04}, 'farm_pond', {'farm_pond': 'Farm pond'}), rules())
         self.assertIn('+4.0 points may be due to the structure', o)
+
+class TestSharedFit(unittest.TestCase):
+    """With the shared coefficients held fixed, a district's estimates do not depend on ponds of other districts."""
+    def units(self, district, n, seed):
+        rng = np.random.default_rng(seed); NY = 8; out = []
+        for i in range(n):
+            E = int(rng.integers(3, 7)); bg = rng.normal(1.2, 0.1, NY); dwk = rng.integers(0, 6, NY).astype(float)
+            y = 0.3 + 0.7 * bg - 0.01 * dwk + rng.normal(0, 0.02, NY)
+            out.append({'Ei': E, 'district': district, 'y': {'ci': y}, 'bg': {'ci': bg}, 'dwk': dwk})
+        return out
+
+    def test_fixed_beta_isolates_districts(self):
+        from seft.impact.farmpond import fit_imputation
+        A, B = self.units('A', 30, 1), self.units('B', 30, 2)
+        beta = fit_imputation(A, 'ci', 8)['beta']
+        alone = fit_imputation(A, 'ci', 8, beta=beta); both = fit_imputation(A + B, 'ci', 8, beta=beta)
+        for c, v in alone['lam'].items(): self.assertAlmostEqual(v, both['lam'][c], places=6)
+        for k in range(len(A)): self.assertAlmostEqual(alone['a'][k], both['a'][k], places=6)
+        self.assertTrue(np.allclose(both['beta'], beta))
+
 
 if __name__ == '__main__':
     unittest.main()

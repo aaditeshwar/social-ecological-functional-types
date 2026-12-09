@@ -175,7 +175,8 @@ location to a module also adds it, as `coverage`, to the modules it depends on (
   start if a tehsil of its locations file is not cached, and names the command to fix it. `all` is `fetch`,
   `validate` and `run`; `wb-all` is `wb-fetch`, `wb-validate` and `wb-run`.
 * **`add` / `wb-add`** write a district and its tehsils, with `--role`, into a locations file (names exactly as
-  CoRE Stack's `get_active_locations` spells them).
+  CoRE Stack's `get_active_locations` spells them). `--from FILE` adds every district of another locations file.
+  Coverage tehsils added to a pools or ground-truth district go under `coverage_tehsils`, so its sample is unchanged.
 * **`examples`** computes every module from the example tehsils (above); **`atlas`** serves the repository and
   opens the atlas page.
 
@@ -267,8 +268,13 @@ python -m seft.cli wb-add --state ... --district ... --tehsils "..." --role pool
 ```
 
 Adding a role to a district already listed keeps its other roles (a `coverage` district given `pools` becomes
-`pools` only). Tehsils added to a pools district by another module are listed under `coverage_tehsils` and left
-out of its sample (Velhe in Pune's watershed entry).
+`pools` only). Tehsils added as `coverage` to a pools or ground-truth district, by `add`/`wb-add` or by another
+module, are listed under `coverage_tehsils` and left out of its sample (Velhe in Pune's watershed entry); the
+district keeps its roles. Naming such a tehsil again with `--role pools` takes it into the sample.
+
+```bash
+python -m seft.cli wb-add --from my_extra_tehsils.json      # every district of another locations file, as coverage
+```
 
 The pools are computed separately for the three samples:
 
@@ -553,12 +559,21 @@ python -m seft.cli impact-validate
   (`config/README.md`, "Modules depend on each other's locations"). With
   `--zoi`, each record's zone of influence (cropping and fortnightly NDVI, for later outcomes) goes to
   `data/registries/<id>.zoi.json.gz`.
-* **`impact-link`** links each record to an atlas waterbody: the record's point inside a cached waterbody
-  fragment, else the nearest fragment within 100 m. Records get quality flags (`match_far`, `volume_missing`,
-  `volume_implausible`, `type_out_of_scope`, `below_min_area`, `unlinked`); flagged records are assessed but left
-  out of averages.
-* **`impact-run`** (`seft/impact/run.py`, `estimate.py`) builds the pool from every cached tehsil of the impact
-  districts, then for each linked waterbody: up to 10 untreated controls of the same atlas type within 20 km
+* **`impact-link`** links each record to an atlas waterbody by geometry, over every tehsil of the waterbody
+  locations with cached waterbodies, whatever the record's names say: the record's point inside a cached waterbody
+  fragment, else the nearest fragment within 100 m. Only tehsils whose bounding box (kept in
+  `data/computed/impact/tehsil_bounds.json`, refreshed when a tehsil is re-fetched) is near a record are read. A link
+  outside the named district is noted in `link_note`; records whose names were not resolved link too. A record is
+  marked `unlinked` only when its own tehsil is cached; one near no cached tehsil keeps its earlier link. Records get
+  quality flags (`match_far`, `volume_missing`, `volume_implausible`, `type_out_of_scope`, `below_min_area`,
+  `unlinked`); flagged records are assessed but left out of averages.
+* **`impact-run`** (`seft/impact/run.py`, `estimate.py`) assesses every linked work in a cached tehsil. Its pool is
+  every cached tehsil of the districts with such works, plus cached tehsils of other districts within the control
+  radius. **Training sample:** the impact districts with the role `reference` or `test` (`config/impact/locations.json`);
+  averages across places (by type, context, system), comparison groups beyond a district, `review.md` and the
+  desilting prediction model (`impact-model`, refused unless the training districts are cached in full) use only
+  their works. Other works (`"sample": "coverage"`) are assessed the same way, averaged within their district, tehsil
+  and MWS, and listed at the end of `review.md`. For each linked waterbody: up to 10 untreated controls of the same atlas type within 20 km
   (outside its MWS, away from waterbodies treated in the same years; waterbodies treated later count until their
   own work), matched on size, catchment, stream order, rainfall, drought, rabi retention and the weeks of water in
   each pre year; four estimators (DiD over all pre years as headline, rainfall-matched DiD, rainfall-matched post
@@ -612,8 +627,15 @@ python -m seft.cli impact-validate
 * **Other ponds and tanks:** on-stream tanks and village ponds are assessed the same way as exploratory results (their
   benefit can lie downstream or in uses other than crops); river reaches, small on-stream ponds and canal-fed
   waterbodies are not assessed. Every waterbody's panel says why when there is no result (`fp_none`).
-* **Prediction model:** the run also writes `core_seft/models/farmpond.json.gz` for `core_seft.predict_impact`;
-  `impact-model` writes the desilting model (see docs/core-seft.md).
+* **Pools sample and coverage:** every pond of every cached tehsil in `config/waterbody/locations.json` is assessed.
+  The estimator's shared coefficients (MWS background, drought weeks, and the pooled year effects used for thin
+  district-years) come from the waterbody pools sample (pools districts, without their `coverage_tehsils`), published
+  in `knowledge/impact/farmpond_fit.json` and held fixed, so a district's estimates do not change when coverage
+  districts are added. The summary in `review.md` is over the pools sample; coverage ponds are summarised apart.
+* **Prediction model:** `impact-farmpond --update-model` refits the shared coefficients and
+  `core_seft/models/farmpond.json.gz` (for `core_seft.predict_impact`) on the pools sample, which must be cached in
+  full; without it the published ones are used (with no published fit yet, the shared coefficients are fitted on the
+  cached pools ponds and nothing is written). `impact-model` writes the desilting model (see docs/core-seft.md).
 * `--data-root DIR` reads `raw/` and `geo/` from another folder; `SEFT_FP_CACHE=<file.pkl>` keeps the loaded panel
   between runs. The atlas's Impact assessment tab describes both intervention types in detail.
 
