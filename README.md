@@ -78,6 +78,13 @@ re-fetching a tehsil, editing `knowledge/` or recomputing the pools never leaves
 library's `status()`, `recompute()`, `refresh()` and `clear_memory()` show and control this
 ([docs/core-seft.md](docs/core-seft.md)); on the command line, `run` and `wb-run` recompute a district's files.
 
+**After a knowledge-pack, code or cache change, run `python -m seft.cli update`.** It brings every cached district's
+saved results (and the district tables `Session.table` reads) up to date, computing only what is stale, so programs
+built on `core_seft` (the KG server's `coredata`, notebooks) read results instead of computing them on first use.
+`update --check` lists what is stale and why; `update Pune Godda` limits it to those districts or states;
+`--force` recomputes everything; `--data-dir` (default `CORE_SEFT_DATA`, else `data/`) picks the cache. Any change
+to `knowledge/*.json` or to `seft/*.py` makes every district stale. The library call is `Session.update()`.
+
 **Clones from before December 2026** have the atlas in `web/data/` (with `.js` copies and CSV tables) and outputs in
 `out/`; neither folder is used any more. Copy the atlas's JSON files (PowerShell; in bash use `mkdir -p` and `cp`):
 
