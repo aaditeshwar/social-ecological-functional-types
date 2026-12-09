@@ -232,6 +232,7 @@ nothing has to be cleared by hand. Saved results never include community answers
 | `s.waterbodies(state, district, tehsil=None)` (0.4.4+) | the waterbodies in the cache (largest first: `uid`, tehsil, type, area, status, home MWS), the ids to pass to `analyse` and `predict_impact` | |
 | `s.fetch_registries(force=False, ref=None)` | download the intervention registries from GitHub into `data_dir/registries` (only changed files) | |
 | `s.status(state, district)` | for each part (`mws`, `waterbody`, `impact`): the cached tehsils, `up to date` or why not, when and by what it was computed, whether it is in memory | `audit` (for the raw cache) |
+| `s.update(places=None, parts=..., tables=True, force=False, check=False)` (0.5.6+) | bring every cached district (or the districts and states named) up to date: compute only the stale parts and rebuild the saved district tables; `check=True` only reports. Returns one row per district with the state of each part before and after | `update` |
 | `s.recompute(state, district, parts=...)` | recompute and save from the raw cache and the current knowledge pack, whatever the stamps say | `run`, `wb-run`, `impact-run` |
 | `s.refresh(state, district, tehsils=None)` | download the district's tehsils again (waterbodies too when cached), then `recompute` | `fetch --force` + `run` |
 | `s.fetch_tehsils(..., force=True)`, `s.fetch_district(..., force=True)` | download again; the saved results become out of date | `fetch --force` |
@@ -247,7 +248,13 @@ s = Session(data_dir="data")
 s.status("Maharashtra", "Pune")       # {'mws': {'tehsils': [...], 'state': 'up to date', ...}, 'waterbody': ..., 'impact': ...}
 s.recompute("Maharashtra", "Pune")    # after editing knowledge/ (or just let the next call do it)
 s.refresh("Maharashtra", "Pune")      # CoRE Stack regenerated its data: download again and recompute
+s.update()                            # after a new knowledge pack or library: every cached district, stale parts only
 ```
+
+On the command line, `python -m seft.cli update` does the same for the cache in `CORE_SEFT_DATA` (else `data/`):
+`--check` lists what is stale and why, names after it limit it to those districts or states, `--force` recomputes
+everything, `--parts` and `--no-tables` narrow it. Run it after pulling a new knowledge pack or library, or after
+fetching new tehsils, so that programs using the library read saved results instead of computing on first use.
 
 ### Every unit of a tehsil in one call
 

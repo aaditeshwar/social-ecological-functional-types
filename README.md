@@ -181,6 +181,10 @@ location to a module also adds it, as `coverage`, to the modules it depends on (
   network. They always recompute (they are how saved results are rebuilt from the command line). `run` refuses to
   start if a tehsil of its locations file is not cached, and names the command to fix it. `all` is `fetch`,
   `validate` and `run`; `wb-all` is `wb-fetch`, `wb-validate` and `wb-run`.
+* **`update`** brings the saved results of every cached district (whatever locations file it came from) up to date
+  with the current knowledge pack, code and cache, computing only the stale parts and rebuilding the district tables
+  `Session.table` reads. Run it after pulling a new pack or library, after `--update-pools` or `--update-model`, or
+  after fetching new tehsils; `update --check` lists what is stale and why (see "Where computed results are saved").
 * **`add` / `wb-add`** write a district and its tehsils, with `--role`, into a locations file (names exactly as
   CoRE Stack's `get_active_locations` spells them). `--from FILE` adds every district of another locations file.
   Coverage tehsils added to a pools or ground-truth district go under `coverage_tehsils`, so its sample is unchanged.
