@@ -368,6 +368,30 @@ def cmd_store_info(a):
     info()
 
 
+def cmd_update(a):
+    """Bring the saved results (data/computed) of every cached district up to date after a knowledge-pack, code or
+    cache change, so core-seft users (coredata, the KG server) read them instead of computing on first use."""
+    import os
+    from core_seft import Session
+    data = Path(a.data_dir or os.environ.get('CORE_SEFT_DATA') or (ROOT / 'data')).expanduser()
+    s = Session(data_dir=data, log=print if a.verbose else None)
+    print(f'data: {data} · knowledge pack {s.knowledge_version} · core-seft {s.library_version}'
+          + (' · check only' if a.check else ' · forced' if a.force else ''))
+    parts = tuple(x.strip() for x in a.parts.split(',') if x.strip())
+    n = {'stale': 0, 'errors': 0}
+    def show(r):
+        stale = {p: w for p, w in r['before'].items() if w not in ('up to date', 'no cached tehsils')}
+        n['stale'] += bool(stale); n['errors'] += bool(r['error'])
+        what = '; '.join(f'{p}: {w}' for p, w in stale.items()) or 'up to date'
+        tail = f" -> ERROR {r['error']}" if r['error'] else ('' if a.check else f" ({r['seconds']}s)")
+        print(f"  {r['state']} / {r['district']}: {what}{tail}")
+    rows = s.update(places=a.place or None, parts=parts, tables=not a.no_tables, force=a.force, check=a.check,
+                    on_district=show)
+    print(f"{len(rows)} district(s); {n['stale']} {'stale' if a.check else 'brought up to date'}; {n['errors']} error(s)")
+    if n['errors']:
+        sys.exit(1)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='python -m seft.cli', description=__doc__.split('\n')[0])
     ap.add_argument('--store', choices=['json', 'parquet'], default=None,
@@ -495,6 +519,15 @@ def main(argv=None):
     p.add_argument('--examples', action='store_true',
                    help='only the example tehsils listed in config/examples.json (the data kept in git)')
     sub.add_parser('store-info', help='parquet cache sizes by entity and table')
+    p = sub.add_parser('update', help='bring the saved results of every cached district up to date with the knowledge pack '
+                                      '(run after a pack, code or cache change; core-seft users then read, not compute)')
+    p.add_argument('place', nargs='*', help='only these districts or states (default: every cached district)')
+    p.add_argument('--data-dir', help='core-seft data folder (default: CORE_SEFT_DATA, else data/)')
+    p.add_argument('--parts', default='mws,waterbody,impact', help='comma-separated parts (default: mws,waterbody,impact)')
+    p.add_argument('--check', action='store_true', help='only list what is stale and why')
+    p.add_argument('--force', action='store_true', help='recompute even what is up to date')
+    p.add_argument('--no-tables', action='store_true', help='skip rebuilding the saved district tables (Session.table)')
+    p.add_argument('-v', '--verbose', action='store_true', help='show progress inside each district')
     p = sub.add_parser('impact-farmpond', help='effect of new farm ponds on cropping around them -> data/computed/impact/farmpond and the atlas'); ex(p)
     p.add_argument('--data-root', help='folder holding raw/ and geo/ (default: data/)')
     p.add_argument('--update-model', action='store_true',
@@ -536,6 +569,7 @@ def main(argv=None):
     elif a.cmd == 'impact-link': cmd_impact_link(a)
     elif a.cmd == 'impact-run': cmd_impact_run(a)
     elif a.cmd == 'impact-farmpond': cmd_impact_farmpond(a)
+    elif a.cmd == 'update': cmd_update(a)
     elif a.cmd == 'impact-model': cmd_impact_model(a)
     elif a.cmd == 'impact-validate':
         from .impact.validate import main as iv; sys.exit(0 if iv() else 1)

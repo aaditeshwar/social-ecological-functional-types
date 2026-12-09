@@ -368,6 +368,57 @@ class Session:
             self._recompute, self._fresh = False, set()
         return self.status(state, district)
 
+    def update(self, places=None, parts=('mws', 'waterbody', 'impact'), tables=True, force=False, check=False,
+               on_district=None):
+        """Bring the saved results of every cached district (or of places: district or state names) up to date with
+        the current knowledge pack, code and raw cache, so later sessions (coredata, the KG server, notebooks) read
+        them instead of computing them on first use. Only stale parts are computed (force=True: all of them);
+        tables=True also rebuilds the saved district tables that Session.table reads. check=True computes nothing
+        and only reports. Returns one row per district: {state, district, before: {part: state}, after, seconds,
+        error}; on_district(row) is called after each."""
+        import time
+        from . import tables as TB
+        self._activate()
+        want = {str(x).strip().lower() for x in ([places] if isinstance(places, str) else (places or []))}
+        pairs = sorted({(r['state'], r['district']) for r in TB.cached_places(self)})
+        if want:
+            pairs = [(s, d) for s, d in pairs if s.lower() in want or d.lower() in want]
+        out = []
+        for state, district in pairs:
+            t0 = time.time()
+            row = {'state': state, 'district': district, 'before': {}, 'after': {}, 'seconds': 0.0, 'error': None}
+            try:
+                st = self.status(state, district)
+                row['before'] = {p: st[p]['state'] for p in parts}
+                stale = [p for p in parts if force or st[p]['state'] not in ('up to date', 'no cached tehsils')]
+                if not check:
+                    if force:
+                        self.recompute(state, district, tuple(stale))
+                    elif stale:
+                        self._district_mws(state, district)
+                        if self._cached_tehsils(state, district, 'waterbody'):
+                            self._district_wb(state, district)
+                            if 'impact' in stale:
+                                self._district_impact(state, district)
+                    if tables:
+                        wb = bool(self._cached_tehsils(state, district, 'waterbody'))
+                        for kind, grain, cond in (('mws', 'entity', False), ('mws', 'entity', True), ('mws', 'year', False),
+                                                  ('mws', 'season', False), ('waterbody', 'entity', False),
+                                                  ('waterbody', 'entity', True), ('waterbody', 'year', False)):
+                            if kind == 'mws' or wb:
+                                TB._district_table(self, kind, state, district, grain, cond)
+                    st = self.status(state, district)
+                row['after'] = {p: st[p]['state'] for p in parts}
+            except Exception as e:
+                row['error'] = f'{type(e).__name__}: {e}'
+            finally:
+                self.clear_memory(state, district)
+            row['seconds'] = round(time.time() - t0, 1)
+            out.append(row)
+            if on_district:
+                on_district(row)
+        return out
+
     def refresh(self, state, district, tehsils=None, include=None):
         """Download a district's tehsils again (all cached ones, or those named) and recompute its results."""
         self._activate()
