@@ -162,7 +162,7 @@ ul.wsch{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
   <header class="top">
     <div class="hdtop">
       <div class="eyebrow">CoRE Stack · social-ecological functional types</div>
-      <div class="swrow"><div class="atlassw" role="tablist" aria-label="Atlas" id="atlassw"></div><div class="atlassw" role="tablist" aria-label="Commons Connect" id="ccsw"></div></div>
+      <div class="swrow"><div class="atlassw" role="tablist" aria-label="Atlas" id="atlassw"></div><div class="atlassw" role="tablist" aria-label="Commons Connect and report" id="ccsw"></div></div>
     </div>
     <div>
       <h1 id="atitle">Watershed Systems Atlas</h1>
@@ -181,7 +181,7 @@ let IDX=null, K=null;
 const BUNDLES={};
 const S={tab:"explore", level:"india", district:null, tehsil:null, mws:null, mode:"dominant", modeArg:null, showVillages:true};
 try{const t=localStorage.getItem("wsa_tab"); if(t) S.tab=t;}catch(e){}
-S.atlas="ws"; try{const a=localStorage.getItem("atlas"); if(a==="wb"||a==="ws"||a==="cc"||a==="vl") S.atlas=a; const u=location.href.match(/[?#&]atlas=(wb|ws|cc|vl)|#[dt]-(wb|ws|cc|vl)-|#(v|w|m|wm|cm)-/); if(u) S.atlas=u[1]||u[2]||({v:"vl",w:"wb",wm:"wb",m:"ws",cm:"cc"})[u[3]];}catch(e){}
+S.atlas="ws"; try{const a=localStorage.getItem("atlas"); if(a==="wb"||a==="ws"||a==="cc"||a==="vl"||a==="rp") S.atlas=a; const u=location.href.match(/[?#&]atlas=(wb|ws|cc|vl|rp)|#[dt]-(wb|ws|cc|vl)-|#(v|w|m|wm|cm)-|#(report)$/); if(u) S.atlas=u[1]||u[2]||({v:"vl",w:"wb",wm:"wb",m:"ws",cm:"cc"})[u[3]]||(u[4]&&"rp");}catch(e){}
 const NUMW=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve"];
 function atlasSub(){const t=ATLAS_HEAD[S.atlas][1];
   if(S.atlas==="ws"&&IDX){const n=IDX.districts.reduce((a,d)=>a+(d.n_mws||0),0); return t.replace(/^Eight districts, [\d,]+ micro-watersheds/,`${NUMW[IDX.districts.length]||IDX.districts.length} districts, ${n.toLocaleString("en-IN")} micro-watersheds`);}
@@ -190,6 +190,7 @@ function atlasSub(){const t=ATLAS_HEAD[S.atlas][1];
 const ATLAS_HEAD={ws:["Watershed Systems Atlas","Eight districts, 4,598 micro-watersheds. Each watershed is read as a mixture of farming and land-use systems; a causal knowledge graph turns its indicators into stresses, opportunities and matching government schemes."],
   cc:["Commons Connect","A field visit with the atlas: the landscape, resource mapping and planning forms of Commons Connect, with the questions ranked by how likely their answers are to change what the atlas infers."],
   vl:["Village Atlas","Each village with the micro-watersheds it falls in: every micro-watershed that holds at least a tenth of the village, and always the one that holds the most, with their summaries. Open a micro-watershed to see its full panel."],
+  rp:["Report and presentation","The SEFT technical report and the presentation on the atlas and the core-seft library, with the next steps planned for the framework."],
   wb:["Waterbody Atlas","Eight districts, 65,000 ponds, tanks and river reaches. Each waterbody is typed, read through every year of the water it held, and checked for stresses and opportunities with interventions, community questions and schemes."]};
 
 const TABS=[["explore","Explore"],["graph","Knowledge graph"],["archetypes","System archetypes"],["rules","Observed stresses"],["interventions","Interventions"],["questions","Community questions"],["schemes","Schemes"],["method","Methodology"],["data","Data"]];
@@ -479,9 +480,9 @@ function matchSchemes(m,shares,positive,env,d){
 
 /* ---------- tabs ---------- */
 function renderTabs(){
-  const wb=S.atlas==="wb", cc=S.atlas==="cc", vl=S.atlas==="vl", tabs=vl?VLTABS:cc?CCTABS:wb?WTABS:TABS, cur=vl?VL.tab:cc?CC.tab:wb?W.tab:S.tab;
+  const wb=S.atlas==="wb", cc=S.atlas==="cc", vl=S.atlas==="vl", rp=S.atlas==="rp", tabs=rp?[]:vl?VLTABS:cc?CCTABS:wb?WTABS:TABS, cur=vl?VL.tab:cc?CC.tab:wb?W.tab:S.tab;
   const sw=xs=>xs.map(([id,l])=>`<button role="tab" aria-selected="${S.atlas===id}" data-a="${id}">${l}</button>`).join("");
-  $("#atlassw").innerHTML=sw([["ws","Watersheds"],["wb","Waterbodies"],["vl","Villages"]]); $("#ccsw").innerHTML=sw([["cc","Commons Connect"]]);
+  $("#atlassw").innerHTML=sw([["ws","Watersheds"],["wb","Waterbodies"],["vl","Villages"]]); $("#ccsw").innerHTML=sw([["cc","Commons Connect"],["rp","Report"]]);
   $("#atlassw").onclick=$("#ccsw").onclick=e=>{const b=e.target.closest("button"); if(!b||b.dataset.a===S.atlas) return; S.atlas=b.dataset.a; try{localStorage.setItem("atlas",S.atlas)}catch(e){} render();};
   $("#atitle").textContent=ATLAS_HEAD[S.atlas][0]; $("#asub").textContent=atlasSub(); document.title=ATLAS_HEAD[S.atlas][0];
   $("#tabs").innerHTML=tabs.map(([id,l])=>`<button role="tab" aria-selected="${cur===id}" data-tab="${id}">${l}</button>`).join("");
@@ -497,6 +498,7 @@ function render(){
   if(S.atlas==="wb") return renderWb();
   if(S.atlas==="cc") return renderCC();
   if(S.atlas==="vl") return renderVl();
+  if(S.atlas==="rp") return renderReport($("#main"));
   const m=$("#main");
   if(S.tab==="explore") return renderExplore(m);
   if(S.tab==="graph") return renderGraph(m);
@@ -3309,6 +3311,28 @@ function renderVlMethod(m){
    <div class="block"><h3>Outlines</h3><p>Village outlines come from the CoRE Stack village geometries API, simplified to about 10 m. Parcels without a census code (detached parts named <i>kita</i>, <i>arazi</i> or <i>chak</i>, for example) have no census or intersection data and are not listed.</p></div>
    <div class="block"><h3>Links</h3><p>The page address carries the selection: <code>?atlas=vl&amp;district=…&amp;tehsil=…&amp;village=…</code> (and <code>mws=</code> or <code>wb=</code> in the other atlases). Inside claude.ai, where only an anchor reaches the page, the same selection is written as <code>#v-&lt;district&gt;-&lt;village code&gt;</code>, <code>#m-&lt;district&gt;-&lt;micro-watershed&gt;</code> or <code>#w-&lt;district&gt;-&lt;waterbody&gt;</code>. The library's <code>analyse("village", ...)</code> and <code>report("village", ...)</code> give the same listing and a set of linked reports.</p></div></div>`;}
 
+/* ---------- report: the technical report, the presentation and next steps ---------- */
+const REPORT_LINKS={report:"https://claude.ai/artifact/8vJCRrwD8aRsLoKkmLv9dg", deck:"https://claude.ai/artifact/2pgub4snUCHEAuVnauQ3MX", kg:"https://act4d.iitd.ac.in/grounded-kg/browser/"};
+function renderReport(m){
+  const a=(href,text)=>`<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  m.innerHTML=`<div class="ccwrap">
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="block"><h2>${a(REPORT_LINKS.report,"SEFT technical report")}</h2>
+      <p>The whole framework in one document: why micro-watersheds need a reading and not a dashboard, the pipeline, the DPSIR reading of the causal graph, the system archetypes, stresses and causal pathways, waterbodies, the impact assessment of desilting and new farm ponds, the implementation, the ground-truth check and the limits.</p>
+      <p class="note">Appendices list every archetype formula, every pathway's trigger and intensity, impact prediction and site suitability, and the contexts, signals and variables. References in APA style.</p></div>
+    <div class="block"><h2>${a(REPORT_LINKS.deck,"Presentation")}</h2>
+      <p>The Watershed Systems Atlas and the core-seft library in 40 slides: the goal and the users, a tour of the three atlases, the knowledge chain, waterbodies and impact, and how to use the library and the commands.</p>
+      <p class="note">Covers library and knowledge pack 0.5.5: the GeoParquet store, flat tables with a schema, and the impact training sample.</p></div>
+  </div>
+  <div class="block doc" style="max-width:none"><h2>Next steps</h2>
+    <p>The formal knowledge graph in ${a(REPORT_LINKS.kg,"Grounded knowledge graphs: browser")} grounds hydrology, climate and ecology knowledge in the literature. Two pieces of work connect it to SEFT.</p>
+    <ol>
+      <li><b>Draw the SEFT causal graph from the formal knowledge graph.</b> SEFT's causal graph (36 driver, pressure, state and outcome nodes and 87 signed edges in knowledge/causal_graph.json) is written by hand. Derive it instead from the formal graph's entities and relations, so that each edge carries the sources and conditions the formal graph records, and differences between the two show where either needs revising.</li>
+      <li><b>Use ground-truth data to update the rules.</b> Build a method that takes labelled micro-watersheds (today 145 labels on 39 MWS, scored with python -m seft.cli groundtruth) and proposes changes to SEFT's signals, thresholds and rules, or to the formal knowledge graph where a label contradicts a relation it holds, rather than tuning each pathway by hand. Each proposal should report its effect on balanced accuracy and on how often the rule fires across the pooled sample, as the changes logged in docs/results/groundtruth/report.md do now.</li>
+    </ol></div>
+</div>`;
+  syncURL();}
+
 /* ---------- selection in the address ----------
    ?atlas=ws|wb|vl&district=&tehsil=&mws=&wb=&village= when the page is served as a file or from a web server.
    In a claude.ai artifact only a plain #name reaches the page, so the same selection becomes an anchor:
@@ -3319,8 +3343,10 @@ function selOf(){
   if(S.atlas==="vl") return {atlas:"vl",district:VL.district,tehsil:VL.tehsil,village:VL.village};
   if(S.atlas==="wb") return {atlas:"wb",district:W.district,tehsil:W.tehsil,wb:W.wb,mws:W.wb?null:W.mws};
   if(S.atlas==="cc") return {atlas:"cc",district:S.district,tehsil:S.tehsil,mws:S.mws};
+  if(S.atlas==="rp") return {atlas:"rp"};
   return {atlas:"ws",district:S.district,tehsil:S.tehsil,mws:S.mws};}
 function anchorOf(sel){
+  if(sel.atlas==="rp") return "report";
   const d=sel.district&&(IDX._all||IDX.districts).find(x=>x.district===sel.district); if(!d) return "";
   const ds=hslug(d.slug);
   if(sel.atlas==="vl"&&sel.village) return `v-${ds}-${sel.village}`;
@@ -3348,6 +3374,7 @@ function parseSel(){
   if((m=h.match(/^(v|w|m|wm|cm)-(.+)$/))){const [d,rest]=dOf(m[2]); if(d){sel.district=d.district;
     if(m[1]==="v"){sel.atlas="vl"; sel.village=rest;} else if(m[1]==="w"){sel.atlas="wb"; sel.wb=rest;}
     else {sel.atlas=m[1]==="wm"?"wb":m[1]==="cm"?"cc":"ws"; sel.mws=rest.replace(/-/g,"_");}}}
+  else if(h==="report") sel.atlas="rp";
   else if((m=h.match(/^(d|t)-(ws|wb|vl|cc)-(.+)$/))){const [d,rest]=dOf(m[3]); if(d){sel.atlas=m[2]; sel.district=d.district; if(m[1]==="t"){const t=d.tehsils[Number(rest)]; if(t) sel.tehsil=t;}}}
   return sel;}
 async function applySel(sel){
