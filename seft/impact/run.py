@@ -30,8 +30,9 @@ def type_labels():
     T = load_json(knowledge_dir() / 'waterbody' / 'types.json')
     return {t['id']: t['label'] for t in T['types']}, {t['id'] for t in T['types'] if t['in_scope']}
 
-def build_pool(districts, wcfg=None, log=print):
-    """Pool over every cached tehsil of the given (state, district) pairs in the waterbody locations file."""
+def build_pool(districts, wcfg=None, log=print, tehsils=None):
+    """Pool over every cached tehsil of the given (state, district) pairs in the waterbody locations file; with
+    tehsils ({(state, district, tehsil)}), only those tehsils of the districts."""
     from ..wb.build import build_tehsil
     wcfg = wcfg or load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
     types = load_json(knowledge_dir() / 'waterbody' / 'types.json')
@@ -41,11 +42,12 @@ def build_pool(districts, wcfg=None, log=print):
         e = next((x for x in wcfg['districts'] if x['state'] == s and x['district'] == d), None)
         for t in (e or {}).get('tehsils', []):
             from ..store.presence import has_waterbodies
+            if tehsils is not None and (s, d, t) not in tehsils: continue
             if not has_waterbodies(s, d, t): continue
             bs, _ = build_tehsil(s, d, t, types, log=lambda *a: None); bodies += bs; ms.update(mws_years(s, d, t)); tehs.append((d, t))
         ctx.update(bundle_ctx(d))
     P = Pool(bodies, pool_years(bodies), scope, ctx, ms)
-    log(f'  pool: {len(P.key)} waterbodies in {len(tehs)} cached tehsils of {len(districts)} districts')
+    log(f'  pool: {len(P.key)} waterbodies in {len(tehs)} cached tehsils of {len({d for d, _ in tehs})} districts')
     return P, bodies
 
 def treated_map(regs, pool):
@@ -171,8 +173,26 @@ def main(registry_ids=None, cfg_path=None, out=None, web=True, link=True, log=pr
     if link:
         for doc in regs:
             REG.link(doc, wcfg, log=log); REG.save(doc, REG.REG_DIR / f'{doc["registry"]["id"]}.json')
-    districts = [(d['state'], d['district']) for d in icfg['districts']]
-    pool, _ = build_pool(districts, wcfg, log)
+    # Every linked work in a cached tehsil is assessed. The pool holds every cached tehsil of the districts with such
+    # works (their untreated waterbodies are the reference distributions), and the cached tehsils of other districts
+    # that come within the control radius of a work (controls may lie across a district boundary).
+    BB = REG.tehsil_bounds(wcfg, log)
+    works = [(w['state'], w['district'], w.get('tehsil'), r.get('point') or r.get('desilting_point'))
+             for doc in regs for r in doc['interventions'] for w in [r.get('waterbody') or {}]
+             if w.get('wb_id') is not None and r.get('year') and (w.get('state'), w.get('district'), w.get('tehsil')) in BB]
+    wd = {(s_, d_) for s_, d_, _, _ in works}
+    rad = S['matching']['radius_km'] / 111.0
+    near = set()
+    for (s_, d_, t_), b in BB.items():
+        if (s_, d_) in wd: near.add((s_, d_, t_)); continue
+        padx = rad / max(math.cos(math.radians((b[1] + b[3]) / 2)), 0.2)
+        if any(pt and b[0] - padx <= pt[0] <= b[2] + padx and b[1] - rad <= pt[1] <= b[3] + rad for *_, pt in works):
+            near.add((s_, d_, t_))
+    districts = sorted({(s_, d_) for s_, d_, _ in near})
+    pool, _ = build_pool(districts, wcfg, log, tehsils=near)
+    train = training_districts(icfg)
+    log(f'  {len(works)} linked works in {len(wd)} districts; training sample: {len(train)} districts of '
+        f'config/impact/locations.json (roles reference, test)')
     E = Estimator(pool, S, treated_map(regs, pool))
     by = collections.defaultdict(list)
     for doc in regs:
@@ -189,15 +209,30 @@ def main(registry_ids=None, cfg_path=None, out=None, web=True, link=True, log=pr
         for rec in assess_waterbody(E, i, xs, S, labels):
             recs.append({**wb, **rec})
         if (n + 1) % 100 == 0: log(f'    {n + 1} of {len(by)} waterbodies')
-    for r in recs: r['ctx'] = {c: (pool.ctx[pool.index[r['wb_id']]] or {}).get(c) for c in CTX_KEYS}
+    for r in recs:
+        r['ctx'] = {c: (pool.ctx[pool.index[r['wb_id']]] or {}).get(c) for c in CTX_KEYS}
+        r['sample'] = 'training' if (r['state'], r['district']) in train else 'coverage'
     AV = finalize(recs, S, R, labels)
     write(recs, AV, regs, S, out, web, log)
     return recs, AV
 
+TRAIN_ROLES = ('reference', 'test')
+LOCAL_UNITS = ('state', 'district', 'tehsil', 'mws')      # averages over a place: every assessed work there
+
+def training_districts(icfg=None):
+    """{(state, district)} of the training sample: impact districts with the role reference or test. Averages across
+    places (by type, context, system), the comparison groups beyond a district, review.md and the prediction model
+    use only their works; every other linked work is assessed and averaged within its own district, tehsil and MWS."""
+    icfg = icfg or load_locations(REG.IMPACT_CFG / 'locations.json')
+    return {(d['state'], d['district']) for d in icfg['districts'] if set(d.get('roles') or []) & set(TRAIN_ROLES)}
+
+def in_training(r):
+    return r.get('sample', 'training') == 'training'
+
 def usable(r):
     return r['window'] in ('single', 'first') and r['verdict'] != 'not_assessable' and not r['quality_flags']
 
-def pick_group(r, ok, S, labels, cache):
+def pick_group(r, ok, S, labels, cache, all_unit='all assessed districts'):
     """Comparison group for a waterbody note: its district and type if that has averages.min_n works, else its
     rainfall regime and type, else all works of its type."""
     A = S['averages']; tl = labels.get(r['type'], r['type'] or 'waterbody').lower(); tlp = ' / '.join(x + 's' for x in tl.split(' / '))
@@ -207,10 +242,11 @@ def pick_group(r, ok, S, labels, cache):
         elif kind == 'ctx_rainfall':
             if not rain: continue
             key, unit = ('rain', rain, r['type']), f"{rain.replace('_', '-')} areas"
-        else: key, unit = ('type', r['type']), 'all assessed districts'
+        else: key, unit = ('type', r['type']), all_unit
         if key not in cache:
-            sel = [x for x in ok if x['type'] == r['type'] and (kind == 'all' or (kind == 'district' and x['district'] == r['district'])
-                                                                or (kind == 'ctx_rainfall' and (x.get('ctx') or {}).get('ctx_rainfall') == rain))]
+            sel = [x for x in ok if x['type'] == r['type'] and (kind == 'district' or in_training(x)) and (
+                       kind == 'all' or (kind == 'district' and x['district'] == r['district'])
+                       or (kind == 'ctx_rainfall' and (x.get('ctx') or {}).get('ctx_rainfall') == rain))]
             st = unit_stats(sel, S, unit) if sel else {'n': 0}
             cache[key] = {'n': st['n'], 'unit': unit, 'label': tlp, 'mean': st.get('mean'), 'concern': st.get('placebo_concern', False),
                           'placebo_mean': st.get('placebo_mean')}
@@ -229,10 +265,15 @@ def finalize(recs, S, R=None, labels=None, log=print):
             r['ctx'] = {c: (ctxs[r['district']].get(r.get('mws')) or {}).get(c) for c in CTX_KEYS}
     unit_of = lambda r: {'state': r['state'], 'district': r['district'], 'tehsil': f"{r['district']}/{r['tehsil']}", 'mws': r['mws'],
                          'type': r['type'], **(r.get('ctx') or {})}
-    AV = averages([(r, unit_of(r)) for r in recs], S, R)
+    rows = [(r, unit_of(r)) for r in recs]
+    AV = averages(rows, S, R)
+    AVt = averages([x for x in rows if in_training(x[0])], S, R)
+    for k in AV:
+        if k not in LOCAL_UNITS: AV[k] = AVt.get(k, {})       # across places: the training sample only
     ok = [r for r in recs if usable(r)]; cache = {}
+    all_unit = 'all training districts' if any(not in_training(r) for r in recs) else 'all assessed districts'
     for r in recs:
-        g = pick_group(r, ok, S, labels, cache)
+        g = pick_group(r, ok, S, labels, cache, all_unit)
         r['group'] = g
         r['note'] = render('waterbody', note_env(r, r, S, labels, g), R)
     return AV
@@ -279,6 +320,12 @@ def write(recs, AV, regs, S, out=None, web=True, log=print):
 def review(recs, AV, S):
     """A short Markdown summary for deciding on pooling, estimators and thresholds."""
     L = ['# Impact review', '']
+    allrecs = recs; cov = [r for r in recs if not in_training(r)]
+    if cov:
+        L += [f'Training sample (impact districts with the role reference or test): the summary below. Coverage: {len(cov)} records in '
+              f'{len({r["district"] for r in cov})} other districts, {sum(1 for r in cov if usable(r))} usable; they are assessed, '
+              f'averaged within their district, tehsil and MWS, and listed by district at the end.', '']
+        recs = [r for r in recs if in_training(r)]
     ok = [r for r in recs if r['window'] in ('single', 'first') and r['verdict'] != 'not_assessable']
     L.append(f'{len(recs)} records; {len(ok)} assessable single or first windows; '
              f'{sum(1 for r in ok if r["quality_flags"])} of them carry quality flags and are left out of averages.')
@@ -297,10 +344,18 @@ def review(recs, AV, S):
         L += [f'| {k} | {mean(k)} | {agree(k) if k != "did" else "—"} |' for k in ('did', 'did_rain', 'prepost_rain', 'counterfactual')]
         pl = [v for w in W for v in (w.get('placebo') or {}).values() if v is not None]
         if pl: L.append(f'\nPlacebo DiD: mean {np.mean(pl):+.2f}, spread {np.std(pl):.2f} weeks over {len(pl)} placebo windows.')
+    tr_d = {r['district'] for r in recs}
     for k in ('district', 'type', 'ctx_rainfall', 'ctx_aquifer', 'dominant_system'):
-        rows = sorted((AV.get(k) or {}).items(), key=lambda kv: -kv[1]['n'])
+        rows = sorted(((v, x) for v, x in (AV.get(k) or {}).items() if k != 'district' or v in tr_d), key=lambda kv: -kv[1]['n'])
         if not rows: continue
         L += ['', f'## By {k}', '', '| Unit | n | Mean DiD (95% range) | Gain / loss (incl. early) | Reference mean | Placebo mean (95% range) |', '| --- | --- | --- | --- | --- | --- |']
         L += [f"| {v} | {s['n']} | {s.get('mean', 0):+.2f} ({s.get('lo', 0):+.2f}, {s.get('hi', 0):+.2f}) | {s.get('n_gain', 0)} / {s.get('n_loss', 0)} | {s.get('reference_mean', 0):+.2f} | "
               + (f"{s['placebo_mean']:+.2f} ({s['placebo_lo']:+.2f}, {s['placebo_hi']:+.2f}){' **concern**' if s.get('placebo_concern') else ''}" if 'placebo_mean' in s else '–') + ' |' for v, s in rows]
+    cov = [r for r in allrecs if not in_training(r)]
+    if cov:
+        L += ['', '## Coverage districts (not in the summary above)', '', '| District | Records | Verdicts | Mean DiD of usable works |', '| --- | --- | --- | --- |']
+        for d in sorted({r['district'] for r in cov}):
+            rs = [r for r in cov if r['district'] == d]; s = (AV.get('district') or {}).get(d) or {}
+            vc = ', '.join(f'{k} {v}' for k, v in collections.Counter(r['verdict'] for r in rs).most_common())
+            L.append(f"| {d} | {len(rs)} | {vc} | " + (f"{s['mean']:+.2f} (n={s['n']})" if s.get('n') else '–') + ' |')
     return '\n'.join(L) + '\n'

@@ -61,6 +61,7 @@ Location roles (each district in a locations file has 'roles'):
     coverage     extra districts, fetched for the atlas or cached on demand, scored with the published pools
 """
 import argparse, sys
+from argparse import Namespace
 from pathlib import Path
 from .util import ROOT, load_json, dump_json, raw_dir, iter_locations, load_locations
 
@@ -101,48 +102,79 @@ def cmd_impact_farmpond(a):
     from .impact.farmpond import main as fmain
     from .util import set_data_root
     if a.data_root: set_data_root(a.data_root)
-    fmain(web=not a.no_web, model=not a.examples)
+    if a.update_model and a.examples: raise SystemExit('--update-model fits on the pools sample: not with --examples.')
+    fmain(web=not a.no_web, update_model=a.update_model)
 
 def cmd_impact_model(a):
     from .impact.model import build_desilting_model, save
     from .util import slug
     from .util import atlas_dir
+    from .impact.run import TRAIN_ROLES
+    from .store.presence import has_waterbodies
+    icfg = load_json(ROOT / 'config' / 'impact' / 'locations.json')
+    tr = [d for d in icfg['districts'] if set(d.get('roles') or []) & set(TRAIN_ROLES)]
     have = {f.stem[4:] for f in (atlas_dir() / 'waterbody').glob('imp_*.json')}
-    want = {slug(d['district']) for d in load_json(ROOT / 'config' / 'impact' / 'locations.json')['districts']}
-    if want - have and not a.partial:
-        raise SystemExit(f'{len(want - have)} of {len(want)} impact districts have no impact bundle in data/computed/atlas/waterbody, so '
-                         f'the model would be fitted on part of the sample and replace the published one. Run impact-run over '
-                         f'every impact district first, or pass --partial.')
+    want = {slug(d['district']) for d in tr}
+    uncached = [(d['district'], t) for d in tr for t in d['tehsils'] if not has_waterbodies(d['state'], d['district'], t)]
+    if (want - have or uncached) and not a.partial:
+        raise SystemExit(f'The model is fitted on the training districts (impact districts with the role reference or test). '
+                         f'{len(want - have)} of {len(want)} have no impact bundle in data/computed/atlas/waterbody and {len(uncached)} of '
+                         f'their tehsils have no cached waterbodies, so the model would rest on part of the sample and replace the '
+                         f'published one. Run wb-fetch and impact-run for them first, or pass --partial.')
     from . import __version__ as v
-    m = build_desilting_model(version=v)
+    m = build_desilting_model(version=v, districts=want)
     if m: save(m, 'desilting')
 
 def cmd_add(a):
-    roles = _roles(a)
+    """add / wb-add: one district (--state, --district, --tehsils), or every district of a locations file (--from)."""
+    if getattr(a, 'from_file', None):
+        if a.state or a.district or a.tehsils:
+            raise SystemExit('Give either --from FILE or --state, --district and --tehsils, not both.')
+        src = load_json(Path(a.from_file))
+        for e in src.get('districts', []):
+            role = a.role or ','.join(r for r in (e.get('roles') or ['coverage']))
+            _add_one(a, e['state'], e['district'], e['tehsils'], role)
+        return
+    if not (a.state and a.district):
+        raise SystemExit('Give --state and --district (and --tehsils), or --from FILE.')
+    tehsils = [t.strip() for t in (a.tehsils or '').split(',') if t.strip()]
+    _add_one(a, a.state, a.district, tehsils, a.role)
+
+def _add_one(a, state, district, tehsils, role):
+    roles = _roles(Namespace(role=role))
     loc = a.locations
     if roles == ['groundtruth'] and a.cmd == 'add' and loc == DEFAULT_LOC:
         loc = str(ROOT / 'config' / 'groundtruth' / 'locations.json')   # watershed ground-truth tehsils live here
     p = Path(loc)
     cfg = load_json(p) if p.exists() else {'districts': []}
-    tehsils = [t.strip() for t in (a.tehsils or '').split(',') if t.strip()]
     if not tehsils:
         raise SystemExit('Give the tehsils with --tehsils "A,B,C", spelt exactly as the CoRE Stack API lists them '
                          '(get_active_locations).')
-    d = next((x for x in cfg['districts'] if x['district'] == a.district and x['state'] == a.state), None)
+    d = next((x for x in cfg['districts'] if x['district'] == district and x['state'] == state), None)
     if d is None:
-        d = {'state': a.state, 'district': a.district, 'tehsils': [], 'roles': []}; cfg['districts'].append(d)
+        d = {'state': state, 'district': district, 'tehsils': [], 'roles': []}; cfg['districts'].append(d)
     added = [t for t in tehsils if t not in d['tehsils']]
     d['tehsils'] += added
     old = d.get('roles') or []
-    new = set(old) | set(roles)
-    if new - {'coverage'}: new.discard('coverage')     # a pools or ground-truth district is no longer only coverage
-    d['roles'] = [r for r in ('pools', 'groundtruth', 'coverage') if r in new]
+    if roles == ['coverage'] and set(old) - {'coverage'}:
+        # Coverage tehsils added to a pools or ground-truth district stay out of its sample: they are listed under
+        # coverage_tehsils (as register_locations does), and the district keeps its roles.
+        if added: d['coverage_tehsils'] = sorted(set(d.get('coverage_tehsils') or []) | set(added))
+    else:
+        new = set(old) | set(roles)
+        if new - {'coverage'}: new.discard('coverage')     # a pools or ground-truth district is no longer only coverage
+        d['roles'] = [r for r in ('pools', 'groundtruth', 'coverage') if r in new]
+        if set(roles) - {'coverage'} and d.get('coverage_tehsils'):
+            # tehsils named explicitly with a sample role join the sample
+            d['coverage_tehsils'] = [t for t in d['coverage_tehsils'] if t not in tehsils]
+            if not d['coverage_tehsils']: d.pop('coverage_tehsils')
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(__import__('json').dumps(cfg, indent=1, ensure_ascii=False) + '\n')
-    print(f"{a.district}, {a.state}: added {len(added)} tehsil(s) to {p} ({len(d['tehsils'])} in total); roles: {', '.join(d['roles'])}")
-    if a.cmd == 'wb-add' and loc == str(ROOT / 'config' / 'waterbody' / 'locations.json') or (a.cmd == 'wb-add' and Path(loc).resolve() == (ROOT / 'config' / 'waterbody' / 'locations.json').resolve()):
+    cov = f" ({len(d.get('coverage_tehsils') or [])} as coverage outside the sample)" if d.get('coverage_tehsils') else ''
+    print(f"{district}, {state}: added {len(added)} tehsil(s) to {p} ({len(d['tehsils'])} in total{cov}); roles: {', '.join(d['roles'])}")
+    if a.cmd == 'wb-add' and Path(loc).resolve() == (ROOT / 'config' / 'waterbody' / 'locations.json').resolve():
         from .util import register_locations     # the waterbody atlas draws on the watershed atlas's MWS bundles
-        register_locations('mws', {(a.state, a.district): d['tehsils']}, 'coverage', cascade=False, dependency=True)
+        register_locations('mws', {(state, district): d['tehsils']}, 'coverage', cascade=False, dependency=True)
     if 'pools' in d['roles'] and 'pools' not in old:
         run = 'wb-run' if a.cmd == 'wb-add' else 'run'
         print(f"This district is now part of the pools sample: after fetching, `python -m seft.cli {run} --update-pools` "
@@ -251,7 +283,7 @@ def cmd_examples(a):
     print('== desilting impact (impact-run --examples)')
     cmd_impact_run(Namespace(registry=None, no_link=False, no_web=False, finalize_only=False))
     print('== new farm ponds (impact-farmpond --examples)')
-    cmd_impact_farmpond(Namespace(data_root=None, no_web=False, examples=True))
+    cmd_impact_farmpond(Namespace(data_root=None, no_web=False, examples=True, update_model=False))
     print('done: python -m seft.cli atlas  (serves the repository and opens the atlas)')
 
 def cmd_wb_fetch(a):
@@ -347,8 +379,11 @@ def main(argv=None):
     ROLE_HELP = ("what the district is for: pools (sample for the percentile pools), groundtruth (compared with labels: "
                  "final_ground_truth.json for watersheds, the Water Body Census for waterbodies), coverage (extra districts, "
                  "scored with the published pools; the default). Comma-separated for several.")
+    FROM_HELP = ("add every district of another locations file (its 'districts' list); their roles come from that file "
+                 "unless --role is given. Coverage tehsils added to a pools or ground-truth district stay out of its sample.")
     p = sub.add_parser('add', help='add a district and its tehsils to a locations file'); loc(p)
-    p.add_argument('--state', required=True); p.add_argument('--district', required=True); p.add_argument('--tehsils')
+    p.add_argument('--state'); p.add_argument('--district'); p.add_argument('--tehsils')
+    p.add_argument('--from', dest='from_file', help=FROM_HELP)
     p.add_argument('--role', help=ROLE_HELP + ' --role groundtruth alone writes to config/groundtruth/locations.json.')
     p = sub.add_parser('fetch', help='download API data and geometry'); loc(p); ex(p)
     p.add_argument('--force', action='store_true', help='re-download datasets already cached')
@@ -373,7 +408,8 @@ def main(argv=None):
     # waterbody atlas: same operations, on config/waterbody/locations.json
     def wloc(p): p.add_argument('--locations', default=WB_LOC, help='locations JSON (default config/waterbody/locations.json)')
     p = sub.add_parser('wb-add', help='add a district and its tehsils to the waterbody locations'); wloc(p)
-    p.add_argument('--state', required=True); p.add_argument('--district', required=True); p.add_argument('--tehsils')
+    p.add_argument('--state'); p.add_argument('--district'); p.add_argument('--tehsils')
+    p.add_argument('--from', dest='from_file', help=FROM_HELP)
     p.add_argument('--role', help=ROLE_HELP)
     p = sub.add_parser('wb-fetch', help='download API data and the GeoServer waterbody layers'); wloc(p); ex(p)
     p.add_argument('--force', action='store_true', help='re-download what is already cached')
@@ -461,6 +497,10 @@ def main(argv=None):
     sub.add_parser('store-info', help='parquet cache sizes by entity and table')
     p = sub.add_parser('impact-farmpond', help='effect of new farm ponds on cropping around them -> data/computed/impact/farmpond and the atlas'); ex(p)
     p.add_argument('--data-root', help='folder holding raw/ and geo/ (default: data/)')
+    p.add_argument('--update-model', action='store_true',
+                   help="refit the estimator's shared coefficients (knowledge/impact/farmpond_fit.json) and the prediction model "
+                        "(core_seft/models/farmpond.json.gz) on the pools sample, which must be cached in full; without it the "
+                        "published ones are used and every cached tehsil is assessed")
     p.add_argument('--no-web', action='store_true', help='do not write the atlas bundles')
     a = ap.parse_args(argv)
     if getattr(a, 'store', None):
