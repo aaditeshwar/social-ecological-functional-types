@@ -15,7 +15,8 @@ def write_table(table, path, compression='zstd', compression_level=3,
                 use_dictionary=True, row_group_size=65536):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + '.tmp')
+    from ..util import tmp_path
+    tmp = tmp_path(path)
     with open(tmp, 'wb') as f:
         w = _pq.ParquetWriter(
             f, table.schema,

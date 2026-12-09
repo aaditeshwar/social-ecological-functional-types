@@ -291,7 +291,8 @@ def _district_table(session, kind, state, district, grain, conditions):
     if d:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix('.tmp')
+            from seft.util import tmp_path
+            tmp = tmp_path(path)
             pq.write_table(t, tmp)
             tmp.replace(path)
         except OSError:
