@@ -250,8 +250,9 @@ def _mwsb(m, MWS, Y):
     return _MWSB[m]
 
 # ------------------------------------------------------------------ 4. estimators
-def fit_imputation(units, oc, NY, hold=False, iters=300):
-    """Y_it = a_i + l_(t,district) + g*MWS_it + d*droughtweeks_it on untreated cells (t < E); hold leaves out E-1."""
+def fit_imputation(units, oc, NY, hold=False, iters=300, beta=None):
+    """Y_it = a_i + l_(t,district) + g*MWS_it + d*droughtweeks_it on untreated cells (t < E); hold leaves out E-1.
+    beta: the shared coefficients (g, d) held fixed (fitted on the pools sample); None fits them here."""
     yi0 = lambda u: u['Ei']
     rows = []
     for k, u in enumerate(units):
@@ -265,14 +266,15 @@ def fit_imputation(units, oc, NY, hold=False, iters=300):
     Yv = np.array([r[2] for r in rows]); X = np.array([[r[3], r[4]] for r in rows])
     ci = {c: j for j, c in enumerate(sorted(set(C)))}; Ci = np.array([ci[c] for c in C]); nu = len(units)
     cntK = np.maximum(np.bincount(K, None, nu), 1); cntC = np.bincount(Ci, None, len(ci))
-    beta = np.zeros(2); lam = np.zeros(len(ci)); a = np.zeros(nu)
+    fixed = beta is not None
+    beta = np.array(beta, dtype=float) if fixed else np.zeros(2); lam = np.zeros(len(ci)); a = np.zeros(nu)
     Xd = X - np.array([np.bincount(K, X[:, j], nu)[K] / cntK[K] for j in range(2)]).T
     for _ in range(iters):
         r = Yv - X @ beta
         a_new = np.bincount(K, r - lam[Ci], nu) / cntK
         lam_new = np.bincount(Ci, r - a_new[K], len(ci)) / cntC
         e = Yv - a_new[K] - lam_new[Ci]
-        beta_new = np.linalg.lstsq(Xd, e - e.mean(), rcond=None)[0] if len(Yv) > 10 else beta
+        beta_new = beta if fixed else (np.linalg.lstsq(Xd, e - e.mean(), rcond=None)[0] if len(Yv) > 10 else beta)
         done = np.abs(beta_new - beta).max() < 1e-7 and np.abs(lam_new - lam).max() < 1e-7
         a, lam, beta = a_new, lam_new, beta_new
         if done: break
@@ -517,12 +519,57 @@ def unit_stats(ks, recs, units, S, label, rng, classes=CLS):
 def _unit_label(kind, v):
     return {'district': f'{v} district', 'tehsil': f'{v.split("/")[-1]} tehsil', 'mws': f'micro-watershed {v}'}[kind]
 
+# ------------------------------------------------------------------ the pools sample and the published fit
+def fit_path():
+    """The shared coefficients of the imputation estimator, fitted on the pools sample (published, like the pools)."""
+    return knowledge_dir() / 'impact' / 'farmpond_fit.json'
+
+def load_fit():
+    p = fit_path()
+    return load_json(p) if p.exists() else None
+
+def pools_sample(wcfg):
+    """(district, tehsil) of the waterbody pools sample: tehsils of 'pools' districts, without their coverage_tehsils."""
+    from ..util import role_tehsils
+    return {(d, t) for _, d, t in role_tehsils(wcfg, 'pools')}
+
+def shared_fit(units, KP, oc, NY, hold, Y, published, typ, log):
+    """(beta, lam_t, source) for one type and outcome: published (the pools fit in knowledge/), else fitted now on the
+    cached pools ponds, else (no pools pond of this type) on every pond, as before."""
+    key = ('hold_' if hold else '') + oc
+    P = ((published or {}).get('types') or {}).get(typ, {}).get(key)
+    if P:
+        yi = {y: i for i, y in enumerate(Y)}
+        return P['beta'], {yi[int(y)]: tuple(v) for y, v in P['lam_t'].items() if int(y) in yi}, 'published'
+    sub = [units[k] for k in sorted(KP)]
+    M = fit_imputation(sub, oc, NY, hold=hold) if sub else None
+    if M is not None: return list(M['beta']), M['lam_t'], 'pools'
+    M = fit_imputation(units, oc, NY, hold=hold)
+    return (list(M['beta']), M['lam_t'], 'all') if M is not None else (None, {}, 'none')
+
+def fit_with_shared(units, oc, NY, hold, shared):
+    beta, lam_t, _ = shared
+    M = fit_imputation(units, oc, NY, hold=hold, beta=beta)
+    if M is not None and lam_t: M['lam_t'] = lam_t       # pooled year effects (fallback for thin district-years) from the pools
+    return M
+
 # ------------------------------------------------------------------ main
-def main(wcfg_path=None, out=None, web=True, log=print, seed=7, model=True):
-    """model=False skips writing the prediction model (core_seft/models/farmpond.json.gz): with --examples the
-    sample is too small to replace the published one."""
+def main(wcfg_path=None, out=None, web=True, log=print, seed=7, update_model=False):
+    """The assessment runs on every cached tehsil of the waterbody locations. The estimator's shared coefficients,
+    the summary in review.md and the prediction model come from the pools sample only (pools tehsils, not their
+    coverage_tehsils). By default the published shared fit (knowledge/impact/farmpond_fit.json) is used and the
+    prediction model is left as published; update_model refits both on the pools sample, which must be cached in full."""
     S = settings()
     wcfg = load_locations(wcfg_path or ROOT / 'config' / 'waterbody' / 'locations.json')
+    POOL = pools_sample(wcfg)
+    if update_model:
+        from ..util import role_tehsils
+        from ..store.presence import has_waterbodies
+        missing = [(st, d, t) for st, d, t in role_tehsils(wcfg, 'pools') if not has_waterbodies(st, d, t)]
+        if missing:
+            raise SystemExit(f'{len(missing)} of {len(POOL)} pools tehsils have no cached waterbodies (e.g. '
+                             f'{", ".join(f"{t} ({d})" for _, d, t in missing[:3])}), so the shared fit and the model would rest on part '
+                             f'of the sample. Run wb-fetch for the pools districts first.')
     import os, pickle
     cache = os.environ.get('SEFT_FP_CACHE')       # optional: reuse the loaded panel between runs (a pickle path)
     if cache and Path(cache).exists():
@@ -530,10 +577,11 @@ def main(wcfg_path=None, out=None, web=True, log=print, seed=7, model=True):
     else:
         B, MWS = load_panel(wcfg, S['years']['series'], log)
         if cache: pickle.dump((B, MWS), open(cache, 'wb'))
-    return run_panel(B, MWS, S, out, web, log, seed, model=model)
+    return run_panel(B, MWS, S, out, web, log, seed, update_model=update_model, pools=POOL)
 
-def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, model=True):
-    """Everything after loading: units, estimates, records, averages, notes and bundles (used by main and tests)."""
+def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, update_model=False, pools=None):
+    """Everything after loading: units, estimates, records, averages, notes and bundles (used by main and tests).
+    pools: (district, tehsil) of the pools sample (None: every pond counts as pools, as before)."""
     warnings.filterwarnings('ignore')
     S = S or settings(); R = note_rules(); rng = np.random.default_rng(seed)
     Y = S['years']['series']; yi = {y: i for i, y in enumerate(Y)}; NY = len(Y)
@@ -553,6 +601,8 @@ def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, model=True)
             s = lining(u['k'], u['kr'], u['krz'], {y: v for y, v in zip(Y, u['dweeks']) if np.isfinite(v)}, u['E'], Y, L)
             if s: u['sig'] = {k: (_r(v, 3) if isinstance(v, float) else v) for k, v in s.items()}; u['cls'] = s['cls']; lin[u['id']] = u
     records, summary, by_unit, model_rows = {}, {'types': {}}, {}, {}
+    published = None if update_model else load_fit()
+    new_fit = {'version': S.get('version', ''), 'years': Y, 'n_pools_tehsils': len(pools) if pools is not None else None, 'types': {}}
     from .model import fp_features, build_farmpond_model, save as save_model
     for typ in I['types']:
         cand = [u for u in U if u['type'] == typ and first <= u['E'] <= max(lastA, Y[-1]) and u['persist'] >= A['persist_share']]
@@ -563,21 +613,35 @@ def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, model=True)
             if classed: u.setdefault('cls', 'uncertain')
             else: u['cls'] = None
             u.setdefault('sig', None)
-        log(f'  {typ}: {len(cand)} new since {first}, {len(units)} assessable (first wet {first}-{lastA}, qualifying pre year, ZoI cropping)')
-        OUT_, Ms = {}, {}
+        KP = {k for k, u in enumerate(units) if pools is None or (u['district'], u['tehsil']) in pools}
+        log(f'  {typ}: {len(cand)} new since {first}, {len(units)} assessable (first wet {first}-{lastA}, qualifying pre year, ZoI cropping); '
+            f'{len(KP)} in the pools sample')
+        OUT_, Ms, src = {}, {}, {}
         for oc in OUTS:
-            Ms[oc] = fit_imputation(units, oc, NY); OUT_[oc] = impute_cells(units, oc, Ms[oc], NY, est['min_cell'])
-        Mh = fit_imputation(units, 'ci', NY, hold=True); hold = impute_cells(units, 'ci', Mh, NY, est['min_cell'], hold=True)
+            sh = shared_fit(units, KP, oc, NY, False, Y, published, typ, log); src[oc] = sh[2]
+            if sh[0] is not None: new_fit['types'].setdefault(typ, {})[oc] = {'beta': [float(x) for x in sh[0]],
+                                                                          'lam_t': {str(Y[t]): [float(v[0]), int(v[1])] for t, v in sh[1].items()}}
+            Ms[oc] = fit_with_shared(units, oc, NY, False, sh); OUT_[oc] = impute_cells(units, oc, Ms[oc], NY, est['min_cell'])
+        shh = shared_fit(units, KP, 'ci', NY, True, Y, published, typ, log)
+        if shh[0] is not None: new_fit['types'].setdefault(typ, {})['hold_ci'] = {'beta': [float(x) for x in shh[0]],
+                                                                               'lam_t': {str(Y[t]): [float(v[0]), int(v[1])] for t, v in shh[1].items()}}
+        Mh = fit_with_shared(units, 'ci', NY, True, shh); hold = impute_cells(units, 'ci', Mh, NY, est['min_cell'], hold=True)
+        log(f'    shared coefficients: {src["ci"]}' + (' (no published fit: fitted on the cached pools ponds)' if src['ci'] == 'pools' and not update_model else ''))
         recs = pond_records(units, OUT_, hold, S, rng)
         # summary: outcomes by class and period; same-district DiD; placebo
-        T = {'n_candidates': len(cand), 'n_assessed': len(units), 'n_districts': len({u['district'] for u in units}),
-             'classes': dict(collections.Counter(u['cls'] for u in units)) if classed else None, 'gamma': _r(Ms['ci']['beta'][0]) if Ms['ci'] else None,
-             'delta': _r(Ms['ci']['beta'][1], 5) if Ms['ci'] else None, 'support': dict(collections.Counter(c[4] for c in OUT_['ci'])),
-             'placebo': boot([c[2] for c in hold], 500, rng), 'placebo_sd': _r(np.std([c[2] for c in hold]), 4) if hold else None, 'outcomes': {}, 'did': {}, 'by_appearance': {}, 'event': {}}
+        # the summary (review.md: decisions on estimators and the model) is over the pools sample; coverage ponds are
+        # assessed with the same shared coefficients and summarised apart
+        UP = [units[k] for k in sorted(KP)]
+        T = {'sample': 'pools' if pools is not None else 'all', 'shared_fit': src['ci'],
+             'n_candidates': len(cand), 'n_assessed': len(units), 'n_pools': len(KP), 'n_districts': len({u['district'] for u in UP}),
+             'classes': dict(collections.Counter(u['cls'] for u in UP)) if classed else None, 'gamma': _r(Ms['ci']['beta'][0]) if Ms['ci'] else None,
+             'delta': _r(Ms['ci']['beta'][1], 5) if Ms['ci'] else None, 'support': dict(collections.Counter(c[4] for c in OUT_['ci'] if c[0] in KP)),
+             'placebo': boot([c[2] for c in hold if c[0] in KP], 500, rng), 'placebo_sd': _r(np.std([c[2] for c in hold if c[0] in KP]), 4) if any(c[0] in KP for c in hold) else None,
+             'outcomes': {}, 'did': {}, 'by_appearance': {}, 'event': {}}
         for oc in OUTS:
             T['outcomes'][oc] = {}
             for c in ('all',) + CL:
-                inc = lambda k: c == 'all' or units[k]['cls'] == c
+                inc = lambda k: k in KP and (c == 'all' or units[k]['cls'] == c)
                 main = [recs[k]['effects'][oc]['main'] for k in recs if inc(k) and recs[k]['effects'][oc]['main'] is not None]
                 early = [recs[k]['effects'][oc]['early'] for k in recs if inc(k) and recs[k]['effects'][oc]['early'] is not None]
                 cm = [x for x in OUT_[oc] if inc(x[0]) and x[1] <= S['_last_main']]
@@ -588,17 +652,22 @@ def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, model=True)
         for oc in ('ci', 'nonkharif'):
             T['did'][oc] = {}
             for c in ('all',) + CL:
-                sub = units if c == 'all' else [u for u in units if u['cls'] == c]
+                sub = UP if c == 'all' else [u for u in UP if u['cls'] == c]
                 T['did'][oc][c] = {cov: did_district(sub, oc, S['_last_main'], dd['min_n'], cov, rng=rng) for cov in ('none', 'size', 'mws')}
         for g in range(first, lastA + 1):
-            v = [x[2] for x in OUT_['ci'] if units[x[0]]['E'] == g]
+            v = [x[2] for x in OUT_['ci'] if x[0] in KP and units[x[0]]['E'] == g]
             if v: T['by_appearance'][g] = {'mean': _r(np.mean(v), 4), 'n_cells': len(v)}
         ev = collections.defaultdict(list)
-        for x in OUT_['ci']: ev[x[1] - units[x[0]]['Ei']].append(x[2])
+        for x in OUT_['ci']:
+            if x[0] in KP: ev[x[1] - units[x[0]]['Ei']].append(x[2])
         T['event'] = {e: {'mean': _r(np.mean(v), 4), 'n_cells': len(v)} for e, v in sorted(ev.items())}
-        T['heterogeneity'] = heterogeneity(units, recs, S['heterogeneity'], ctx)
+        T['heterogeneity'] = heterogeneity(units, {k: r for k, r in recs.items() if k in KP}, S['heterogeneity'], ctx)
+        cov = [recs[k]['effects']['ci']['main'] for k in recs if k not in KP and recs[k].get('effects') and recs[k]['effects']['ci']['main'] is not None]
+        T['coverage'] = {'n_assessed': len(units) - len(KP), 'n_districts': len({u['district'] for k, u in enumerate(units) if k not in KP}),
+                         'ci_main': boot(cov, 500, rng)}
         model_rows[typ] = []
         for k, r in recs.items():
+            if k not in KP: continue                       # the prediction model is fitted on the pools sample
             e = r['effects']['ci']['main'] if r.get('effects') else None
             if e is None: continue
             u = units[k]; c = ctx.get(u['mws'], {})
@@ -637,10 +706,13 @@ def run_panel(B, MWS, S=None, out=None, web=True, log=print, seed=7, model=True)
                    'cls': u.get('cls'), 'sig': u.get('sig'), 'verdict': 'not_assessable', 'reason': reason, 'effects': None, 'flags': []}
             rec['note'] = render('fp_waterbody', {**wb_env({**rec, 'effects': {o: {'main': None, 'early': None} for o in OUTS}}, S, labels), 'reason': reason}, R)
             records[str(u['id'])] = rec
-    if model:
+    if update_model:
         save_model(build_farmpond_model(model_rows, S['heterogeneity'], S.get('version', ''), Y, log), 'farmpond', None, log)
+        fit_path().write_text(json.dumps(new_fit, indent=1) + '\n', encoding='utf-8')
+        log(f'  wrote {fit_path().relative_to(ROOT)} (shared coefficients from the pools sample)')
     else:
-        log('  prediction model not written (--examples): core_seft/models/farmpond.json.gz keeps the published model')
+        log('  prediction model and shared fit not rewritten (use --update-model): core_seft/models/farmpond.json.gz and '
+            'knowledge/impact/farmpond_fit.json keep the published versions')
     na = S.get('not_assessed', {})
     per_old, eff, premium = effectiveness(U, S, in_scope - set(na), log)
     status = statuses(B, U, records, per_old, S, in_scope, na)
@@ -743,7 +815,12 @@ def review(summary, S):
     f = lambda b: '–' if not b or not b.get('n') else f"{100 * b['mean']:+.1f} ({100 * b['lo']:+.1f}, {100 * b['hi']:+.1f}) n={b['n']}"
     p1 = lambda v: '–' if v is None else f'{100 * v:+.1f}'
     for typ, T in summary['types'].items():
-        L += [f'## {typ}', '', f"{T['n_candidates']} new since {S['years']['first_appearance']}; {T['n_assessed']} assessed in {T['n_districts']} districts; classes {T['classes']}.",
+        C = T.get('coverage') or {}
+        smp = (f"Summary over the pools sample: {T.get('n_pools', T['n_assessed'])} ponds in {T['n_districts']} districts; "
+               f"shared coefficients {T.get('shared_fit', 'fitted here')}. Coverage (assessed, not in the summary): "
+               f"{C.get('n_assessed', 0)} ponds in {C.get('n_districts', 0)} districts, cropping intensity {f(C.get('ci_main'))} points.")
+        L += [f'## {typ}', '', f"{T['n_candidates']} new since {S['years']['first_appearance']}; {T['n_assessed']} assessed; classes (pools) {T['classes']}.",
+              smp,
               f"Placebo (year before): {f(T['placebo'])} points. Model: background coefficient {T['gamma']}, drought weeks {T['delta']}; support {T['support']}.", '',
               '| Outcome | Class | Up to ' + str(S['years']['last_main']) + ' (points) | Normal years | Drought years | Later years (early) |', '| --- | --- | --- | --- | --- | --- |']
         for oc, D in T['outcomes'].items():
