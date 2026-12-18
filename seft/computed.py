@@ -140,7 +140,8 @@ def dump(obj, p, level=3):
     """Write obj as gzipped JSON: encoded in one go (much faster than streaming into gzip), written to a temporary
     file and moved into place."""
     p = Path(p); p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(p.suffix + '.tmp')
+    from .util import tmp_path
+    tmp = tmp_path(p)
     data = json.dumps(_enc(obj), separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
     with open(tmp, 'wb') as f:
         f.write(gzip.compress(data, compresslevel=level, mtime=0))
@@ -281,7 +282,7 @@ def write(state, district, part, tehsils, value, kd=None, by=''):
             if mp.exists():
                 mp.unlink()
     s = p.stat()
-    sp = stamp_path(state, district, part); tmp = sp.with_suffix('.json.tmp')
+    sp = stamp_path(state, district, part); from .util import tmp_path; tmp = tmp_path(sp)
     tmp.write_text(json.dumps({'file': [s.st_size, s.st_mtime_ns], 'stamp': st}, ensure_ascii=False), encoding='utf-8')
     os.replace(tmp, sp)
     return p

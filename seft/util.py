@@ -248,3 +248,11 @@ def iter_locations(cfg=None):
     for d in cfg['districts']:
         for t in d['tehsils']:
             yield d['state'], d['district'], t
+
+
+def tmp_path(path):
+    """A temporary file next to path, unique to this process and call, so two processes writing the same result
+    (a server and a command-line run, say) never move each other's temporary file away."""
+    import os, uuid
+    path = Path(path)
+    return path.with_name(f'{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp')

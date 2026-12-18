@@ -126,7 +126,8 @@ def load_manifest():
 def save_manifest(doc):
     p = manifest_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix('.json.tmp')
+    from ..util import tmp_path
+    tmp = tmp_path(p)
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     os.replace(tmp, p)
 
