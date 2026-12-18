@@ -36,7 +36,7 @@ command reads and writes.
 
 | Kept in git (inputs) | Built locally, gitignored |
 |---|---|
-| Code (`seft/`, `core_seft/`, `web/index.html`, `tools/`, `tests/`, `notebooks/`) | `data/raw/` for every tehsil except the examples (about 2 MB per tehsil) |
+| Code (`seft/`, `core_seft/`, `web/index.html`, `tools/`, `tests/`, `notebooks/`) | `data/raw/` for every tehsil except the examples (see [Space and time per tehsil](#space-and-time-per-tehsil-library-empty-cache)) |
 | `knowledge/`, including the published pools `knowledge/pools.json` | `data/geo/geometry_raw.json` (geometry cache written by `fetch`) |
 | `config/`: the locations files with their roles, `examples.json`, `datasets.json` | `data/computed/`: everything computed (below) |
 | `data/registries/` (intervention registries), `core_seft/models/` (prediction models) | |
@@ -84,6 +84,32 @@ built on `core_seft` (the KG server's `coredata`, notebooks) read results instea
 `update --check` lists what is stale and why; `update Pune Godda` limits it to those districts or states;
 `--force` recomputes everything; `--data-dir` (default `CORE_SEFT_DATA`, else `data/`) picks the cache. Any change
 to `knowledge/*.json` or to `seft/*.py` makes every district stale. The library call is `Session.update()`.
+
+### Space and time per tehsil (library, empty cache)
+
+For a clean `data_dir` (parquet store, no leftover dataset JSON), one tehsil of about **100 MWS** and a few hundred
+to ~2,000 waterbodies. First call is `Session.analyse(..., fetch=True)`.
+
+| Step | What the library does | First time | Disk added | After a knowledge-pack update |
+|---|---|---|---|---|
+| **MWS fetch** | `get_tehsil_data` + GeoServer outlines + village geometries → `store/` parquet + `_response.json.gz` | **5–15 s** (~4 s data, rest geometry) | **0.8–1.5 MB** (parquet 0.5–1.2 + gzip 0.1–0.5) | none (cache reused) |
+| **MWS score** | first `analyse("mws"\|"tehsil"\|"village")` writes `computed/.../mws.parquet` | **1–3 s** | **0.2–0.9 MB** | **1–3 s** (no download) |
+| **Waterbody fetch** | layers (default) or APIs v2 → waterbody parquet; API also keeps `swb_response.json.gz` | **20–80 s** (15–70 s server + 5–12 s geometry) | **0.3–1.5 MB** typical; plains **2–3 MB** | none |
+| **Waterbody score** | first `analyse("waterbody")` writes `waterbody.parquet` (MWS results must exist) | **1–3 s** | **0.3–1.0 MB** typical; village-heavy plains **~2 MB** | **1–3 s** |
+| **Impact (registered works)** | first `analyse("waterbody-impact")`; GitHub registries once | **1–5 s** after waterbodies are scored | under **0.05 MB** (`impact.json.gz`) | **1–5 s** |
+| **All of the above** | one tehsil, empty cache | **~30–100 s** (download is ~90% of it) | **~3–6 MB** typical | **~3–8 s** |
+
+**Typical all-in: about 4 MB and about one minute on first use; a few seconds to rescore after a pack change.**
+
+**How to read the numbers**
+
+- **First `analyse("mws", tehsil=..., uid=..., fetch=True)`** is the MWS fetch + score row: **~10–20 s**, **~1–2 MB**.
+- **First `analyse("waterbody", ...)`** also fetches MWS if they are missing, so from a clean slate it is the **30–100 s** total, not 20–80 s on top of a second full MWS download.
+- **`analyse("waterbody-impact")`** is the registry/desilting estimator. Farmpond models are already in the package; `impact-farmpond` is a CLI rebuild, not part of `analyse`.
+- Saved results are **one file per district**. A second tehsil in the same district grows those files; a pack update **rescores every cached tehsil of that district** (Pune’s ten tehsils: **~36 s** full `Session.recompute`, **~9 s** MWS-only, **~19 s** waterbody-only).
+- `Session.table()` (or `s.update(..., tables=True)`) adds roughly **1–3 MB/tehsil** of `table_*.parquet`. Atlas JSON (`d_`, `w_`, `fp_`) is **not** written by the library.
+
+**Spread in this cache** (parquet only): Bhor (115 MWS) **1.3 MB** store; Baramati (154) **1.9 MB**; Indapur (waterbody-heavy) **3.8 MB**; Basantrai (16 MWS) **0.6 MB**. Godda’s nine tehsils of saved results: **~1.5 MB/tehsil** including tables; Pune: **~3.8 MB/tehsil**.
 
 **Clones from before December 2026** have the atlas in `web/data/` (with `.js` copies and CSV tables) and outputs in
 `out/`; neither folder is used any more. Copy the atlas's JSON files (PowerShell; in bash use `mkdir -p` and `cp`):

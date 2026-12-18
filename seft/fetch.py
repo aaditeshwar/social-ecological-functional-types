@@ -7,7 +7,8 @@ API:       GET {CORE_STACK_API_BASE}/api/{CORE_STACK_API_VERSION}/get_tehsil_dat
            flat, unit-suffixed form of the API docs and Excel exports. seft/schema.py reads both forms.
            header X-API-Key: $CORE_STACK_API_KEY   (never hard-code the key)
 GeoServer: WFS GetFeature on {CORE_STACK_GEOSERVER} for MWS polygons (crop_intensity:{d}_{t}_intensity)
-           and village polygons (panchayat_boundaries:{d}_{t}).
+           and village polygons (panchayat_boundaries:{d}_{t}). Tehsils that are not app-enabled have no
+           WFS layer; fetch then uses /api/v2/get_mws_geometries/.
 
 For each tehsil:
 1. Geometry is fetched first from GeoServer (MWS polygons, village points, tehsil outline) and stored in
@@ -168,25 +169,58 @@ def wfs(layer, props=None):
     if props: p['propertyName'] = props
     return _get(f'{GEOSERVER}/wfs', p).json()
 
-def fetch_geometry(district, tehsil, tol=0.0008):
+def fetch_geometry(district, tehsil, tol=0.0008, state=None):
     """MWS polygons, village points/attributes and a tehsil outline in the compact encoding (seft.geo).
-    Also returns the raw crop_intensity features, reused by the back-fill."""
+    Also returns the raw crop_intensity features, reused by the back-fill. WFS first; if the layer is
+    missing (typical when list_tehsils.app_enabled is false), get_mws_geometries."""
     from shapely.geometry import shape
     from shapely.ops import unary_union
     ds, ts = gs_slug(district), gs_slug(tehsil)
-    mws = wfs(f'crop_intensity:{ds}_{ts}_intensity')
-    vill = wfs(f'panchayat_boundaries:{ds}_{ts}')
+    try:
+        mws = wfs(f'crop_intensity:{ds}_{ts}_intensity')
+        vill = wfs(f'panchayat_boundaries:{ds}_{ts}')
+        if not isinstance(mws, dict) or 'features' not in mws:
+            raise RuntimeError('WFS did not return a FeatureCollection')
+    except Exception:
+        if not state:
+            raise
+        return _fetch_geometry_api(state, district, tehsil, tol), []
     out = {'mws': {}, 'vill': []}
     vshapes = []
     for f in mws['features']:
         out['mws'][f['properties']['uid']] = encode_geom(shape(f['geometry']).buffer(0), tol)
-    for f in vill['features']:
+    for f in vill.get('features') or []:
         g = shape(f['geometry']).buffer(0); vshapes.append(g.buffer(0.0005))
         c = g.representative_point(); P = f['properties']
         out['vill'].append([P.get('vill_ID'), P.get('vill_name'), round(c.x * 1e4), round(c.y * 1e4),
                             P.get('TOT_P'), P.get('P_SC'), P.get('P_ST')])
     out['teh'] = encode_geom(unary_union(vshapes), 0.001) if vshapes else ''
     return out, mws['features']
+
+
+def _fetch_geometry_api(state, district, tehsil, tol=0.0008):
+    """MWS polygons from get_mws_geometries when GeoServer has no crop_intensity layer."""
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    r = _get(f'{API_BASE}/api/{API_VERSION}/get_mws_geometries/',
+             {'state': state, 'district': district, 'tehsil': tehsil},
+             headers={'X-API-Key': _key()}, retries=3, timeout=120)
+    body = r.json()
+    data = body.get('data') if isinstance(body, dict) else body
+    feats = (data or {}).get('features') if isinstance(data, dict) else data
+    if not feats:
+        raise RuntimeError(f'get_mws_geometries empty for {district}/{tehsil}: {body.get("error_message") if isinstance(body, dict) else body}')
+    out = {'mws': {}, 'vill': []}
+    shapes = []
+    for f in feats:
+        uid = str((f.get('properties') or {}).get('uid') or '')
+        if not uid or not f.get('geometry'):
+            continue
+        g = shape(f['geometry']).buffer(0)
+        out['mws'][uid] = encode_geom(g, tol)
+        shapes.append(g)
+    out['teh'] = encode_geom(unary_union(shapes), 0.001) if shapes else ''
+    return out
 
 YEAR_COL = re.compile(r'^(?P<col>.+?)_(?P<y>(?:19|20)\d\d)(?:_(?:19|20)?\d\d)?$')
 
@@ -273,11 +307,13 @@ def fetch_all(cfg, force=False, only=None, log=print):
             log(f"{dist['state']} / {dist['district']} / {t}")
             key = f"{gs_slug(dist['district'])}/{gs_slug(t)}"
             crop_feats = None
-            if force or key not in geo:
+            if force or key not in geo or not (geo.get(key) or {}).get('mws'):
                 try:
-                    geo[key], crop_feats = fetch_geometry(dist['district'], t)
+                    geo[key], crop_feats = fetch_geometry(dist['district'], t, state=dist['state'])
                     dump_json(geo, gpath)
                     log(f"    geometry: {len(geo[key]['mws'])} MWS, {len(geo[key]['vill'])} villages")
+                    from .store.write import after_fetch
+                    after_fetch(dist['state'], dist['district'], t)
                 except Exception as e:
                     log(f'    geometry: GeoServer failed ({e}); MWS counts cannot be checked')
             n_mws = len(geo[key]['mws']) if key in geo else None
