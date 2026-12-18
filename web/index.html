@@ -3312,17 +3312,22 @@ function renderVlMethod(m){
    <div class="block"><h3>Links</h3><p>The page address carries the selection: <code>?atlas=vl&amp;district=…&amp;tehsil=…&amp;village=…</code> (and <code>mws=</code> or <code>wb=</code> in the other atlases). Inside claude.ai, where only an anchor reaches the page, the same selection is written as <code>#v-&lt;district&gt;-&lt;village code&gt;</code>, <code>#m-&lt;district&gt;-&lt;micro-watershed&gt;</code> or <code>#w-&lt;district&gt;-&lt;waterbody&gt;</code>. The library's <code>analyse("village", ...)</code> and <code>report("village", ...)</code> give the same listing and a set of linked reports.</p></div></div>`;}
 
 /* ---------- report: the technical report, the presentation and next steps ---------- */
-const REPORT_LINKS={report:"https://claude.ai/artifact/8vJCRrwD8aRsLoKkmLv9dg", deck:"https://claude.ai/artifact/2pgub4snUCHEAuVnauQ3MX", kg:"https://act4d.iitd.ac.in/grounded-kg/browser/"};
+const REPO_DOCS="https://github.com/aaditeshwar/social-ecological-functional-types/blob/waterbody-atlas/docs/report/";
+const REPORT_LINKS={report:"https://claude.ai/artifact/8vJCRrwD8aRsLoKkmLv9dg", deck:"https://claude.ai/artifact/2pgub4snUCHEAuVnauQ3MX", kg:"https://act4d.iitd.ac.in/grounded-kg/browser/",
+  reportPdf:REPO_DOCS+"SEFT-technical-report.pdf", reportMd:REPO_DOCS+"SEFT-technical-report.md",
+  deckPdf:REPO_DOCS+"SEFT-presentation.pdf", deckMd:REPO_DOCS+"SEFT-presentation.md"};
 function renderReport(m){
   const a=(href,text)=>`<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
   m.innerHTML=`<div class="ccwrap">
   <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
     <div class="block"><h2>${a(REPORT_LINKS.report,"SEFT technical report")}</h2>
       <p>The whole framework in one document: why micro-watersheds need a reading and not a dashboard, the pipeline, the DPSIR reading of the causal graph, the system archetypes, stresses and causal pathways, waterbodies, the impact assessment of desilting and new farm ponds, the implementation, the ground-truth check and the limits.</p>
-      <p class="note">Appendices list every archetype formula, every pathway's trigger and intensity, impact prediction and site suitability, and the contexts, signals and variables. References in APA style.</p></div>
+      <p class="note">Appendices list every archetype formula, every pathway's trigger and intensity, impact prediction and site suitability, and the contexts, signals and variables. References in APA style.</p>
+      <p class="note">Also as ${a(REPORT_LINKS.reportPdf,"PDF")} · ${a(REPORT_LINKS.reportMd,"Markdown")}</p></div>
     <div class="block"><h2>${a(REPORT_LINKS.deck,"Presentation")}</h2>
       <p>The Watershed Systems Atlas and the core-seft library in 40 slides: the goal and the users, a tour of the three atlases, the knowledge chain, waterbodies and impact, and how to use the library and the commands.</p>
-      <p class="note">Covers library and knowledge pack 0.5.5: the GeoParquet store, flat tables with a schema, and the impact training sample.</p></div>
+      <p class="note">Covers library and knowledge pack 0.5.5: the GeoParquet store, flat tables with a schema, and the impact training sample.</p>
+      <p class="note">Also as ${a(REPORT_LINKS.deckPdf,"PDF")} · ${a(REPORT_LINKS.deckMd,"Markdown (slide text)")}</p></div>
   </div>
   <div class="block doc" style="max-width:none"><h2>Next steps</h2>
     <p>The formal knowledge graph in ${a(REPORT_LINKS.kg,"Grounded knowledge graphs: browser")} grounds hydrology, climate and ecology knowledge in the literature. Two pieces of work connect it to SEFT.</p>

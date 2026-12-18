@@ -4,36 +4,36 @@
 
 | Pathway | Rules | n | TP | FP | FN | TN | Unknown | No data | Accuracy | Balanced accuracy | F1 | Precision | Recall | Sample |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Groundwater | atlas | 23 | 0 | 6 | 1 | 16 | 0 | 0 | 0.70 | 0.36 | 0.00 | 0.00 | 0.00 | 33% |
-| Groundwater | atlas,&nbsp;no&nbsp;gate | 23 | 0 | 10 | 1 | 12 | 0 | 0 | 0.52 | 0.27 | 0.00 | 0.00 | 0.00 | 49% |
-| Groundwater | sheet | 23 | 0 | 7 | 1 | 15 | 0 | 0 | 0.65 | 0.34 | 0.00 | 0.00 | 0.00 | 41% |
-| Drought | atlas | 23 | 5 | 4 | 1 | 13 | 0 | 0 | 0.78 | 0.80 | 0.67 | 0.56 | 0.83 | 32% |
-| Drought | atlas,&nbsp;no&nbsp;gate | 23 | 5 | 4 | 1 | 13 | 0 | 0 | 0.78 | 0.80 | 0.67 | 0.56 | 0.83 | 35% |
-| Drought | sheet | 23 | 3 | 0 | 3 | 17 | 0 | 0 | 0.87 | 0.75 | 0.67 | 1.00 | 0.50 | 20% |
-| Irrigation | atlas | 23 | 4 | 2 | 2 | 15 | 0 | 0 | 0.83 | 0.77 | 0.67 | 0.67 | 0.67 | 21% |
-| Irrigation | atlas,&nbsp;no&nbsp;gate | 23 | 4 | 8 | 2 | 9 | 0 | 0 | 0.56 | 0.60 | 0.44 | 0.33 | 0.67 | 32% |
-| Irrigation | sheet | 23 | 6 | 3 | 0 | 14 | 0 | 0 | 0.87 | 0.91 | 0.80 | 0.67 | 1.00 | 26% |
-| Low&nbsp;yield | atlas | 23 | 5 | 6 | 2 | 10 | 0 | 0 | 0.65 | 0.67 | 0.56 | 0.46 | 0.71 | 32% |
-| Low&nbsp;yield | atlas,&nbsp;no&nbsp;gate | 23 | 5 | 6 | 2 | 10 | 0 | 0 | 0.65 | 0.67 | 0.56 | 0.46 | 0.71 | 36% |
-| Low&nbsp;yield | sheet | 23 | 5 | 1 | 2 | 15 | 0 | 0 | 0.87 | 0.83 | 0.77 | 0.83 | 0.71 | 0% |
-| Soil&nbsp;degradation | atlas | 23 | 4 | 4 | 1 | 14 | 0 | 0 | 0.78 | 0.79 | 0.61 | 0.50 | 0.80 | 27% |
-| Soil&nbsp;degradation | atlas,&nbsp;no&nbsp;gate | 23 | 4 | 4 | 1 | 14 | 0 | 0 | 0.78 | 0.79 | 0.61 | 0.50 | 0.80 | 30% |
-| Soil&nbsp;degradation | sheet | 23 | 4 | 2 | 1 | 16 | 0 | 0 | 0.87 | 0.84 | 0.73 | 0.67 | 0.80 | 23% |
-| Forest&nbsp;degradation | atlas | 12 | 7 | 2 | 1 | 2 | 0 | 0 | 0.75 | 0.69 | 0.82 | 0.78 | 0.88 | 37% |
-| Forest&nbsp;degradation | atlas,&nbsp;no&nbsp;gate | 12 | 7 | 3 | 1 | 1 | 0 | 0 | 0.67 | 0.56 | 0.78 | 0.70 | 0.88 | 77% |
-| Forest&nbsp;degradation | sheet | 12 | 6 | 1 | 2 | 3 | 0 | 0 | 0.75 | 0.75 | 0.80 | 0.86 | 0.75 | 25% |
+| Groundwater | atlas | 23 | 0 | 7 | 1 | 15 | 0 | 0 | 0.65 | 0.34 | 0.00 | 0.00 | 0.00 | 33% |
+| Groundwater | atlas,&nbsp;no&nbsp;gate | 23 | 0 | 11 | 1 | 11 | 0 | 0 | 0.48 | 0.25 | 0.00 | 0.00 | 0.00 | 49% |
+| Groundwater | sheet | 23 | 0 | 6 | 1 | 16 | 0 | 0 | 0.70 | 0.36 | 0.00 | 0.00 | 0.00 | 41% |
+| Drought | atlas | 23 | 5 | 1 | 1 | 16 | 0 | 0 | 0.91 | 0.89 | 0.83 | 0.83 | 0.83 | 32% |
+| Drought | atlas,&nbsp;no&nbsp;gate | 23 | 5 | 2 | 1 | 15 | 0 | 0 | 0.87 | 0.86 | 0.77 | 0.71 | 0.83 | 35% |
+| Drought | sheet | 23 | 3 | 5 | 3 | 12 | 0 | 0 | 0.65 | 0.60 | 0.43 | 0.38 | 0.50 | 20% |
+| Irrigation | atlas | 23 | 6 | 4 | 0 | 13 | 0 | 0 | 0.83 | 0.88 | 0.75 | 0.60 | 1.00 | 22% |
+| Irrigation | atlas,&nbsp;no&nbsp;gate | 23 | 6 | 9 | 0 | 8 | 0 | 0 | 0.61 | 0.74 | 0.57 | 0.40 | 1.00 | 32% |
+| Irrigation | sheet | 23 | 4 | 3 | 2 | 14 | 0 | 0 | 0.78 | 0.75 | 0.61 | 0.57 | 0.67 | 26% |
+| Low&nbsp;yield | atlas | 23 | 3 | 3 | 4 | 13 | 0 | 0 | 0.70 | 0.62 | 0.46 | 0.50 | 0.43 | 32% |
+| Low&nbsp;yield | atlas,&nbsp;no&nbsp;gate | 23 | 3 | 3 | 4 | 13 | 0 | 0 | 0.70 | 0.62 | 0.46 | 0.50 | 0.43 | 36% |
+| Low&nbsp;yield | sheet | 23 | 0 | 0 | 7 | 16 | 0 | 0 | 0.70 | 0.50 | 0.00 | – | 0.00 | 0% |
+| Soil&nbsp;degradation | atlas | 23 | 4 | 5 | 1 | 13 | 0 | 0 | 0.74 | 0.76 | 0.57 | 0.44 | 0.80 | 27% |
+| Soil&nbsp;degradation | atlas,&nbsp;no&nbsp;gate | 23 | 4 | 6 | 1 | 12 | 0 | 0 | 0.70 | 0.73 | 0.53 | 0.40 | 0.80 | 30% |
+| Soil&nbsp;degradation | sheet | 23 | 3 | 3 | 2 | 15 | 0 | 0 | 0.78 | 0.72 | 0.55 | 0.50 | 0.60 | 23% |
+| Forest&nbsp;degradation | atlas | 12 | 6 | 1 | 2 | 3 | 0 | 0 | 0.75 | 0.75 | 0.80 | 0.86 | 0.75 | 37% |
+| Forest&nbsp;degradation | atlas,&nbsp;no&nbsp;gate | 12 | 6 | 2 | 2 | 2 | 0 | 0 | 0.67 | 0.62 | 0.75 | 0.75 | 0.75 | 77% |
+| Forest&nbsp;degradation | sheet | 12 | 3 | 2 | 5 | 2 | 0 | 0 | 0.42 | 0.44 | 0.46 | 0.60 | 0.38 | 25% |
 | Siltation | atlas | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0.00 | – | 0.00 | – | 0.00 | 2% |
 | Siltation | atlas,&nbsp;no&nbsp;gate | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0.00 | – | 0.00 | – | 0.00 | 9% |
 | Siltation | sheet | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 1.00 | – | 1.00 | 1.00 | 1.00 | 54% |
 | Livestock&nbsp;water | atlas | 6 | 0 | 0 | 1 | 5 | 0 | 0 | 0.83 | 0.50 | 0.00 | – | 0.00 | 0% |
 | Livestock&nbsp;water | atlas,&nbsp;no&nbsp;gate | 6 | 0 | 0 | 1 | 5 | 0 | 0 | 0.83 | 0.50 | 0.00 | – | 0.00 | 2% |
-| Livestock&nbsp;water | sheet | 6 | 1 | 0 | 0 | 5 | 0 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 51% |
+| Livestock&nbsp;water | sheet | 6 | 0 | 0 | 1 | 5 | 0 | 0 | 0.83 | 0.50 | 0.00 | – | 0.00 | 51% |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | atlas | 6 | 3 | 0 | 2 | 1 | 0 | 0 | 0.67 | 0.80 | 0.75 | 1.00 | 0.60 | 42% |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | atlas,&nbsp;no&nbsp;gate | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 0.83 | 0.50 | 0.91 | 0.83 | 1.00 | 92% |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | sheet | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 36% |
-| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0.67 | – | 0.80 | 1.00 | 0.67 | 40% |
-| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas,&nbsp;no&nbsp;gate | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0.67 | – | 0.80 | 1.00 | 0.67 | 40% |
-| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | sheet | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0.67 | – | 0.80 | 1.00 | 0.67 | 32% |
+| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0.67 | – | 0.80 | 1.00 | 0.67 | 41% |
+| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas,&nbsp;no&nbsp;gate | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0.67 | – | 0.80 | 1.00 | 0.67 | 41% |
+| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | sheet | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0.67 | – | 0.80 | 1.00 | 0.67 | 35% |
 
 **Not scored:** livelihood.agroforestry (no labels); livelihood.fishery (no labels); socio-economic.health (no labels)
 
@@ -415,49 +415,49 @@ It is a data correction, not a rule change. But it shifts every rainfall-based c
 
 | Pathway | Rules | n | TP | FP | FN | TN | Unknown | No data | Accuracy | Balanced accuracy | F1 | Precision | Recall | Sample |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Groundwater | atlas&nbsp;OR&nbsp;sheet | 23 | 0 | 9 | 1 | 13 | 0 | 0 | 0.56 | 0.29 | 0.00 | 0.00 | 0.00 | 53% |
-| Groundwater | atlas&nbsp;AND&nbsp;sheet | 23 | 0 | 4 | 1 | 18 | 0 | 0 | 0.78 | 0.41 | 0.00 | 0.00 | 0.00 | 21% |
-| Groundwater | sheet&nbsp;AND&nbsp;groundwater.over_extraction | 23 | 0 | 4 | 1 | 18 | 0 | 0 | 0.78 | 0.41 | 0.00 | 0.00 | 0.00 | 18% |
-| Groundwater | sheet&nbsp;OR&nbsp;groundwater.over_extraction | 23 | 0 | 9 | 1 | 13 | 0 | 0 | 0.56 | 0.29 | 0.00 | 0.00 | 0.00 | 52% |
+| Groundwater | atlas&nbsp;OR&nbsp;sheet | 23 | 0 | 10 | 1 | 12 | 0 | 0 | 0.52 | 0.27 | 0.00 | 0.00 | 0.00 | 53% |
+| Groundwater | atlas&nbsp;AND&nbsp;sheet | 23 | 0 | 3 | 1 | 19 | 0 | 0 | 0.83 | 0.43 | 0.00 | 0.00 | 0.00 | 21% |
+| Groundwater | sheet&nbsp;AND&nbsp;groundwater.over_extraction | 23 | 0 | 3 | 1 | 19 | 0 | 0 | 0.83 | 0.43 | 0.00 | 0.00 | 0.00 | 18% |
+| Groundwater | sheet&nbsp;OR&nbsp;groundwater.over_extraction | 23 | 0 | 10 | 1 | 12 | 0 | 0 | 0.52 | 0.27 | 0.00 | 0.00 | 0.00 | 52% |
 | Groundwater | sheet&nbsp;AND&nbsp;groundwater.irrigation_expansion | 23 | 0 | 0 | 1 | 22 | 0 | 0 | 0.96 | 0.50 | 0.00 | – | 0.00 | 4% |
-| Groundwater | sheet&nbsp;OR&nbsp;groundwater.irrigation_expansion | 23 | 0 | 7 | 1 | 15 | 0 | 0 | 0.65 | 0.34 | 0.00 | 0.00 | 0.00 | 43% |
+| Groundwater | sheet&nbsp;OR&nbsp;groundwater.irrigation_expansion | 23 | 0 | 6 | 1 | 16 | 0 | 0 | 0.70 | 0.36 | 0.00 | 0.00 | 0.00 | 43% |
 | Groundwater | sheet&nbsp;AND&nbsp;groundwater.water_balance_deficit | 23 | 0 | 1 | 1 | 21 | 0 | 0 | 0.91 | 0.48 | 0.00 | 0.00 | 0.00 | 8% |
-| Groundwater | sheet&nbsp;OR&nbsp;groundwater.water_balance_deficit | 23 | 0 | 7 | 1 | 15 | 0 | 0 | 0.65 | 0.34 | 0.00 | 0.00 | 0.00 | 44% |
-| Drought | atlas&nbsp;OR&nbsp;sheet | 23 | 5 | 4 | 1 | 13 | 0 | 0 | 0.78 | 0.80 | 0.67 | 0.56 | 0.83 | 38% |
-| Drought | atlas&nbsp;AND&nbsp;sheet | 23 | 3 | 0 | 3 | 17 | 0 | 0 | 0.87 | 0.75 | 0.67 | 1.00 | 0.50 | 14% |
-| Drought | sheet&nbsp;AND&nbsp;drought.kharif_drought | 23 | 3 | 0 | 3 | 17 | 0 | 0 | 0.87 | 0.75 | 0.67 | 1.00 | 0.50 | 14% |
-| Drought | sheet&nbsp;OR&nbsp;drought.kharif_drought | 23 | 5 | 4 | 1 | 13 | 0 | 0 | 0.78 | 0.80 | 0.67 | 0.56 | 0.83 | 38% |
+| Groundwater | sheet&nbsp;OR&nbsp;groundwater.water_balance_deficit | 23 | 0 | 6 | 1 | 16 | 0 | 0 | 0.70 | 0.36 | 0.00 | 0.00 | 0.00 | 44% |
+| Drought | atlas&nbsp;OR&nbsp;sheet | 23 | 5 | 5 | 1 | 12 | 0 | 0 | 0.74 | 0.77 | 0.62 | 0.50 | 0.83 | 38% |
+| Drought | atlas&nbsp;AND&nbsp;sheet | 23 | 3 | 1 | 3 | 16 | 0 | 0 | 0.83 | 0.72 | 0.60 | 0.75 | 0.50 | 14% |
+| Drought | sheet&nbsp;AND&nbsp;drought.kharif_drought | 23 | 3 | 1 | 3 | 16 | 0 | 0 | 0.83 | 0.72 | 0.60 | 0.75 | 0.50 | 14% |
+| Drought | sheet&nbsp;OR&nbsp;drought.kharif_drought | 23 | 5 | 5 | 1 | 12 | 0 | 0 | 0.74 | 0.77 | 0.62 | 0.50 | 0.83 | 38% |
 | Drought | sheet&nbsp;AND&nbsp;drought.unstable_sowing | 23 | 1 | 0 | 5 | 17 | 0 | 0 | 0.78 | 0.58 | 0.29 | 1.00 | 0.17 | 1% |
-| Drought | sheet&nbsp;OR&nbsp;drought.unstable_sowing | 23 | 3 | 0 | 3 | 17 | 0 | 0 | 0.87 | 0.75 | 0.67 | 1.00 | 0.50 | 20% |
-| Irrigation | atlas&nbsp;OR&nbsp;sheet | 23 | 6 | 4 | 0 | 13 | 0 | 0 | 0.83 | 0.88 | 0.75 | 0.60 | 1.00 | 36% |
+| Drought | sheet&nbsp;OR&nbsp;drought.unstable_sowing | 23 | 3 | 5 | 3 | 12 | 0 | 0 | 0.65 | 0.60 | 0.43 | 0.38 | 0.50 | 20% |
+| Irrigation | atlas&nbsp;OR&nbsp;sheet | 23 | 6 | 6 | 0 | 11 | 0 | 0 | 0.74 | 0.82 | 0.67 | 0.50 | 1.00 | 36% |
 | Irrigation | atlas&nbsp;AND&nbsp;sheet | 23 | 4 | 1 | 2 | 16 | 0 | 0 | 0.87 | 0.80 | 0.73 | 0.80 | 0.67 | 11% |
 | Irrigation | sheet&nbsp;AND&nbsp;irrigation.rabi_water_shortfall | 23 | 4 | 1 | 2 | 16 | 0 | 0 | 0.87 | 0.80 | 0.73 | 0.80 | 0.67 | 11% |
-| Irrigation | sheet&nbsp;OR&nbsp;irrigation.rabi_water_shortfall | 23 | 6 | 4 | 0 | 13 | 0 | 0 | 0.83 | 0.88 | 0.75 | 0.60 | 1.00 | 33% |
+| Irrigation | sheet&nbsp;OR&nbsp;irrigation.rabi_water_shortfall | 23 | 6 | 5 | 0 | 12 | 0 | 0 | 0.78 | 0.85 | 0.71 | 0.55 | 1.00 | 34% |
 | Irrigation | sheet&nbsp;AND&nbsp;irrigation.waterlogging | 23 | 0 | 0 | 6 | 17 | 0 | 0 | 0.74 | 0.50 | 0.00 | – | 0.00 | 0% |
-| Irrigation | sheet&nbsp;OR&nbsp;irrigation.waterlogging | 23 | 6 | 3 | 0 | 14 | 0 | 0 | 0.87 | 0.91 | 0.80 | 0.67 | 1.00 | 29% |
-| Low&nbsp;yield | atlas&nbsp;OR&nbsp;sheet | 23 | 5 | 6 | 2 | 10 | 0 | 0 | 0.65 | 0.67 | 0.56 | 0.46 | 0.71 | 33% |
-| Low&nbsp;yield | atlas&nbsp;AND&nbsp;sheet | 23 | 5 | 1 | 2 | 15 | 0 | 0 | 0.87 | 0.83 | 0.77 | 0.83 | 0.71 | 0% |
-| Low&nbsp;yield | sheet&nbsp;AND&nbsp;productivity.farmland_abandonment | 23 | 2 | 0 | 5 | 16 | 0 | 0 | 0.78 | 0.64 | 0.45 | 1.00 | 0.29 | 0% |
-| Low&nbsp;yield | sheet&nbsp;OR&nbsp;productivity.farmland_abandonment | 23 | 5 | 1 | 2 | 15 | 0 | 0 | 0.87 | 0.83 | 0.77 | 0.83 | 0.71 | 3% |
-| Low&nbsp;yield | sheet&nbsp;AND&nbsp;productivity.declining_intensity | 23 | 3 | 1 | 4 | 15 | 0 | 0 | 0.78 | 0.68 | 0.55 | 0.75 | 0.43 | 0% |
-| Low&nbsp;yield | sheet&nbsp;OR&nbsp;productivity.declining_intensity | 23 | 5 | 6 | 2 | 10 | 0 | 0 | 0.65 | 0.67 | 0.56 | 0.46 | 0.71 | 31% |
-| Soil&nbsp;degradation | atlas&nbsp;OR&nbsp;sheet | 23 | 4 | 5 | 1 | 13 | 0 | 0 | 0.74 | 0.76 | 0.57 | 0.44 | 0.80 | 33% |
-| Soil&nbsp;degradation | atlas&nbsp;AND&nbsp;sheet | 23 | 4 | 1 | 1 | 17 | 0 | 0 | 0.91 | 0.87 | 0.80 | 0.80 | 0.80 | 17% |
-| Soil&nbsp;degradation | sheet&nbsp;AND&nbsp;soil.nutrient_deficiency | 23 | 4 | 1 | 1 | 17 | 0 | 0 | 0.91 | 0.87 | 0.80 | 0.80 | 0.80 | 17% |
-| Soil&nbsp;degradation | sheet&nbsp;OR&nbsp;soil.nutrient_deficiency | 23 | 4 | 4 | 1 | 14 | 0 | 0 | 0.78 | 0.79 | 0.61 | 0.50 | 0.80 | 32% |
+| Irrigation | sheet&nbsp;OR&nbsp;irrigation.waterlogging | 23 | 4 | 4 | 2 | 13 | 0 | 0 | 0.74 | 0.72 | 0.57 | 0.50 | 0.67 | 29% |
+| Low&nbsp;yield | atlas&nbsp;OR&nbsp;sheet | 23 | 3 | 3 | 4 | 13 | 0 | 0 | 0.70 | 0.62 | 0.46 | 0.50 | 0.43 | 33% |
+| Low&nbsp;yield | atlas&nbsp;AND&nbsp;sheet | 23 | 0 | 0 | 7 | 16 | 0 | 0 | 0.70 | 0.50 | 0.00 | – | 0.00 | 0% |
+| Low&nbsp;yield | sheet&nbsp;AND&nbsp;productivity.farmland_abandonment | 23 | 0 | 0 | 7 | 16 | 0 | 0 | 0.70 | 0.50 | 0.00 | – | 0.00 | 0% |
+| Low&nbsp;yield | sheet&nbsp;OR&nbsp;productivity.farmland_abandonment | 23 | 0 | 1 | 7 | 15 | 0 | 0 | 0.65 | 0.47 | 0.00 | 0.00 | 0.00 | 3% |
+| Low&nbsp;yield | sheet&nbsp;AND&nbsp;productivity.declining_intensity | 23 | 0 | 0 | 7 | 16 | 0 | 0 | 0.70 | 0.50 | 0.00 | – | 0.00 | 0% |
+| Low&nbsp;yield | sheet&nbsp;OR&nbsp;productivity.declining_intensity | 23 | 3 | 2 | 4 | 14 | 0 | 0 | 0.74 | 0.65 | 0.50 | 0.60 | 0.43 | 31% |
+| Soil&nbsp;degradation | atlas&nbsp;OR&nbsp;sheet | 23 | 4 | 6 | 1 | 12 | 0 | 0 | 0.70 | 0.73 | 0.53 | 0.40 | 0.80 | 33% |
+| Soil&nbsp;degradation | atlas&nbsp;AND&nbsp;sheet | 23 | 3 | 2 | 2 | 16 | 0 | 0 | 0.83 | 0.74 | 0.60 | 0.60 | 0.60 | 17% |
+| Soil&nbsp;degradation | sheet&nbsp;AND&nbsp;soil.nutrient_deficiency | 23 | 3 | 2 | 2 | 16 | 0 | 0 | 0.83 | 0.74 | 0.60 | 0.60 | 0.60 | 17% |
+| Soil&nbsp;degradation | sheet&nbsp;OR&nbsp;soil.nutrient_deficiency | 23 | 4 | 5 | 1 | 13 | 0 | 0 | 0.74 | 0.76 | 0.57 | 0.44 | 0.80 | 32% |
 | Soil&nbsp;degradation | sheet&nbsp;AND&nbsp;soil.erosion | 23 | 0 | 0 | 5 | 18 | 0 | 0 | 0.78 | 0.50 | 0.00 | – | 0.00 | 1% |
-| Soil&nbsp;degradation | sheet&nbsp;OR&nbsp;soil.erosion | 23 | 4 | 3 | 1 | 15 | 0 | 0 | 0.83 | 0.82 | 0.67 | 0.57 | 0.80 | 25% |
-| Forest&nbsp;degradation | atlas&nbsp;OR&nbsp;sheet | 12 | 8 | 2 | 0 | 2 | 0 | 0 | 0.83 | 0.75 | 0.89 | 0.80 | 1.00 | 49% |
-| Forest&nbsp;degradation | atlas&nbsp;AND&nbsp;sheet | 12 | 5 | 1 | 3 | 3 | 0 | 0 | 0.67 | 0.69 | 0.71 | 0.83 | 0.62 | 13% |
-| Forest&nbsp;degradation | sheet&nbsp;AND&nbsp;forest.tree_cover_loss | 12 | 4 | 1 | 4 | 3 | 0 | 0 | 0.58 | 0.62 | 0.61 | 0.80 | 0.50 | 5% |
-| Forest&nbsp;degradation | sheet&nbsp;OR&nbsp;forest.tree_cover_loss | 12 | 6 | 1 | 2 | 3 | 0 | 0 | 0.75 | 0.75 | 0.80 | 0.86 | 0.75 | 25% |
-| Forest&nbsp;degradation | sheet&nbsp;AND&nbsp;forest.fringe_degradation | 12 | 3 | 0 | 5 | 4 | 0 | 0 | 0.58 | 0.69 | 0.55 | 1.00 | 0.38 | 11% |
-| Forest&nbsp;degradation | sheet&nbsp;OR&nbsp;forest.fringe_degradation | 12 | 8 | 2 | 0 | 2 | 0 | 0 | 0.83 | 0.75 | 0.89 | 0.80 | 1.00 | 48% |
+| Soil&nbsp;degradation | sheet&nbsp;OR&nbsp;soil.erosion | 23 | 3 | 4 | 2 | 14 | 0 | 0 | 0.74 | 0.69 | 0.50 | 0.43 | 0.60 | 25% |
+| Forest&nbsp;degradation | atlas&nbsp;OR&nbsp;sheet | 12 | 6 | 3 | 2 | 1 | 0 | 0 | 0.58 | 0.50 | 0.71 | 0.67 | 0.75 | 49% |
+| Forest&nbsp;degradation | atlas&nbsp;AND&nbsp;sheet | 12 | 3 | 0 | 5 | 4 | 0 | 0 | 0.58 | 0.69 | 0.55 | 1.00 | 0.38 | 13% |
+| Forest&nbsp;degradation | sheet&nbsp;AND&nbsp;forest.tree_cover_loss | 12 | 1 | 0 | 7 | 4 | 0 | 0 | 0.42 | 0.56 | 0.22 | 1.00 | 0.12 | 5% |
+| Forest&nbsp;degradation | sheet&nbsp;OR&nbsp;forest.tree_cover_loss | 12 | 3 | 2 | 5 | 2 | 0 | 0 | 0.42 | 0.44 | 0.46 | 0.60 | 0.38 | 25% |
+| Forest&nbsp;degradation | sheet&nbsp;AND&nbsp;forest.fringe_degradation | 12 | 2 | 0 | 6 | 4 | 0 | 0 | 0.50 | 0.62 | 0.40 | 1.00 | 0.25 | 11% |
+| Forest&nbsp;degradation | sheet&nbsp;OR&nbsp;forest.fringe_degradation | 12 | 6 | 3 | 2 | 1 | 0 | 0 | 0.58 | 0.50 | 0.71 | 0.67 | 0.75 | 48% |
 | Forest&nbsp;degradation | sheet&nbsp;AND&nbsp;forest.fire | 12 | 0 | 0 | 8 | 4 | 0 | 0 | 0.33 | 0.50 | 0.00 | – | 0.00 | 0% |
-| Forest&nbsp;degradation | sheet&nbsp;OR&nbsp;forest.fire | 12 | 6 | 1 | 2 | 3 | 0 | 0 | 0.75 | 0.75 | 0.80 | 0.86 | 0.75 | 26% |
+| Forest&nbsp;degradation | sheet&nbsp;OR&nbsp;forest.fire | 12 | 3 | 2 | 5 | 2 | 0 | 0 | 0.42 | 0.44 | 0.46 | 0.60 | 0.38 | 26% |
 | Siltation | atlas&nbsp;OR&nbsp;sheet | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 1.00 | – | 1.00 | 1.00 | 1.00 | 54% |
 | Siltation | atlas&nbsp;AND&nbsp;sheet | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0.00 | – | 0.00 | – | 0.00 | 2% |
-| Livestock&nbsp;water | atlas&nbsp;OR&nbsp;sheet | 6 | 1 | 0 | 0 | 5 | 0 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 51% |
+| Livestock&nbsp;water | atlas&nbsp;OR&nbsp;sheet | 6 | 0 | 0 | 1 | 5 | 0 | 0 | 0.83 | 0.50 | 0.00 | – | 0.00 | 51% |
 | Livestock&nbsp;water | atlas&nbsp;AND&nbsp;sheet | 6 | 0 | 0 | 1 | 5 | 0 | 0 | 0.83 | 0.50 | 0.00 | – | 0.00 | 0% |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | atlas&nbsp;OR&nbsp;sheet | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 54% |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | atlas&nbsp;AND&nbsp;sheet | 6 | 3 | 0 | 2 | 1 | 0 | 0 | 0.67 | 0.80 | 0.75 | 1.00 | 0.60 | 24% |
@@ -465,8 +465,8 @@ It is a data correction, not a rule change. But it shifts every rainfall-based c
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | sheet&nbsp;OR&nbsp;fodder.grazing_pressure | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 37% |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | sheet&nbsp;AND&nbsp;fodder.commons_degradation | 6 | 3 | 0 | 2 | 1 | 0 | 0 | 0.67 | 0.80 | 0.75 | 1.00 | 0.60 | 24% |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | sheet&nbsp;OR&nbsp;fodder.commons_degradation | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 53% |
-| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas&nbsp;OR&nbsp;sheet | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 1.00 | – | 1.00 | 1.00 | 1.00 | 52% |
-| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas&nbsp;AND&nbsp;sheet | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 0.33 | – | 0.50 | 1.00 | 0.33 | 20% |
+| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas&nbsp;OR&nbsp;sheet | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 1.00 | – | 1.00 | 1.00 | 1.00 | 55% |
+| Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | atlas&nbsp;AND&nbsp;sheet | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 0.33 | – | 0.50 | 1.00 | 0.33 | 21% |
 
 ### Agreement as a confidence measure
 
@@ -474,17 +474,17 @@ Each cell gives labelled positives / labels in that tier. If agreement carries i
 
 | Pathway | Both fire | Sheet only | Atlas only | Neither |
 |---|---|---|---|---|
-| Groundwater | 0 / 4 | 0 / 3 | 0 / 2 | 1 / 14 |
-| Drought | 3 / 3 | – | 2 / 6 | 1 / 14 |
-| Irrigation | 4 / 5 | 2 / 4 | 0 / 1 | 0 / 13 |
-| Low&nbsp;yield | 5 / 6 | – | 0 / 5 | 2 / 12 |
-| Soil&nbsp;degradation | 4 / 5 | 0 / 1 | 0 / 3 | 1 / 14 |
-| Forest&nbsp;degradation | 5 / 6 | 1 / 1 | 2 / 3 | 0 / 2 |
+| Groundwater | 0 / 3 | 0 / 3 | 0 / 4 | 1 / 13 |
+| Drought | 3 / 4 | 0 / 4 | 2 / 2 | 1 / 13 |
+| Irrigation | 4 / 5 | 0 / 2 | 2 / 5 | 0 / 11 |
+| Low&nbsp;yield | – | – | 3 / 6 | 4 / 17 |
+| Soil&nbsp;degradation | 3 / 5 | 0 / 1 | 1 / 4 | 1 / 13 |
+| Forest&nbsp;degradation | 3 / 3 | 0 / 2 | 3 / 4 | 2 / 3 |
 | Siltation | – | 3 / 3 | – | – |
-| Livestock&nbsp;water | – | 1 / 1 | – | 0 / 5 |
+| Livestock&nbsp;water | – | – | – | 1 / 6 |
 | Livestock&nbsp;decline&nbsp;(fodder&nbsp;shortage) | 3 / 3 | 2 / 2 | – | 0 / 1 |
 | Multi&#8209;sector&nbsp;vulnerability&nbsp;(caste) | 1 / 1 | 1 / 1 | 1 / 1 | – |
-| **All pathways** | **25 / 33** | **10 / 16** | **5 / 21** | **5 / 75** |
+| **All pathways** | **17 / 24** | **6 / 18** | **12 / 26** | **10 / 77** |
 
 ## Locations
 
