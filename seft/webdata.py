@@ -75,14 +75,58 @@ def refresh_knowledge(dest=None, kd=None):
     if write_cc(dest, kd): done.append('Commons Connect')
     print('knowledge refreshed in', ', '.join(done) or 'nothing (no index.json found)')
 
-def serve(port=8000, open_browser=True):
-    """Serve the repository over http and open the atlas (the page reads ../data/computed/atlas/)."""
+import http.server as _hs
+
+class RangeHandler(_hs.SimpleHTTPRequestHandler):
+    """SimpleHTTPRequestHandler with single-range requests (Range: bytes=a-b), which the PMTiles map tiles of the
+    pan-India page (web/india.html) need. Apache and nginx answer range requests by themselves."""
+    def send_head(self):
+        rng = self.headers.get('Range')
+        path = self.translate_path(self.path)
+        import os, re
+        if not rng or not os.path.isfile(path):
+            return super().send_head()
+        m = re.match(r'bytes=(\d*)-(\d*)$', rng.strip())
+        size = os.path.getsize(path)
+        if not m or (not m.group(1) and not m.group(2)):
+            return super().send_head()
+        if m.group(1):
+            a = int(m.group(1)); b = int(m.group(2)) if m.group(2) else size - 1
+        else:
+            a = max(0, size - int(m.group(2))); b = size - 1
+        b = min(b, size - 1)
+        if a > b:
+            self.send_error(416); return None
+        f = open(path, 'rb'); f.seek(a)
+        self.send_response(206)
+        self.send_header('Content-Type', self.guess_type(path))
+        self.send_header('Content-Range', f'bytes {a}-{b}/{size}')
+        self.send_header('Content-Length', str(b - a + 1))
+        self.send_header('Accept-Ranges', 'bytes')
+        self.end_headers()
+        self._range_left = b - a + 1
+        return f
+
+    def copyfile(self, source, outputfile):
+        left = getattr(self, '_range_left', None)
+        if left is None:
+            return super().copyfile(source, outputfile)
+        while left > 0:
+            chunk = source.read(min(65536, left))
+            if not chunk:
+                break
+            outputfile.write(chunk); left -= len(chunk)
+        self._range_left = None
+
+def serve(port=8000, open_browser=True, page='web/index.html'):
+    """Serve the repository over http and open the atlas (the page reads ../data/computed/atlas/); page
+    web/india.html?data=india opens the pan-India map (tools/india/)."""
     import functools, http.server, threading, webbrowser
-    if not (atlas_dir() / 'index.json').exists():
+    if page == 'web/index.html' and not (atlas_dir() / 'index.json').exists():
         print(f'No atlas yet in {atlas_dir()}: run `python -m seft.cli examples` (or fetch and run) first.')
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
+    handler = functools.partial(RangeHandler, directory=str(ROOT))
     httpd = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler)
-    url = f'http://127.0.0.1:{httpd.server_address[1]}/web/index.html'
+    url = f'http://127.0.0.1:{httpd.server_address[1]}/{page}'
     print(f'atlas at {url}  (Ctrl+C to stop)')
     if open_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()

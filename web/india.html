@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Watershed Systems Atlas · India</title>
+<!-- Pan-India map of the Watershed Systems Atlas (pan-india branch; docs/pan-india.md).
+     Reads ../data-india/atlas/india.json and search/, and the vector tiles ../data-india/tiles/*.pmtiles that
+     tools/india/ builds. ?data=<name> reads ../data-<name>/ instead. Opening a district hands over to index.html
+     (the district atlas) with the same ?data=. Needs a web server that answers HTTP range requests (Apache does). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+<style>
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --sunk:#e8ece7; --ink:#1b2622; --muted:#5b6a64; --line:#cfd8d2;
+  --accent:#2c6a6e; --accent-ink:#ffffff; --select:#d89a1e; --water:#dfe9ee;
+  --font-display:"Literata", Georgia, "Times New Roman", serif;
+  --font-body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121816; --surface:#1a2320; --sunk:#222d29; --ink:#e3ebe6; --muted:#9aaba3; --line:#33423c;
+  --accent:#6fb5b9; --accent-ink:#0d1614; --select:#f0b847; --water:#18242a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121816; --surface:#1a2320; --sunk:#222d29; --ink:#e3ebe6; --muted:#9aaba3; --line:#33423c;
+  --accent:#6fb5b9; --accent-ink:#0d1614; --select:#f0b847; --water:#18242a; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.45}
+body{display:grid;grid-template-columns:minmax(300px,360px) 1fr;grid-template-rows:100%}
+aside{overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:14px max(16px,env(safe-area-inset-left,0px)) 24px 16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+#map{min-width:0;background:var(--water)}
+h1{font-family:var(--font-display);font-weight:650;font-size:1.3rem;margin:0;text-wrap:balance}
+h2{font-family:var(--font-display);font-weight:650;font-size:1.05rem;margin:0 0 4px}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.note{color:var(--muted);font-size:.84rem}
+label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}
+select,input[type=search]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%}
+.row{display:flex;gap:8px} .row>*{flex:1;min-width:0}
+.toggles{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem}
+.toggles label{flex-direction:row;align-items:center;gap:5px;color:var(--ink)}
+a.btn,button.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;padding:6px 12px;font:inherit;font-weight:500;text-decoration:none;cursor:pointer}
+a.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+#results{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;max-height:260px;overflow:auto;background:var(--surface)}
+#results[hidden]{display:none}
+#results button{all:unset;display:block;cursor:pointer;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.85rem}
+#results button:hover,#results button:focus-visible{background:var(--sunk)}
+#results .k{color:var(--muted);font-size:.75rem}
+.legend{display:flex;flex-direction:column;gap:3px;font-size:.8rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15)}
+.ramp{height:10px;border-radius:2px;border:1px solid var(--line)}
+.rampl{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+#panel{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.mono{font-family:var(--font-mono);font-size:.85em}
+.mix{display:flex;height:12px;border-radius:2px;overflow:hidden;border:1px solid var(--line)}
+.mix span{display:block;height:100%}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+td{padding:3px 0;border-bottom:1px solid var(--line);vertical-align:top} td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+.msg{padding:10px;border:1px solid var(--line);border-radius:4px;background:var(--sunk)}
+@media (max-width:760px){body{grid-template-columns:1fr;grid-template-rows:auto 60vh} aside{border-right:0;border-bottom:1px solid var(--line);order:2} #map{order:1}}
+</style>
+</head><body>
+<aside>
+  <div>
+    <div class="eyebrow">CoRE Stack · social-ecological functional types</div>
+    <h1>Watershed Systems Atlas · India</h1>
+    <p class="note" id="sub">Every micro-watershed CoRE Stack serves, read as a mix of farming and land-use systems, with the stresses and opportunities its data show. Zoom in to see micro-watersheds, waterbodies and villages; open a district for the full atlas.</p>
+  </div>
+  <label for="q">Search a district, tehsil, village or micro-watershed id
+    <input type="search" id="q" placeholder="e.g. Godda, Basantrai, Kapeta, 12_313813" autocomplete="off">
+  </label>
+  <div id="results" hidden></div>
+  <div class="row">
+    <label for="st">State<select id="st"><option value="">All India</option></select></label>
+    <label for="dt">District<select id="dt"><option value="">All districts</option></select></label>
+  </div>
+  <label for="mode">Colour micro-watersheds by<select id="mode"></select></label>
+  <div class="toggles">
+    <label><input type="checkbox" id="tTeh" checked> Tehsil lines</label>
+    <label><input type="checkbox" id="tWb" checked> Waterbodies</label>
+    <label><input type="checkbox" id="tVil"> Villages</label>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="btns"><a class="btn ghost" id="toAtlas" href="index.html">District atlas</a></div>
+  <div id="panel"><p class="note">Click a district, a micro-watershed, a waterbody or a village.</p></div>
+</aside>
+<div id="map" role="application" aria-label="Map of India"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const DATA_SET=(()=>{const v=new URLSearchParams(location.search).get("data"); return v&&/^[a-z0-9_-]+$/.test(v)?v:"india";})();
+const BASE=new URL(`../data-${DATA_SET}/`,location.href).href, ATLAS=BASE+"atlas/", TILES=BASE+"tiles/";
+const atlasLink=q=>"index.html?"+new URLSearchParams({data:DATA_SET,...q}).toString();
+$("#toAtlas").href=atlasLink({});
+let IND=null, SIDX=null, MAP=null; const SHARDS={};
+async function getJson(u){const r=await fetch(u); if(!r.ok) throw new Error(u+" "+r.status); return r.json();}
+const pct=v=>v==null||v<0?"–":v+"%";
+
+/* ---------- colouring ---------- */
+const SEQ=["#f2efe2","#e9d8a6","#e0b26b","#cf8442","#b4552c","#8a2f22"];
+function modeExpr(mode){
+  if(mode==="dom"){const e=["match",["get","dom"]]; IND.arch.forEach((a,i)=>e.push(i,a.color||"#999")); e.push("#c9cfcb"); return e;}
+  if(mode==="ns"||mode==="no"){const top=mode==="ns"?6:3;
+    return ["interpolate",["linear"],["get",mode],0,SEQ[0],...SEQ.slice(1).flatMap((c,i)=>[(i+1)*top/(SEQ.length-1),c])];}
+  const k=mode; return ["case",["<",["coalesce",["get",k],-1],0],"#d4d9d6",
+    ["interpolate",["linear"],["get",k],0,SEQ[0],40,SEQ[1],50,SEQ[2],65,SEQ[3],80,SEQ[4],90,SEQ[5]]];}
+function legend(mode){
+  const L=$("#legend");
+  if(mode==="dom"){L.innerHTML=`<span class="note">Largest system (districts at low zoom, micro-watersheds when zoomed in)</span>`+IND.arch.map(a=>`<span><i style="background:${a.color}"></i>${esc(a.label)}</span>`).join("");return;}
+  const lab=mode==="ns"?"Likely stresses per micro-watershed":mode==="no"?"Likely opportunities per micro-watershed":"Probability from the data (no community answers): "+esc(IND.stresses[+mode.slice(1)].label);
+  const ends=mode==="ns"?["0","6+"]:mode==="no"?["0","3+"]:["0%","90%+"];
+  L.innerHTML=`<span class="note">${lab}</span><div class="ramp" style="background:linear-gradient(90deg,${SEQ.join(",")})"></div><div class="rampl"><span>${ends[0]}</span><span>${mode.startsWith("p")?"likely from 50%":""}</span><span>${ends[1]}</span></div>`+(mode.startsWith("p")?`<span><i style="background:#d4d9d6"></i>Does not apply here</span>`:"");}
+function setMode(mode){
+  if(!MAP.getLayer("mws-fill")) return;
+  MAP.setPaintProperty("mws-fill","fill-color",modeExpr(mode));
+  MAP.setPaintProperty("district-fill","fill-opacity",mode==="dom"?["interpolate",["linear"],["zoom"],5,.85,7,0]:["interpolate",["linear"],["zoom"],5,.15,7,0]);
+  legend(mode); try{localStorage.setItem("india_mode",mode)}catch(e){}}
+
+/* ---------- map ---------- */
+function buildMap(){
+  const protocol=new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles",protocol.tile);
+  const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n).trim();
+  MAP=new maplibregl.Map({container:"map",hash:"map",minZoom:3.5,maxZoom:15,bounds:[[68,6.5],[97.5,35.7]],
+    attributionControl:{compact:true,customAttribution:"Data: CoRE Stack · Atlas: SEFT"},
+    style:{version:8,sources:{
+      admin:{type:"vector",url:`pmtiles://${TILES}admin.pmtiles`},
+      mws:{type:"vector",url:`pmtiles://${TILES}mws.pmtiles`},
+      wb:{type:"vector",url:`pmtiles://${TILES}wb.pmtiles`},
+      village:{type:"vector",url:`pmtiles://${TILES}village.pmtiles`}},
+      layers:[
+        {id:"bg",type:"background",paint:{"background-color":v("--water")||"#dfe9ee"}},
+        {id:"state-fill",type:"fill",source:"admin","source-layer":"state",paint:{"fill-color":v("--bg")||"#f3f5f2"}},
+        {id:"district-fill",type:"fill",source:"admin","source-layer":"district",maxzoom:8,paint:{"fill-color":modeExpr("dom"),"fill-opacity":["interpolate",["linear"],["zoom"],5,.85,7,0]}},
+        {id:"mws-fill",type:"fill",source:"mws","source-layer":"mws",minzoom:6,paint:{"fill-color":modeExpr("dom"),"fill-opacity":["interpolate",["linear"],["zoom"],6,0,7,.85]}},
+        {id:"mws-line",type:"line",source:"mws","source-layer":"mws",minzoom:9,paint:{"line-color":"#ffffff","line-width":.4,"line-opacity":.8}},
+        {id:"village-line",type:"line",source:"village","source-layer":"village",minzoom:10,layout:{visibility:"none"},paint:{"line-color":"#5b6a64","line-width":.5,"line-dasharray":[2,2]}},
+        {id:"village-fill",type:"fill",source:"village","source-layer":"village",minzoom:10,layout:{visibility:"none"},paint:{"fill-color":"#000","fill-opacity":0}},
+        {id:"tehsil-line",type:"line",source:"admin","source-layer":"tehsil",minzoom:7,paint:{"line-color":"#3c4a45","line-width":["interpolate",["linear"],["zoom"],7,.4,11,1],"line-opacity":.6}},
+        {id:"district-line",type:"line",source:"admin","source-layer":"district",paint:{"line-color":"#3c4a45","line-width":["interpolate",["linear"],["zoom"],4,.3,8,1.2,12,2]}},
+        {id:"state-line",type:"line",source:"admin","source-layer":"state",paint:{"line-color":"#1b2622","line-width":["interpolate",["linear"],["zoom"],4,.8,10,2.5]}},
+        {id:"wb",type:"circle",source:"wb","source-layer":"wb",minzoom:9,paint:{
+          "circle-color":["match",["get","st"],"r","#2f6fae","n","#d0762b","x","#9fb4c4","#2f6fae"],
+          "circle-radius":["interpolate",["linear"],["zoom"],9,1.5,13,["max",3,["min",12,["*",2,["sqrt",["coalesce",["get","a"],1]]]]]],
+          "circle-stroke-color":"#fff","circle-stroke-width":["interpolate",["linear"],["zoom"],9,0,12,.6]}},
+        {id:"sel-mws",type:"line",source:"mws","source-layer":"mws",filter:["==",["get","u"],""],paint:{"line-color":v("--select")||"#d89a1e","line-width":3}},
+        {id:"sel-district",type:"line",source:"admin","source-layer":"district",filter:["==",["get","slug"],""],paint:{"line-color":v("--select")||"#d89a1e","line-width":2.5}}
+      ]}});
+  MAP.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
+  MAP.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+  MAP.on("error",e=>{const m=e&&e.error&&e.error.message||""; if(/pmtiles|404|Failed to fetch/i.test(m)) showMsg(`Map tiles not found in <span class="mono">${esc(TILES)}</span>: run <span class="mono">python tools/india/pipeline.py tiles</span>.`);});
+  const hover=["mws-fill","district-fill","wb","village-fill"];
+  hover.forEach(l=>{MAP.on("mouseenter",l,()=>MAP.getCanvas().style.cursor="pointer"); MAP.on("mouseleave",l,()=>MAP.getCanvas().style.cursor="");});
+  MAP.on("click",e=>{
+    const f=MAP.queryRenderedFeatures(e.point,{layers:["wb","mws-fill","village-fill","district-fill"].filter(l=>MAP.getLayer(l)&&MAP.getLayoutProperty(l,"visibility")!=="none")});
+    if(!f.length) return; const x=f[0];
+    if(x.layer.id==="wb") return showWb(x.properties);
+    if(x.layer.id==="village-fill") return showVillage(x.properties);
+    if(x.layer.id==="mws-fill") return showMws(x.properties);
+    if(x.layer.id==="district-fill") return showDistrict(x.properties.slug,true);});
+  MAP.on("load",()=>{let m="dom"; try{m=localStorage.getItem("india_mode")||"dom"}catch(e){} if(![...$("#mode").options].some(o=>o.value===m)) m="dom"; $("#mode").value=m; setMode(m);});
+}
+function showMsg(h){$("#panel").innerHTML=`<div class="msg">${h}</div>`;}
+const dBySlug=s=>IND.districts.find(d=>d.slug===s);
+function mixBar(mix){return `<div class="mix" role="img" aria-label="System mix">${IND.arch.map(a=>{const v=(mix||{})[a.id]||0; return v>.004?`<span style="width:${(v*100).toFixed(1)}%;background:${a.color}" title="${esc(a.label)} ${(v*100).toFixed(0)}%"></span>`:""}).join("")}</div>`;}
+function showDistrict(sl,fit){
+  const d=dBySlug(sl); if(!d) return;
+  MAP.setFilter("sel-district",["==",["get","slug"],sl]); MAP.setFilter("sel-mws",["==",["get","u"],""]);
+  if(fit&&d.bounds) MAP.fitBounds([[d.bounds[0],d.bounds[1]],[d.bounds[2],d.bounds[3]]],{padding:30,duration:700});
+  $("#st").value=d.state; fillDistricts(); $("#dt").value=sl;
+  const top=Object.entries(d.mix||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).filter(x=>x[1]>.02);
+  const sr=d.stress_rate||{}; const rates=Object.entries(sr).map(([k,v])=>[k,typeof v==="number"?v:(v&&v.rate)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const lab=id=>(IND.stresses.find(s=>s.id===id)||{}).label||id;
+  $("#panel").innerHTML=`<div class="eyebrow">${esc(d.state)} · district</div><h2>${esc(d.district)}</h2>
+    <p class="note">${(d.n_mws||0).toLocaleString("en-IN")} micro-watersheds · ${(d.n_villages||0).toLocaleString("en-IN")} villages · ${(d.tehsils||[]).length} tehsils</p>
+    ${mixBar(d.mix)}<table>${top.map(([k,v])=>`<tr><td>${esc((IND.arch.find(a=>a.id===k)||{}).label||k)}</td><td class="n">${Math.round(v*100)}%</td></tr>`).join("")}</table>
+    ${rates.length?`<div class="eyebrow">Most common pathways</div><table>${rates.map(([k,v])=>`<tr><td>${esc(lab(k))}</td><td class="n">${Math.round(v*100)}% of MWS</td></tr>`).join("")}</table>`:""}
+    <div class="btns"><a class="btn" href="${atlasLink({atlas:"ws",district:sl})}">Open the district atlas</a><a class="btn ghost" href="${atlasLink({atlas:"wb",district:sl})}">Waterbodies</a><a class="btn ghost" href="${atlasLink({atlas:"vl",district:sl})}">Villages</a></div>`;}
+function showMws(p){
+  const d=dBySlug(p.d); MAP.setFilter("sel-mws",["==",["get","u"],p.u]);
+  const ps=IND.stresses.map((s,i)=>[s,p["p"+i]]).filter(x=>x[1]>=50).sort((a,b)=>b[1]-a[1]);
+  const arch=IND.arch[p.dom]||{};
+  $("#panel").innerHTML=`<div class="eyebrow">${esc(d?d.state:"")} · ${esc(d?d.district:"")} · ${esc(p.t||"")}</div><h2>Micro-watershed <span class="mono">${esc(p.u)}</span></h2>
+    <p class="note">${p.a?Math.round(p.a).toLocaleString("en-IN")+" ha · ":""}largest system: <b>${esc(arch.label||"–")}</b></p>
+    ${ps.length?`<table>${ps.map(([s,v])=>`<tr><td>${esc(s.label)}${s.type==="opportunity"?' <span class="note">(opportunity)</span>':""}</td><td class="n">${pct(v)}</td></tr>`).join("")}</table>`:'<p class="note">No pathway is likely from the data alone.</p>'}
+    <p class="note">Probabilities from the data alone, before community answers.</p>
+    <div class="btns"><a class="btn" href="${atlasLink({atlas:"ws",district:p.d,tehsil:p.t||"",mws:p.u})}">Open in the atlas</a><a class="btn ghost" href="${atlasLink({atlas:"cc",district:p.d,mws:p.u})}">Plan a field visit</a></div>`;}
+const WST={r:"Holds water regularly",x:"Rarely holds water",n:"New (since 2022)"};
+function showWb(p){
+  const d=dBySlug(p.d);
+  $("#panel").innerHTML=`<div class="eyebrow">${esc(d?d.district:"")} · waterbody</div><h2>Waterbody <span class="mono">#${esc(p.id)}</span></h2>
+    <p class="note">${esc(String(p.t||"").replace(/_/g," "))} · ${esc(WST[p.st]||"")}${p.a!=null?` · ${(+p.a).toFixed(2)} ha`:""}${p.m?` · MWS <span class="mono">${esc(p.m)}</span>`:""}</p>
+    <div class="btns"><a class="btn" href="${atlasLink({atlas:"wb",district:p.d,wb:p.id})}">Open in the waterbody atlas</a></div>`;}
+function showVillage(p){
+  const d=dBySlug(p.d);
+  $("#panel").innerHTML=`<div class="eyebrow">${esc(d?d.district:"")} · ${esc(p.t||"")} · village</div><h2>${esc(p.name||p.id)}</h2>
+    <p class="note">${p.pop!=null?`Population (2011) ${(+p.pop).toLocaleString("en-IN")}`:""}</p>
+    <div class="btns"><a class="btn" href="${atlasLink({atlas:"vl",district:p.d,village:p.id})}">Open in the village atlas</a></div>`;}
+
+/* ---------- pickers ---------- */
+function fillStates(){$("#st").innerHTML=`<option value="">All India</option>`+IND.states.map(s=>`<option>${esc(s.state)}</option>`).join("");}
+function fillDistricts(){const st=$("#st").value; const ds=IND.districts.filter(d=>!st||d.state===st);
+  $("#dt").innerHTML=`<option value="">${st?"All districts":"Choose a state first"}</option>`+(st?ds.map(d=>`<option value="${esc(d.slug)}">${esc(d.district)}</option>`).join(""):"");}
+$("#st").onchange=()=>{fillDistricts(); const s=IND.states.find(x=>x.state===$("#st").value);
+  const b=s?s.bounds:[68,6.5,97.5,35.7]; if(b) MAP.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:20,duration:700});};
+$("#dt").onchange=()=>{const v=$("#dt").value; if(v) showDistrict(v,true);};
+$("#mode").onchange=()=>setMode($("#mode").value);
+const vis=(ids,on)=>ids.forEach(l=>MAP.getLayer(l)&&MAP.setLayoutProperty(l,"visibility",on?"visible":"none"));
+$("#tTeh").onchange=e=>vis(["tehsil-line"],e.target.checked);
+$("#tWb").onchange=e=>vis(["wb"],e.target.checked);
+$("#tVil").onchange=e=>vis(["village-line","village-fill"],e.target.checked);
+
+/* ---------- search ---------- */
+const norm=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9_ ]/g,"");
+async function shard(name){if(!(name in SHARDS)){try{SHARDS[name]=await getJson(ATLAS+"search/"+name+".json");}catch(e){SHARDS[name]=null;}} return SHARDS[name];}
+let QSEQ=0;
+async function search(q){
+  const my=++QSEQ, n=norm(q).trim(), R=$("#results"); if(n.length<2){R.hidden=true;return;}
+  const out=[];
+  if(/^\d+_\d*$/.test(n)){const m=await shard("m_"+n.split("_")[0]); if(m) Object.entries(m).filter(([u])=>u.startsWith(n)).slice(0,20).forEach(([u,x])=>out.push({k:"Micro-watershed",l:u,sub:(dBySlug(x[0])||{}).district||"",go:()=>{flyTo(x[1],x[2],12); setTimeout(()=>{const f=MAP.querySourceFeatures("mws",{sourceLayer:"mws",filter:["==",["get","u"],u]}); if(f[0]) showMws(f[0].properties); else MAP.setFilter("sel-mws",["==",["get","u"],u]);},1200);}}));}
+  else{
+    if(!SIDX) SIDX=await getJson(ATLAS+"search/index.json");
+    SIDX.districts.filter(d=>norm(d[0]).startsWith(n)).slice(0,8).forEach(d=>out.push({k:"District",l:d[0],sub:d[1],go:()=>showDistrict(d[2],true)}));
+    SIDX.tehsils.filter(t=>norm(t[0]).startsWith(n)).slice(0,10).forEach(t=>out.push({k:"Tehsil",l:t[0],sub:`${t[1]}, ${t[2]}`,go:()=>{if(t[4]) MAP.fitBounds([[t[4][0],t[4][1]],[t[4][2],t[4][3]]],{padding:30,duration:700}); showDistrict(t[3],false);}}));
+    const key=n.replace(/[^a-z]/g,"").slice(0,2);
+    if(key.length===2){const v=await shard("v_"+key); if(v) v.filter(r=>norm(r[0]).startsWith(n)).slice(0,25).forEach(r=>out.push({k:"Village",l:r[0],sub:`${r[1]}, ${(dBySlug(r[2])||{}).district||""}`,go:()=>{flyTo(r[3],r[4],13); if(!$("#tVil").checked){$("#tVil").checked=true; vis(["village-line","village-fill"],true);} showVillage({id:r[5],name:r[0],t:r[1],d:r[2]});}}));}
+  }
+  if(my!==QSEQ) return;
+  R.innerHTML=out.length?out.map((o,i)=>`<button data-i="${i}"><span class="k">${o.k}</span> ${esc(o.l)} <span class="k">${esc(o.sub)}</span></button>`).join(""):`<div class="note" style="padding:6px 8px">No match.</div>`;
+  R.hidden=false; R.querySelectorAll("button").forEach(b=>b.onclick=()=>{out[+b.dataset.i].go(); R.hidden=true;});}
+function flyTo(lon,lat,z){if(lon!=null&&lat!=null) MAP.flyTo({center:[lon,lat],zoom:z,duration:900});}
+let qt=null; $("#q").oninput=e=>{clearTimeout(qt); qt=setTimeout(()=>search(e.target.value),180);};
+$("#q").onkeydown=e=>{if(e.key==="Enter"){const b=$("#results button"); if(b) b.click();}};
+
+/* ---------- start ---------- */
+(async()=>{
+  try{IND=await getJson(ATLAS+"india.json");}
+  catch(e){showMsg(`The pan-India atlas was not found at <span class="mono">${esc(ATLAS)}</span>. Build it with <span class="mono">python tools/india/pipeline.py all</span> (docs/pan-india.md), and serve the repository over http.`); return;}
+  $("#sub").textContent=`${IND.districts.length.toLocaleString("en-IN")} districts in ${IND.states.length} states, ${IND.states.reduce((a,s)=>a+(s.n_mws||0),0).toLocaleString("en-IN")} micro-watersheds, each read as a mix of farming and land-use systems with the stresses and opportunities its data show. Zoom in to see micro-watersheds, waterbodies and villages; open a district for the full atlas.`;
+  $("#mode").innerHTML=`<option value="dom">Largest system</option><option value="ns">Number of likely stresses</option><option value="no">Number of likely opportunities</option><optgroup label="One causal pathway: probability">${IND.stresses.map((s,i)=>`<option value="p${i}">${esc(s.label)}${s.type==="opportunity"?" (opportunity)":""}</option>`).join("")}</optgroup>`;
+  if(!IND.waterbodies){$("#tWb").checked=false; $("#tWb").disabled=true;}
+  fillStates(); fillDistricts(); legend("dom"); buildMap();
+  if(!IND.waterbodies) MAP.on("load",()=>vis(["wb"],false));
+})();
+</script>
+</body></html>

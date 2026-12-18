@@ -25,6 +25,7 @@ every other tehsil, and every output, is built locally (see [Data and commands](
 * [docs/results/](docs/results/) — evaluation reports kept in git: ground truth (`groundtruth/`), the Water Body Census comparison (`census/`) and the impact reviews of the full sample (desilting, new farm ponds).
 * [docs/core-seft-plan.md](docs/core-seft-plan.md) — plan for the `core-seft` library (analyse district / tehsil / MWS / waterbody).
 * [docs/core-seft.md](docs/core-seft.md) — user README for the `core-seft` library (install, `analyse`, knowledge packs, notebooks).
+* [docs/pan-india.md](docs/pan-india.md) — (branch `pan-india`) the atlas for every tehsil CoRE Stack serves: `tools/india/` fetches and scores district by district into `data-india/`, assembles one atlas and builds PMTiles for the national map `web/india.html`; `data/` and the atlas of `config/locations.json` are untouched.
 
 ## Data and commands
 

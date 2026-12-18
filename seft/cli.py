@@ -301,6 +301,9 @@ def cmd_wb_fetch(a):
 
 def _bundle_check():
     """Waterbody districts whose watershed bundle (atlas d_<district>.json) is missing: the atlas needs both."""
+    import os
+    if os.environ.get('SEFT_NO_SYNC'):           # pan-India tools: the repository's locations are not in play
+        return
     from .util import slug, atlas_dir
     wcfg = load_locations(ROOT / 'config' / 'waterbody' / 'locations.json')
     miss = [d['district'] for d in wcfg['districts'] if not (atlas_dir() / f"d_{slug(d['district'])}.json").exists()]
@@ -339,7 +342,7 @@ def cmd_wb_assess(a):
 
 def cmd_atlas(a):
     from .webdata import serve
-    serve(a.port, not a.no_browser)
+    serve(a.port, not a.no_browser, 'web/india.html?data=india' if getattr(a, 'india', False) else 'web/index.html')
 
 def cmd_groundtruth(a):
     from .groundtruth import main as gt
@@ -394,6 +397,9 @@ def cmd_update(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='python -m seft.cli', description=__doc__.split('\n')[0])
+    ap.add_argument('--data-dir', dest='global_data_dir', default=None,
+                    help='data folder for the cache and the computed results (default: SEFT_DATA, else data/); '
+                         'the pan-India tools pass one folder per district')
     ap.add_argument('--store', choices=['json', 'parquet'], default=None,
                     help='raw cache backend (default: parquet; SEFT_STORE or json to use the JSON files)')
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -473,6 +479,7 @@ def main(argv=None):
     sub.add_parser('examples', help='build all atlases from the example tehsils kept in git (run, wb-run, impact-run, '
                    'impact-farmpond with --examples); no API key needed')
     p = sub.add_parser('atlas', help='serve the repository over http and open the atlas page (web/index.html)')
+    p.add_argument('--india', action='store_true', help='open the pan-India map (web/india.html, data-india/; pan-india branch)')
     p.add_argument('--port', type=int, default=8000); p.add_argument('--no-browser', action='store_true')
     sub.add_parser('refresh-knowledge', help='put the current knowledge files (e.g. interventions) into the atlas without re-scoring')
     p = sub.add_parser('wb-assess', help='re-assess waterbodies with community answers saved from the page -> data/computed/waterbody_answers'); wloc(p)
@@ -536,6 +543,11 @@ def main(argv=None):
                         "published ones are used and every cached tehsil is assessed")
     p.add_argument('--no-web', action='store_true', help='do not write the atlas bundles')
     a = ap.parse_args(argv)
+    if a.global_data_dir:
+        from .util import set_data_root
+        set_data_root(Path(a.global_data_dir).expanduser().resolve())
+        if a.cmd == 'update' and not a.data_dir:
+            a.data_dir = a.global_data_dir
     if getattr(a, 'store', None):
         from .store import set_store
         set_store(a.store)

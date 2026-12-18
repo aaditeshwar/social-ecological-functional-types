@@ -7,8 +7,14 @@ _data_root: ContextVar = ContextVar('seft_data_root', default=None)
 _knowledge_root: ContextVar = ContextVar('seft_knowledge_root', default=None)
 
 def data_root():
+    """The data folder: set_data_root (library, the CLI's --data-dir), else SEFT_DATA, else data/ in the repository.
+    The pan-India tools (tools/india/) give every district its own folder under data-india/, so data/ and the atlas
+    built from config/locations.json are left as they are."""
     p = _data_root.get()
-    return Path(p) if p is not None else ROOT / 'data'
+    if p is not None:
+        return Path(p)
+    env = os.environ.get('SEFT_DATA')
+    return Path(env).expanduser() if env else ROOT / 'data'
 
 def knowledge_dir():
     p = _knowledge_root.get()
@@ -158,7 +164,11 @@ def register_locations(module, entries, role='coverage', log=print, cascade=True
     return added
 
 def sync_dependencies(module, log=print):
-    """Register every location of a module in the modules it depends on (for files edited by hand or older runs)."""
+    """Register every location of a module in the modules it depends on (for files edited by hand or older runs).
+    Skipped when SEFT_NO_SYNC is set: the pan-India tools run many commands at once on locations files of their
+    own, and must neither touch nor race on the repository's locations files."""
+    if os.environ.get('SEFT_NO_SYNC'):
+        return {}
     p = module_locations_path(module)
     if not p.exists(): return {}
     cfg = load_json(p)

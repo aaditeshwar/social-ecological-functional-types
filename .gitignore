@@ -186,3 +186,7 @@ data/store/links/mws_village/state=maharashtra/district=pune/*
 !data/store/links/mws_village/state=maharashtra/district=pune/baramati.parquet
 !data/store/links/mws_village/state=maharashtra/district=pune/bhor.parquet
 !data/store/links/mws_village/state=maharashtra/district=pune/daund.parquet
+
+# pan-India atlas (tools/india/): one data folder per district, the assembled atlas and the map tiles. Kept apart
+# from data/ so that main and waterbody-atlas keep working on data/ when you switch branches.
+/data-india
