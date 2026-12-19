@@ -60,7 +60,7 @@ Location roles (each district in a locations file has 'roles'):
                  the Water Body Census fields (wb-census) for waterbodies
     coverage     extra districts, fetched for the atlas or cached on demand, scored with the published pools
 """
-import argparse, sys
+import argparse, os, sys
 from argparse import Namespace
 from pathlib import Path
 from .util import ROOT, load_json, dump_json, raw_dir, iter_locations, load_locations
@@ -545,7 +545,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.global_data_dir:
         from .util import set_data_root
-        set_data_root(Path(a.global_data_dir).expanduser().resolve())
+        d = Path(a.global_data_dir).expanduser().resolve()
+        set_data_root(d)
+        os.environ['SEFT_DATA'] = str(d)          # worker threads do not inherit set_data_root (a ContextVar)
         if a.cmd == 'update' and not a.data_dir:
             a.data_dir = a.global_data_dir
     if getattr(a, 'store', None):

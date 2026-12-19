@@ -175,6 +175,12 @@ def write_parquet(path, rows, geo=False, dict_cols=None):
             if k not in seen:
                 seen.add(k); keys.append(k)
     aligned = [{k: r.get(k) for k in keys} for r in rows]
+    for k in keys:      # a column with both booleans and numbers (seen in API v2 waterbody fields): booleans as 0/1
+        kinds = {type(r[k]) for r in aligned if r[k] is not None}
+        if bool in kinds and kinds & {int, float}:
+            for r in aligned:
+                if isinstance(r[k], bool):
+                    r[k] = int(r[k])
     table = pa.Table.from_pylist(aligned)
     if geo and 'geometry' in table.column_names:
         bbs = []

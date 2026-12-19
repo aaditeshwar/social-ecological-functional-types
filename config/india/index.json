@@ -1,0 +1,17 @@
+{
+ "listed": "2026-12-19",
+ "states": [
+  {
+   "state": "Goa",
+   "file": "goa.json",
+   "districts": 2,
+   "tehsils": 11,
+   "mws_count": 505
+  }
+ ],
+ "totals": {
+  "districts": 2,
+  "tehsils": 11,
+  "mws_count": 505
+ }
+}

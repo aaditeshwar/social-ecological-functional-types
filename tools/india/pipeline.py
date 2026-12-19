@@ -24,6 +24,7 @@ from common import ROOT, all_districts, district_dir, dump_json, load_json, spli
 STEPS = ['fetch', 'run', 'wb-fetch', 'wb-run']
 TIMEOUT = {'fetch': 4 * 3600, 'run': 3600, 'wb-fetch': 6 * 3600, 'wb-run': 3600}
 _lock = threading.Lock()
+WB_SOURCE = 'layers'   # --wb-source: GeoServer layers (default) or the CoRE Stack v2 APIs
 
 
 def _now():
@@ -56,7 +57,8 @@ def _prune(folder, state, district, kind):
             "from seft.store.presence import has_mws, has_waterbodies\n"
             "set_data_root(%r)\n"
             "cfg = load_json(%r)\n"
-            "f = has_mws if %r == 'mws' else (lambda *k: has_waterbodies(*k) and has_mws(*k))\n"
+            "kind = %r\n"
+            "f = has_mws if kind == 'mws' else has_waterbodies if kind == 'wbonly' else (lambda *k: has_waterbodies(*k) and has_mws(*k))\n"
             "d = cfg['districts'][0]\n"
             "ok = [t for t in d['tehsils'] if f(d['state'], d['district'], t)]\n"
             "print(json.dumps({'ok': ok, 'missing': [t for t in d['tehsils'] if t not in ok]}))\n"
@@ -66,10 +68,19 @@ def _prune(folder, state, district, kind):
         raise RuntimeError(r.stderr.strip()[-500:])
     import json
     res = json.loads(r.stdout.strip().splitlines()[-1])
+    if kind == 'wbonly':
+        return None, res
     p = folder / f'locations_{kind}.json'
     dump_json({'districts': [{'state': state, 'district': district, 'tehsils': res['ok'], 'roles': ['coverage']}]}
               if res['ok'] else {'districts': []}, p, compact=False)
     return p, res
+
+
+def _tail(p, n=800):
+    try:
+        return p.read_text(encoding='utf-8', errors='replace')[-n:]
+    except OSError:
+        return ''
 
 
 def _env():
@@ -87,7 +98,7 @@ def _cmd(folder, step, loc):
     if step == 'run':
         return base + ['run', '--locations', str(loc)]
     if step == 'wb-fetch':
-        return base + ['wb-fetch', '--locations', str(loc)]
+        return base + ['wb-fetch', '--locations', str(loc), '--source', WB_SOURCE]
     if step == 'wb-run':
         return base + ['wb-run', '--locations', str(loc)]
     raise ValueError(step)
@@ -144,12 +155,16 @@ def run_district(state, district, entry, steps, force=False, log=print):
                 code = 'timeout'
         secs = round(time.time() - t0, 1)
         ok = code == 0
-        err = None
-        if not ok:
+        err = None if ok else (_tail(folder / 'logs' / f'{step}.log') or str(code))
+        if ok and step in ('fetch', 'wb-fetch'):
+            # a fetch exits 0 even when every tehsil failed: count what is cached
             try:
-                err = (folder / 'logs' / f'{step}.log').read_text(encoding='utf-8', errors='replace')[-800:]
-            except OSError:
-                err = str(code)
+                _, res = _prune(folder, state, district, 'mws' if step == 'fetch' else 'wbonly')
+                extra = {'fetched': len(res['ok']), 'missing': res['missing']}
+                if not res['ok']:
+                    ok = False; err = 'nothing was fetched: ' + _tail(folder / 'logs' / f'{step}.log')
+            except Exception as e:
+                ok = False; err = f'check after {step}: {e}'
         _set_status(folder, step, ok=ok, at=_now(), seconds=secs, exit=code, error=err, **extra)
         out[step] = 'ok' if ok else f'failed ({code})'
         if not ok:
@@ -224,7 +239,11 @@ def main(argv=None):
     ap.add_argument('--retry-failed', action='store_true', help='only districts whose last attempt at a step failed')
     ap.add_argument('--limit', type=int, help='at most this many districts (for a trial)')
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--wb-source', choices=['layers', 'api'], default='layers',
+                    help='waterbodies from the GeoServer layers (default) or the CoRE Stack v2 APIs')
     a = ap.parse_args(argv)
+    global WB_SOURCE
+    WB_SOURCE = a.wb_source
     if a.step == 'status':
         return cmd_status(a)
     if a.step in STEPS:

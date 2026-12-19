@@ -1,0 +1,53 @@
+{
+ "state": "Goa",
+ "listed": "2026-12-19",
+ "source": "CoRE Stack /api/v2/list_tehsils",
+ "districts": [
+  {
+   "state": "Goa",
+   "district": "North Goa",
+   "tehsils": [
+    "Bardez",
+    "Dicholi",
+    "Pernem",
+    "Ponda",
+    "Satari",
+    "Tiswadi"
+   ],
+   "roles": [
+    "coverage"
+   ],
+   "mws_count": 231,
+   "waterbody_tehsils": [
+    "Bardez",
+    "Dicholi",
+    "Pernem",
+    "Ponda",
+    "Satari",
+    "Tiswadi"
+   ]
+  },
+  {
+   "state": "Goa",
+   "district": "South Goa",
+   "tehsils": [
+    "Kankon",
+    "Mormugao",
+    "Quepem",
+    "Sanguem",
+    "Sasashti"
+   ],
+   "roles": [
+    "coverage"
+   ],
+   "mws_count": 274,
+   "waterbody_tehsils": [
+    "Kankon",
+    "Mormugao",
+    "Quepem",
+    "Sanguem",
+    "Sasashti"
+   ]
+  }
+ ]
+}

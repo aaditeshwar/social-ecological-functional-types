@@ -75,7 +75,7 @@ python tools/india/pipeline.py district --retry-failed      # afterwards, for di
 python tools/india/pipeline.py assemble && python tools/india/pipeline.py tiles
 ```
 
-`--states` and `--districts` take comma-separated names; `--limit N` takes the first N districts; `--dry-run`
+`--wb-source api` fetches waterbodies through the CoRE Stack v2 APIs when GeoServer cannot be reached. `--states` and `--districts` take comma-separated names; `--limit N` takes the first N districts; `--dry-run`
 lists them; `--force` redoes finished steps. `pipeline.py fetch` (or `run`, `wb-fetch`, `wb-run`) runs one step
 only; `pipeline.py all` runs the four steps, then assembles and builds the tiles.
 
@@ -100,6 +100,33 @@ python tools/india/pipeline.py tiles
 This needs no downloads.
 
 **For new CoRE Stack data:** run `pipeline.py fetch --force`, then the same four commands.
+
+## Trial: Goa (19 Dec 2026)
+
+Two districts, 11 tehsils, 384 micro-watersheds, run in a cloud container with 2 workers. The waterbodies came
+from `--wb-source api`, because GeoServer could not be reached from there; on act4d the default GeoServer
+layers work.
+
+| Step | North Goa (6 tehsils) | South Goa (5 tehsils) |
+|---|---|---|
+| fetch | 346 s | 292 s |
+| run | 3 s | 4 s |
+| wb-fetch (API) | 103 s | 95 s |
+| wb-run | 6 s | 6 s |
+| District folder | 15 MB | 11 MB |
+
+That is about 75 s and 2.4 MB per tehsil. Assembling took under a second, and the tiles took 2 s (2.2 MB in
+all). For India that projects to:
+- fetching: about 100 hours one tehsil at a time, or about 16–20 hours with 6 workers if the API keeps pace;
+- district folders: about 11 GB;
+- micro-watershed tiles: about 300 MB.
+
+The trial found two bugs, both fixed:
+- `--data-dir` did not reach worker threads, which wrote into `data/`; the CLI now also sets `SEFT_DATA`;
+- API waterbody fields that mix booleans and numbers failed the parquet write.
+
+`pipeline.py` now marks a fetch as failed when nothing was cached, since the fetch commands exit with 0 even
+when every tehsil failed.
 
 ## Time and space (estimates; replace them with the trial's numbers)
 
