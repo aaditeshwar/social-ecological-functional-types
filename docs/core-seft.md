@@ -448,7 +448,10 @@ How notes and questions are authored: [knowledge/README.md](../knowledge/README.
 
 ## Names
 
-State, district and tehsil strings must match CoRE Stack `get_active_locations` (including hyphens such as `Mulshi-Paud`).
+State, district and tehsil strings must match CoRE Stack `list_tehsils` (including hyphens such as `Mulshi-Paud`).
+`get_active_locations` is only the Commons Connect field subset; the library does not require a tehsil to be on
+that list. Pass `tehsil=` to fetch one tehsil; `analyse("district", ...)` / `fetch_district` use `list_tehsils`
+for districts that are not in the atlas locations files.
 
 ## Sample notebooks
 

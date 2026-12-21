@@ -183,6 +183,16 @@ class PresentTests(unittest.TestCase):
 
 
 class SessionOfflineTests(unittest.TestCase):
+    def test_named_tehsil_not_gated_by_active_locations(self):
+        import tempfile
+        from core_seft import Session, CacheMiss
+        tmp = tempfile.mkdtemp()
+        s = Session(data_dir=tmp, knowledge_dir=str(REPO / 'knowledge'), log=lambda *a, **k: None)
+        ts = s._tehsils_for_query('tehsil', 'Jharkhand', 'Jamtara', tehsil='Narayanpur', fetch=False)
+        self.assertEqual(ts, ['Narayanpur'])
+        with self.assertRaises(CacheMiss):
+            s.analyse('tehsil', state='Jharkhand', district='Jamtara', tehsil='Narayanpur', fetch=False)
+
     def test_unknown_kind(self):
         from core_seft import Session, UnknownEntity
         s = Session(data_dir=str(REPO / 'data'), log=lambda *a, **k: None)

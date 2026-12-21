@@ -169,27 +169,59 @@ class Session:
         return self._kn
 
     def _tehsils(self, state, district):
+        """Tehsils of this district: atlas locations files if the district is listed there, else CoRE Stack
+        list_tehsils (every tehsil with data), else tehsils already in data_dir/index.json.
+
+        get_active_locations is the Commons Connect field subset, not the districts that have data, so it is
+        not used as a gate."""
         for cfg_path in (ROOT / 'config' / 'locations.json', ROOT / 'config' / 'waterbody' / 'locations.json'):
             if cfg_path.exists():
                 for d in load_json(cfg_path).get('districts', []):
                     if d.get('state') == state and d.get('district') == district:
                         return list(d['tehsils'])
+        remote = self._remote_tehsils(state, district)
+        if remote:
+            return remote
         idx = Path(self.data_dir) / 'index.json'
         if idx.exists():
             for d in load_json(idx).get('districts', []):
                 if d.get('state') == state and d.get('district') == district:
-                    return list(d.get('tehsils') or [])
-        from seft.groundtruth import active_locations
-        locs = active_locations(False, log=self.log)
-        for s in locs:
-            if s.get('label') != state:
-                continue
-            for d in s.get('district') or []:
-                if d.get('label') == district:
-                    return [b['label'] for b in d.get('blocks') or []]
+                    have = list(d.get('tehsils') or [])
+                    if have:
+                        return have
         raise UnknownEntity(
-            f'{state} / {district} is not in get_active_locations. Names must match the CoRE Stack list exactly.'
+            f'{state} / {district} is not a CoRE Stack district (list_tehsils), and it is not in the cache. '
+            f'Names must match the API exactly, or pass tehsil= for one tehsil.'
         )
+
+    def _remote_tehsils(self, state, district):
+        """Official tehsil labels from /api/v2/list_tehsils/, or None when there is no API key."""
+        key = (state, district)
+        mem = getattr(self, '_remote_tehsil_lists', None) or {}
+        if key in mem:
+            return mem[key]
+        if not self.api_key:
+            return None
+        os.environ['CORE_STACK_API_KEY'] = self.api_key
+        from seft.fetch import API_BASE, API_VERSION, _get, _key
+        try:
+            r = _get(f'{API_BASE}/api/{API_VERSION}/list_tehsils/',
+                     {'state': state, 'district': district},
+                     headers={'X-API-Key': _key()}, retries=3, timeout=60)
+        except Exception:
+            return None
+        body = r.json()
+        data = body.get('data', body) if isinstance(body, dict) else body
+        rows = (data or {}).get('tehsils') if isinstance(data, dict) else data
+        names = []
+        for t in rows or []:
+            n = t.get('tehsil') or t.get('label') if isinstance(t, dict) else t
+            if n:
+                names.append(n)
+        if not names:
+            return None
+        self._remote_tehsil_lists = {**mem, key: names}
+        return names
 
     def _cfg(self, state, district, tehsils=None):
         return {'districts': [{'state': state, 'district': district, 'tehsils': tehsils or self._tehsils(state, district)}]}
@@ -233,9 +265,8 @@ class Session:
         if kind == 'district':
             return self._tehsils(state, district)
         if kind == 'tehsil':
-            known = self._tehsils(state, district)
-            if tehsil not in known:
-                raise UnknownEntity(f'tehsil {tehsil!r} is not in {state}/{district}')
+            if not tehsil:
+                raise UnknownEntity('analyse(kind="tehsil") needs tehsil=')
             return [tehsil]
         if tehsil:
             return [tehsil]

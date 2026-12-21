@@ -162,10 +162,10 @@ def _resolve_one(p, have, kind, fetch, session):
         k = (hit[0]['state'], hit[0]['district'])
         return {k: None if len(p) == 2 else {hit[0]['tehsil']}}
     if fetch:
-        known = session._tehsils(p[0], p[1])          # raises UnknownEntity for names outside the CoRE Stack list
-        if len(p) == 3 and p[2] not in known:
-            raise UnknownEntity(f'tehsil {p[2]!r} is not in {p[0]}/{p[1]}; tehsils: {", ".join(known)}')
-        return {(p[0], p[1]): None if len(p) == 2 else {p[2]}}
+        if len(p) == 3:
+            return {(p[0], p[1]): {p[2]}}
+        session._tehsils(p[0], p[1])
+        return {(p[0], p[1]): None}
     raise CacheMiss(_miss_message(p, have, what))
 
 

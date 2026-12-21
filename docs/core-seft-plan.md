@@ -463,7 +463,9 @@ Notebooks use the same public API as Commons Connect would. Keep secrets in the 
 
 ## Open choices (defaults if unspecified)
 
-* **Tehsil list for a new district:** `get_active_locations` (already cached in ground truth as `active_locations.json`). Do not require the caller to pass tehsils.
+* **Tehsil list for a new district:** `list_tehsils` (every tehsil with CoRE Stack data). Do not use
+  `get_active_locations` as a gate: that route is the Commons Connect field subset. The caller may pass
+  `tehsil=` to fetch one tehsil without listing the district.
 * **Uid not in district:** error, do not search other districts.
 * **`detail="full"`:** include every indicator and every not-applicable rule; default is “present stresses + evidence that fed them + mix/context/schemes”.
 * **Import path:** `core_seft` is the supported name; `seft.analyse` may alias it.
