@@ -91,6 +91,17 @@ Placeholders: `{var.<id>}` is a variable formatted in its unit, `{<field>}` an e
 
 Every option has a score: **1** the atlas was right, **0** wrong, **0.5** partly right, **null** no judgement (don't know, or a choice that says nothing about the atlas, such as "suitable, but people do not want it"). For a `missing` question, "nothing is missing" scores 1.
 
+## Field sheets (PDF)
+
+A field team can take the diagnosis and its validation questions on paper. A field sheet is an A4 PDF of one micro-watershed, waterbody or village: a map, the facts and the atlas's summary note, then each part of the diagnosis on the left with the questions that check it on the right, as tick boxes with lines for notes. Each question carries its number, id and item, so answers can be entered in the format below. A QR code opens the entity in the atlas.
+
+```
+python -m seft.cli fieldsheet --kind mws --state Jharkhand --district Godda --uid 12_333040
+python tools/fieldsheet.py --kind village --state Jharkhand --district Godda --uid 357091 357120 --outdir sheets/
+```
+
+or `core_seft.fieldsheet(kind, state=, district=, uid=, out=)` (also `Session.fieldsheet`). Only questions in the `ask` band are printed; `--optional` (`optional=True`) adds the lower-priority ones. The text is shrunk slightly (to 94%, then 90%) only when that keeps a waterbody or village to one side of A4 and a micro-watershed to two. On 90 sampled entities in Pune and Godda, with the `ask` band only: every micro-watershed fits two sides; 29 of 30 waterbodies and 27 of 30 villages fit one side. Needs `reportlab` and `matplotlib` (`pip install core-seft[print]`).
+
 ## Answer format
 
 Return answers as one JSON file per collection round:

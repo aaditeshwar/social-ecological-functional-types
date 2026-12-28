@@ -103,3 +103,29 @@ class Analyse(unittest.TestCase):
         self._check(r)
         self.assertIn('val_vl_relevance', {q['id'] for q in r.validation})
         self.assertNotIn('mapping', {q['layer'] for q in r.validation})
+
+
+@unittest.skipUnless((ROOT / 'data' / 'computed' / 'atlas' / 'v_godda.json').exists(), 'example atlas not built')
+class FieldSheet(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import reportlab, matplotlib  # noqa: F401
+        except ImportError:
+            raise unittest.SkipTest('reportlab / matplotlib not installed')
+        from core_seft import Session
+        cls.s = Session(data_dir=ROOT / 'data', knowledge_dir=ROOT / 'knowledge', log=lambda *a, **k: None)
+
+    def test_sheets(self):
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            for kind, uid, st, dis, most in (('mws', '12_333040', 'Jharkhand', 'Godda', 2),
+                                             ('waterbody', '3229013', 'Maharashtra', 'Pune', 1),
+                                             ('village', 357091, 'Jharkhand', 'Godda', 1)):
+                out = os.path.join(d, f'{kind}.pdf')
+                r = self.s.fieldsheet(kind, state=st, district=dis, uid=uid, out=out, fetch=False)
+                with open(out, 'rb') as fh:
+                    self.assertTrue(fh.read(5) == b'%PDF-')
+                self.assertLessEqual(r['pages'], most, kind)
+                v = self.s.analyse(kind, state=st, district=dis, uid=uid, fetch=False).validation
+                self.assertEqual(r['questions'], sum(1 for q in v if q['band'] == 'ask'))

@@ -155,6 +155,8 @@ needs no estimation.
 
 ## Data dump
 
+`s.fieldsheet(kind, state=, district=, uid=, out=None, optional=False)` (or `core_seft.fieldsheet(...)`) writes an A4 PDF of one micro-watershed, waterbody or village for a field team: what the atlas shows beside its validation questions, with tick boxes and note lines, and a QR code to the atlas. It returns `{'path', 'pages', 'questions', 'left_out', 'scale', 'bytes'}`. See [validation.md](validation.md#field-sheets-pdf). Needs the `print` extra (reportlab, matplotlib).
+
 `s.data(kind, state=, district=, id=)` returns a JSON-serializable dict of one entity's scoring columns: the same names rules and signals read, including computed indicators, `ctx_*` classes and `share_*` mix shares. It uses the same locate/fetch path as `analyse` (`tehsil=`, `fetch=`, `answers=`, `recompute=`). `uid=` is an alias of `id=`. `kind="wb"` is `waterbody`. `detail=False` (the default) is that scalar dump; `detail=True` also returns annual and seasonal series and leftover record fields (dataset namespaces, yearly fill, zone of influence). It is still not the `analyse` envelope: no notes, questions or schemes.
 
 ```python

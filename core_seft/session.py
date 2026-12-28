@@ -61,6 +61,13 @@ def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator
                            embed_maps=embed_maps, map_timeout=map_timeout, recompute=recompute)
 
 
+def fieldsheet(kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True, optional=False):
+    if _DEFAULT is None:
+        configure()
+    return _DEFAULT.fieldsheet(kind, state=state, district=district, tehsil=tehsil, uid=uid, out=out,
+                               answers=answers, fetch=fetch, optional=optional)
+
+
 def data(kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True, recompute=False,
          detail=False):
     if _DEFAULT is None:
@@ -869,6 +876,16 @@ class Session:
         if as_ not in FORMATS:
             raise ValueError(f'as_ must be one of {FORMATS}, not {as_!r}')
         return as_
+
+    def fieldsheet(self, kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True,
+                   optional=False):
+        """A4 PDF field sheet of one micro-watershed, waterbody or village: what the atlas shows, with the
+        validation questions beside each part (tick boxes and note lines). Writes out (default
+        fieldsheet_<kind>_<district>_<uid>.pdf) and returns {'path', 'pages', 'questions', 'left_out', 'bytes'}.
+        optional=True also prints the lower-priority questions. Needs reportlab and matplotlib."""
+        from .field_sheet import fieldsheet as _fs
+        return _fs(self, kind, state=state, district=district, tehsil=tehsil, uid=uid, out=out, answers=answers,
+                   fetch=fetch, optional=optional)
 
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
                answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):

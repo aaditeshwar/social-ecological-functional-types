@@ -164,7 +164,7 @@ def build(spec, section, fields, vars_=None, lists=None, env=None, qscore=None):
             sc = (it or {}).get('_score') if it else qscore.get(q['id'])
             sc = float(sc) if isinstance(sc, (int, float)) else 0.0
             mine.append({'q': {'id': q['id'], 'layer': q.get('layer'), 'item': (it or {}).get('id') if it else None,
-                               'text': text, 'options': [{'id': o['id'], 'label': o['label'], 'score': o.get('score')} for o in opts],
+                               'text': text, 'options': [{'id': o['id'], 'label': o['label'], 'short': o.get('short') or o['label'], 'score': o.get('score')} for o in opts],
                                'note': bool(q.get('note')), 'grades': grades or None},
                          'sc': sc, 'ii': ii, 'opt': bool((it or {}).get('_optional'))})
         top = q.get('top')

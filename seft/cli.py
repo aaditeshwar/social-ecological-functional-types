@@ -17,6 +17,8 @@
     python -m seft.cli groundtruth --truth FILE
                                        # fetch ground-truth tehsils, score atlas and sheet rules, write
                                        # confusion matrices to docs/results/groundtruth/
+    python -m seft.cli fieldsheet --kind mws --state Jharkhand --district Godda --uid 12_333040 [--out F.pdf]
+                                       # A4 PDF of one MWS / waterbody / village with its validation questions
 
 Waterbody atlas (same operations, on config/waterbody/locations.json):
     python -m seft.cli wb-add --state ... --district ... --tehsils "..."
@@ -341,6 +343,15 @@ def cmd_atlas(a):
     from .webdata import serve
     serve(a.port, not a.no_browser)
 
+def cmd_fieldsheet(a):
+    import core_seft
+    from .util import data_root
+    core_seft.configure(data_dir=data_root(), log=lambda *x, **k: None)    # the repository's data, as run uses
+    r = core_seft.fieldsheet(a.kind, state=a.state, district=a.district, tehsil=a.tehsil, uid=a.uid, out=a.out,
+                             fetch=not a.no_fetch, optional=a.optional)
+    print(f"{r['path']}: {r['pages']} page(s), {r['questions']} questions"
+          + (f", {r['left_out']} lower-priority left out" if r['left_out'] else ''))
+
 def cmd_groundtruth(a):
     from .groundtruth import main as gt
     gt(a.truth, refresh_locations=a.refresh_locations, force=a.force, fetch=not a.no_fetch, pools_from=a.pools,
@@ -478,6 +489,13 @@ def main(argv=None):
     p = sub.add_parser('wb-assess', help='re-assess waterbodies with community answers saved from the page -> data/computed/waterbody_answers'); wloc(p)
     p.add_argument('--answers', required=True, help='community answers JSON saved from the waterbody atlas')
     p.add_argument('--out', default=str(ROOT / 'data' / 'computed' / 'waterbody_answers'))
+    p = sub.add_parser('fieldsheet', help='A4 PDF field sheet of one MWS, waterbody or village with its validation questions')
+    p.add_argument('--kind', required=True, choices=['mws', 'waterbody', 'wb', 'village'])
+    p.add_argument('--state', required=True); p.add_argument('--district', required=True)
+    p.add_argument('--tehsil'); p.add_argument('--uid', required=True, help='MWS uid, waterbody id or village census code')
+    p.add_argument('--out', help='PDF path (default fieldsheet_<kind>_<district>_<uid>.pdf)')
+    p.add_argument('--optional', action='store_true', help='also print the lower-priority questions')
+    p.add_argument('--no-fetch', action='store_true', help='use cached data only')
     p = sub.add_parser('groundtruth', help='score atlas and sheet rules against ground-truth MWS')
     p.add_argument('--truth', default=str(ROOT / 'config' / 'groundtruth' / 'final_ground_truth.json'))
     p.add_argument('--refresh-locations', action='store_true', help='re-download get_active_locations')
@@ -555,6 +573,7 @@ def main(argv=None):
     elif a.cmd == 'validate': sys.exit(0 if cmd_validate(a) else 1)
     elif a.cmd == 'run': cmd_run(a)
     elif a.cmd == 'groundtruth': cmd_groundtruth(a)
+    elif a.cmd == 'fieldsheet': cmd_fieldsheet(a)
     elif a.cmd == 'wb-add': cmd_add(a)
     elif a.cmd == 'wb-fetch': cmd_wb_fetch(a)
     elif a.cmd == 'wb-audit': cmd_wb_audit(a)

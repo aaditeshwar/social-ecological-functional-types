@@ -21,7 +21,7 @@ def _note_spec():
 
 def anchor(kind, district, uid):
     """Plain #name anchors (letters, digits, hyphens), as the atlas reads them."""
-    return f"{'v' if kind == 'village' else 'm'}-{slug(district).replace('_', '-')}-{str(uid).replace('_', '-')}"
+    return f"{ {'village': 'v', 'waterbody': 'w'}.get(kind, 'm')}-{slug(district).replace('_', '-')}-{str(uid).replace('_', '-')}"
 
 
 def atlas_link(kind, district, uid):

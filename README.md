@@ -20,7 +20,7 @@ every other tehsil, and every output, is built locally (see [Data and commands](
 * [config/README.md](config/README.md) — `locations.json` and the other locations files, `examples.json`, `datasets.json` and `counts.json`.
 * [config/groundtruth/](config/groundtruth/) — labelled MWS (`final_ground_truth.json`), pathway map (`pathways.json`), [changes made](config/groundtruth/changes.md) and [pathway-by-pathway notes](config/groundtruth/suggestions.md).
 * [docs/groundtruth.md](docs/groundtruth.md) — the ground-truth label file, how its pathways map to rules, and the `groundtruth` command.
-* [docs/validation.md](docs/validation.md) — questions that test the diagnosis in the field (`knowledge/validation.json`, `knowledge/waterbody/validation.json`) and the format for returning their answers.
+* [docs/validation.md](docs/validation.md) — questions that test the diagnosis in the field (`knowledge/validation.json`, `knowledge/waterbody/validation.json`), printable A4 field sheets (`python -m seft.cli fieldsheet`), and the format for returning their answers.
 * [docs/core_stack_api_issues.md](docs/core_stack_api_issues.md) — CoRE Stack API caveats (CS-01 …) that affect watershed results.
 * [docs/core_stack_waterbody_api_issues.md](docs/core_stack_waterbody_api_issues.md) — waterbody GeoServer layers (WB-01 …).
 * [docs/waterbody_census_comparison.md](docs/waterbody_census_comparison.md) — how the Water Body Census fields were compared with the rules (they are never inputs).

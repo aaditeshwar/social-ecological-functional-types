@@ -7,301 +7,356 @@
    {
     "id": "yes",
     "label": "Yes",
-    "score": 1
+    "score": 1,
+    "short": "Yes"
    },
    {
     "id": "partly",
     "label": "Partly",
-    "score": 0.5
+    "score": 0.5,
+    "short": "Partly"
    },
    {
     "id": "no",
     "label": "No",
-    "score": 0
+    "score": 0,
+    "short": "No"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "happened": [
    {
     "id": "yes",
     "label": "Yes",
-    "score": 1
+    "score": 1,
+    "short": "Yes"
    },
    {
     "id": "partly",
     "label": "Partly, or less than that",
-    "score": 0.5
+    "score": 0.5,
+    "short": "Partly"
    },
    {
     "id": "no",
     "label": "No",
-    "score": 0
+    "score": 0,
+    "short": "No"
    },
    {
     "id": "unsure",
     "label": "Don't remember",
-    "score": null
+    "score": null,
+    "short": "Don't remember"
    }
   ],
   "amount": [
    {
     "id": "about_right",
     "label": "About right",
-    "score": 1
+    "score": 1,
+    "short": "About right"
    },
    {
     "id": "more",
     "label": "Clearly more than that",
-    "score": 0
+    "score": 0,
+    "short": "More"
    },
    {
     "id": "less",
     "label": "Clearly less than that",
-    "score": 0
+    "score": 0,
+    "short": "Less"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "real_problem": [
    {
     "id": "serious",
     "label": "Yes, a serious problem",
-    "score": 1
+    "score": 1,
+    "short": "Serious"
    },
    {
     "id": "minor",
     "label": "Yes, but minor",
-    "score": 0.5
+    "score": 0.5,
+    "short": "Minor"
    },
    {
     "id": "no",
     "label": "No, not a problem here",
-    "score": 0
+    "score": 0,
+    "short": "Not a problem"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "real_opportunity": [
    {
     "id": "yes",
     "label": "Yes, it could be used",
-    "score": 1
+    "score": 1,
+    "short": "Yes"
    },
    {
     "id": "limited",
     "label": "Only to a small extent",
-    "score": 0.5
+    "score": 0.5,
+    "short": "A little"
    },
    {
     "id": "no",
     "label": "No",
-    "score": 0
+    "score": 0,
+    "short": "No"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "cause": [
    {
     "id": "right",
     "label": "Yes, that is the main cause",
-    "score": 1
+    "score": 1,
+    "short": "Main cause"
    },
    {
     "id": "partly",
     "label": "Partly; there are other causes too",
-    "score": 0.5
+    "score": 0.5,
+    "short": "Partly"
    },
    {
     "id": "other",
     "label": "No, the main cause is something else (note it)",
-    "score": 0
+    "score": 0,
+    "short": "Other cause"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "intervention": [
    {
     "id": "done_working",
     "label": "Already done here, and working",
-    "score": 1
+    "score": 1,
+    "short": "Done, works"
    },
    {
     "id": "done_failed",
     "label": "Already done here, but not working",
-    "score": 0.5
+    "score": 0.5,
+    "short": "Done, fails"
    },
    {
     "id": "useful",
     "label": "Not done yet; would be useful",
-    "score": 1
+    "score": 1,
+    "short": "Would help"
    },
    {
     "id": "not_suitable",
     "label": "Not suitable here (note why)",
-    "score": 0
+    "score": 0,
+    "short": "Not suitable"
    },
    {
     "id": "not_wanted",
     "label": "Suitable, but people do not want it",
-    "score": null
+    "score": null,
+    "short": "Not wanted"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "scheme": [
    {
     "id": "active",
     "label": "Already used here",
-    "score": 1
+    "score": 1,
+    "short": "Used here"
    },
    {
     "id": "could_help",
     "label": "Not used yet; could help",
-    "score": 1
+    "score": 1,
+    "short": "Could help"
    },
    {
     "id": "not_relevant",
     "label": "Not relevant here",
-    "score": 0
+    "score": 0,
+    "short": "Not relevant"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "missing": [
    {
     "id": "none",
     "label": "No, nothing important is missing",
-    "score": 1
+    "score": 1,
+    "short": "Nothing missing"
    },
    {
     "id": "missing",
     "label": "Yes (note what)",
-    "score": 0
+    "score": 0,
+    "short": "Yes (note)"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "fit5": [
    {
     "id": "5",
     "label": "5: fits well",
-    "score": 1
+    "score": 1,
+    "short": "5"
    },
    {
     "id": "4",
     "label": "4",
-    "score": 0.75
+    "score": 0.75,
+    "short": "4"
    },
    {
     "id": "3",
     "label": "3",
-    "score": 0.5
+    "score": 0.5,
+    "short": "3"
    },
    {
     "id": "2",
     "label": "2",
-    "score": 0.25
+    "score": 0.25,
+    "short": "2"
    },
    {
     "id": "1",
     "label": "1: does not fit",
-    "score": 0
+    "score": 0,
+    "short": "1"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "still_true": [
    {
     "id": "still",
     "label": "Still true",
-    "score": 1
+    "score": 1,
+    "short": "Still true"
    },
    {
     "id": "improved",
     "label": "No longer true: it has improved",
-    "score": 0
+    "score": 0,
+    "short": "Improved"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "affects": [
    {
     "id": "many",
     "label": "Yes, many households",
-    "score": 1
+    "score": 1,
+    "short": "Many households"
    },
    {
     "id": "some",
     "label": "Yes, some households",
-    "score": 0.5
+    "score": 0.5,
+    "short": "Some"
    },
    {
     "id": "no",
     "label": "No, not this village",
-    "score": 0
+    "score": 0,
+    "short": "No"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ],
   "change": [
    {
     "id": "much",
     "label": "Yes, clearly",
-    "score": 1
+    "score": 1,
+    "short": "Clearly"
    },
    {
     "id": "little",
     "label": "A little",
-    "score": 0.5
+    "score": 0.5,
+    "short": "A little"
    },
    {
     "id": "none",
     "label": "No change",
-    "score": 0
+    "score": 0,
+    "short": "No change"
    },
    {
     "id": "worse",
     "label": "It got worse",
-    "score": 0
+    "score": 0,
+    "short": "Worse"
    },
    {
     "id": "unsure",
     "label": "Don't know",
-    "score": null
+    "score": null,
+    "short": "Don't know"
    }
   ]
  },
@@ -312,7 +367,7 @@
   "text": "the question, with placeholders",
   "repeat": "ask once for each item of this list (see repeats), or null",
   "show_if": "expression over the entity's variables and entity_fields (the same language as the rules): the question is shown only when it is true; null shows it always. Not evaluated per item.",
-  "options": "an answer_sets key or a list of {id, label, score}; score 1 means the atlas was right, 0 wrong, 0.5 partly, null no judgement",
+  "options": "an answer_sets key or a list of {id, label, short, score}; 'short' is the label printed on the field sheet",
   "note": "true: ask for a short note as well",
   "grades": "what the answer grades, as kind:id (filled like the text); used to turn answers into accuracy figures",
   "rationale": "why the question is asked",
@@ -476,22 +531,26 @@
     {
      "id": "yes",
      "label": "Yes, in that year",
-     "score": 1
+     "score": 1,
+     "short": "That year"
     },
     {
      "id": "other_year",
      "label": "Yes, but in another year (note it)",
-     "score": 0.5
+     "score": 0.5,
+     "short": "Another year"
     },
     {
      "id": "no",
      "label": "No, it was not desilted",
-     "score": 0
+     "score": 0,
+     "short": "Not desilted"
     },
     {
      "id": "unsure",
      "label": "Don't know",
-     "score": null
+     "score": null,
+     "short": "Don't know"
     }
    ],
    "text": "The works registry lists desilting of this waterbody in {desilt_year}. Was it desilted then?",
@@ -523,17 +582,20 @@
     {
      "id": "yes",
      "label": "Yes, about then",
-     "score": 1
+     "score": 1,
+     "short": "About then"
     },
     {
      "id": "older",
      "label": "No, it is older (note when it was made)",
-     "score": 0
+     "score": 0,
+     "short": "Older"
     },
     {
      "id": "unsure",
      "label": "Don't know",
-     "score": null
+     "score": null,
+     "short": "Don't know"
     }
    ],
    "text": "The data show this as a pond made within the last few years{fp_year_text}. Was it dug or built then?",
