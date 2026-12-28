@@ -100,7 +100,7 @@ python -m seft.cli fieldsheet --kind mws --state Jharkhand --district Godda --ui
 python tools/fieldsheet.py --kind village --state Jharkhand --district Godda --uid 357091 357120 --outdir sheets/
 ```
 
-or `core_seft.fieldsheet(kind, state=, district=, uid=, out=)` (also `Session.fieldsheet`). Only questions in the `ask` band are printed; `--optional` (`optional=True`) adds the lower-priority ones. The text is shrunk slightly (to 94%, then 90%) only when that keeps a waterbody or village to one side of A4 and a micro-watershed to two. On 90 sampled entities in Pune and Godda, with the `ask` band only: every micro-watershed fits two sides; 29 of 30 waterbodies and 27 of 30 villages fit one side. Needs `reportlab` and `matplotlib` (`pip install core-seft[print]`).
+or `core_seft.fieldsheet(kind, state=, district=, uid=, out=)` (also `Session.fieldsheet`). Only questions in the `ask` band are printed; `--optional` (`optional=True`) adds the lower-priority ones. The must-ask community questions (those that update the diagnosis; for a village, those of its micro-watersheds) are then added, highest score first, as many as fit without adding a page; `--no-community` (`community=False`) leaves them out. They are numbered C1, C2, … and their answers are community answers (the atlas's answers JSON, or `analyse(answers=...)`), not validation answers. The text is shrunk slightly (to 94%, then 90%) only when that keeps a waterbody or village to one side of A4 and a micro-watershed to two. On 90 sampled entities in Pune and Godda, with the `ask` band only: every micro-watershed fits two sides; 29 of 30 waterbodies and 27 of 30 villages fit one side. Needs `reportlab` and `matplotlib` (`pip install core-seft[print]`).
 
 ## Answer format
 

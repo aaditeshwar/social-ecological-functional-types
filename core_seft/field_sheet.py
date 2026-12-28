@@ -281,8 +281,9 @@ def _qr(url, size=52):
 class Sheet:
     """Collects sections: rows of [what the atlas shows, the questions that check it]."""
 
-    def __init__(self, validation, optional=False, scale=1.0):
+    def __init__(self, validation, optional=False, scale=1.0, community=None):
         self.st = _styles(scale)
+        self.community = community or []          # [(question, unit uid or None)], must-ask community questions
         self.optional = optional
         self.qs = [q for q in validation or [] if optional or q.get('band') != 'optional']
         self.left_out = sum(1 for q in validation or [] if q.get('band') == 'optional') if not optional else 0
@@ -440,12 +441,12 @@ def _plain(label):
 
 
 # ---------------------------------------------------------------- micro-watershed
-def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0):
+def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None):
     from seft.archetypes import load_archetypes
     from seft.context import load_contexts
     from .village import atlas_link
     A, C = load_archetypes(), load_contexts()
-    sh = Sheet(r.validation, optional, scale)
+    sh = Sheet(r.validation, optional, scale, community)
     ident = r.identity or {}
     teh = ident.get('tehsil') or r.tehsil
     wbs = []
@@ -532,7 +533,32 @@ def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0):
     return sh
 
 
+def _community(sh):
+    """Must-ask community questions (questions.json): these answers are applied, as in the atlas."""
+    from reportlab.platypus import Paragraph, Table, TableStyle
+    if not sh.community:
+        return
+    st = sh.st
+    sh.heading('Ask the community (must-ask)', 'these answers change the diagnosis: enter them as community answers, not as validation answers')
+    cells = []
+    for i, (q, unit) in enumerate(sh.community, 1):
+        c = [Paragraph(f'<b>C{i}.</b> {_esc(q["text"])}', st['q'])]
+        c += [Paragraph(f'\u2610\u2009{_esc(o["label"])}', st['opt']) for o in q.get('options') or []]
+        why = (q.get('must_ask') or {}).get('why')
+        c.append(Paragraph(f'C{i} · {q["id"]}' + (f' · for micro-watershed {unit}' if unit else '') + (f' · {_esc(why)}' if why else ''), st['id']))
+        cells.append(c)
+    W = A4_W - 2 * MARGIN
+    rows = [cells[i:i + 2] + ([''] if i + 1 >= len(cells) else []) for i in range(0, len(cells), 2)]
+    t = Table(rows, colWidths=[W / 2, W / 2], splitByRow=1)
+    t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LINEBELOW', (0, 0), (-1, -1), 0.3, _c(LINE)),
+                           ('LEFTPADDING', (0, 0), (-1, -1), 2), ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+                           ('TOPPADDING', (0, 0), (-1, -1), 2.2), ('BOTTOMPADDING', (0, 0), (-1, -1), 2.6),
+                           ('LINEBEFORE', (1, 0), (1, -1), 0.3, _c(LINE)), ('LEFTPADDING', (1, 0), (1, -1), 6)]))
+    sh.flow.append(t)
+
+
 def _closing(sh):
+    _community(sh)
     from reportlab.platypus import Paragraph
     qs = sh.take_layer('overall')
     rest = [q for i, q in enumerate(sh.qs) if i not in sh.used]
@@ -545,10 +571,10 @@ def _closing(sh):
 
 
 # ---------------------------------------------------------------- waterbody
-def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0):
+def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None):
     from .village import atlas_link
     from .report import _wb_mask
-    sh = Sheet(r.validation, optional, scale)
+    sh = Sheet(r.validation, optional, scale, community)
     ident = r.identity or {}
     teh = ident.get('tehsil') or r.tehsil
     mask, _ = (None, None)
@@ -617,8 +643,8 @@ def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0)
 
 
 # ---------------------------------------------------------------- village
-def village_sheet(r, session, state, district, uid, optional=False, scale=1.0):
-    sh = Sheet(r.validation, optional, scale)
+def village_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None):
+    sh = Sheet(r.validation, optional, scale, community)
     ident = r.identity or {}
     v = (r.villages or [{}])[0]
     img, note = _village_map(r.outline, r.mws, district)
@@ -663,12 +689,33 @@ TARGET_PAGES = {'mws': 2, 'waterbody': 1, 'village': 1}
 FIT_SCALES = (1.0, 0.94, 0.9)
 
 
+def _must_ask(session, kind, r, state, district, fetch):
+    """[(question, unit)]: must-ask community questions, highest score first. A village takes those of the
+    micro-watersheds it lies in (largest first; unit = the MWS uid the answer belongs to)."""
+    must = lambda qs: [q for q in qs or [] if (q.get('must_ask') or {}).get('band') == 'must' and q.get('applies', True)]
+    if kind != 'village':
+        return [(q, None) for q in sorted(must(r.questions), key=lambda q: -(q['must_ask'].get('score') or 0))]
+    out, seen = [], set()
+    for m in sorted(r.mws or [], key=lambda m: -(m.get('share') or 0)):
+        if m.get('error'):
+            continue
+        try:
+            mr = session.analyse('mws', state=state, district=district, tehsil=m.get('tehsil'), uid=m['uid'], fetch=fetch)
+        except Exception:
+            continue
+        for q in must(mr.questions):
+            if q['id'] not in seen:
+                seen.add(q['id']); out.append((q, m['uid']))
+    return sorted(out, key=lambda x: -(x[0]['must_ask'].get('score') or 0))
+
+
 def fieldsheet(session, kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True,
-               optional=False, scale=None):
+               optional=False, scale=None, community=True):
     """Write the field sheet of one entity ('mws', 'waterbody' or 'village') to out (a path) and return
     {'path', 'pages', 'questions', 'left_out', 'scale', 'bytes'}. optional=True also prints the lower-priority
     questions. Without scale, the text is set at full size and shrunk a little (to 94%, then 90%) only when that
-    keeps the sheet to one side (waterbody, village) or two sides (micro-watershed) of A4."""
+    keeps the sheet to one side (waterbody, village) or two sides (micro-watershed) of A4. community=True then adds
+    as many must-ask community questions (highest score first) as fit without adding a page."""
     kind = {'wb': 'waterbody'}.get(kind, kind)
     if kind not in ('mws', 'waterbody', 'village'):
         raise ValueError("kind must be 'mws', 'waterbody' or 'village'")
@@ -686,7 +733,24 @@ def fieldsheet(session, kind, *, state, district, tehsil=None, uid=None, out=Non
         if pages <= TARGET_PAGES[kind]:
             break
     data, pages, sh, z = best
+    cands = _must_ask(session, kind, r, state, district, fetch) if community else []
+    k_best = 0
+    if cands:
+        def render(k):
+            s2 = fn(r, session, state, district, r.uid or uid, optional=optional, scale=z, community=cands[:k])
+            d2, p2 = _build_pdf(s2, None, f'{label}, {district}', (r.library_version, r.knowledge_version))
+            return d2, p2, s2
+        lo, hi, got = 1, len(cands), None
+        while lo <= hi:                       # the most questions that add no page
+            mid = (lo + hi) // 2
+            d2, p2, s2 = render(mid)
+            if p2 <= pages:
+                got, lo = (d2, s2, mid), mid + 1
+            else:
+                hi = mid - 1
+        if got:
+            data, sh, k_best = got
     with open(out, 'wb') as fh:
         fh.write(data)
     return {'path': os.path.abspath(out), 'pages': pages, 'questions': sh.n, 'left_out': sh.left_out, 'scale': z,
-            'bytes': len(data)}
+            'community': k_best, 'community_must_ask': len(cands), 'bytes': len(data)}

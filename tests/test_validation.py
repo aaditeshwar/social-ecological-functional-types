@@ -129,3 +129,7 @@ class FieldSheet(unittest.TestCase):
                 self.assertLessEqual(r['pages'], most, kind)
                 v = self.s.analyse(kind, state=st, district=dis, uid=uid, fetch=False).validation
                 self.assertEqual(r['questions'], sum(1 for q in v if q['band'] == 'ask'))
+                bare = self.s.fieldsheet(kind, state=st, district=dis, uid=uid, out=out, fetch=False, community=False)
+                self.assertEqual(bare['community'], 0)
+                self.assertEqual(r['pages'], bare['pages'])                  # must-ask questions never add a page
+                self.assertLessEqual(r['community'], r['community_must_ask'])
