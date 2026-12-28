@@ -2253,10 +2253,10 @@ function wPaneWb(P,w,d,b){
       ${wLo.length?`<details><summary>Questions unlikely to change the result here (${wLo.length})</summary>${wLo.map(q=>wQuestionHtml(q,key,WPR[q.id])).join("")}</details>`:""}
       <div class="filters"><button class="btn" data-wapply>Re-assess stresses</button><button class="btn ghost" id="wclr">Clear answers for this waterbody</button><button class="btn ghost" id="wsva">Save all answers (JSON)</button></div></div>
     ${ivPlanBlock(ivSuggest(R.ivEnv,new Set(pos.map(r=>r.id)),"addresses_wb",R.type),{label:"rules",unit:"waterbody's home micro-watershed",keyLab:ivWbLabel,applied:wHasApplied(b,w)})}
-    ${valBlock(valWb(w,b,R),WK.validation,"waterbody","waterbody")}
     <div class="block"><div class="eyebrow">Suggested schemes (${sch.size})</div>${sch.size?`<div class="tbl"><table><thead><tr><th>Scheme</th><th>Because of</th></tr></thead><tbody>${[...sch].map(([id,bc])=>{const s=WSCH[id];return `<tr><td><b>${esc(s.name)}</b><br><span class="note">${s.level==="state"?esc(s.states.join(", ")):"Central"} · ${esc(s.status)}</span></td><td>${bc.map(esc).join(", ")}</td></tr>`}).join("")}</tbody></table></div>`:'<p class="muted">No scheme matched.</p>'}
       <p class="note">Schemes follow the rules that are present${wHasApplied(b,w)?" after the community answers":""}, filtered by state and waterbody type.</p></div>`
     :`<div class="block"><p>${esc(T.description)} Rules are not evaluated for this type.</p></div>`}
+    ${valBlock(valWb(w,b,R),WK.validation,"waterbody","waterbody")}
     <div class="block"><h3>Landscape around it</h3>${ctxBlock(m)}<details><summary>All variables of this waterbody</summary><div class="tbl"><table><tbody>${varRows}</tbody></table></div></details></div>`;
   $("#wgomws").onclick=()=>wGo("mws",w.mws);
   ivBindLinks(P);
@@ -3394,7 +3394,7 @@ function valWb(w,b,R){
     fp_estimate:fp&&fp.verdict!=="not_assessable"&&fp.tau!=null?`The atlas estimates: ${fpLabel(fp.verdict).toLowerCase()} (${impSigned(fp.tau*100)} points of cropping intensity in its zone of influence).`:""};
   const st=R.st, pos=WK.rules.rules.filter(r=>st[r.id]&&st[r.id].positive);
   const it=r=>({id:r.id,label:r.label,prob:valProb(st[r.id].post),_score:valClaim(st[r.id].intensity,st[r.id].post)});
-  const lists={roles:Object.entries(R.roles||{}).filter(([,v])=>(v||0)>=0.4).sort((a,c)=>c[1]-a[1]).map(([id,v])=>({id,label:(WROLE[id]||{}).label||id,weight:v,_score:v})),
+  const lists={roles:Object.entries(T.in_scope?(R.roles||{}):{}).filter(([,v])=>(v||0)>=0.4).sort((a,c)=>c[1]-a[1]).map(([id,v])=>({id,label:(WROLE[id]||{}).label||id,weight:v,_score:v})),
     shown_stresses:pos.filter(r=>r.type!=="opportunity").map(it),shown_opportunities:pos.filter(r=>r.type==="opportunity").map(it),
     suggested_interventions:ivSuggest(R.ivEnv,new Set(pos.map(r=>r.id)),"addresses_wb",R.type).filter(x=>x.fit==="suited").map(x=>({id:x.iv.id,label:x.iv.name,_score:(x.because||[]).length}))};
   return valBuild(V,"waterbody",fields,{},lists,R.env);}
