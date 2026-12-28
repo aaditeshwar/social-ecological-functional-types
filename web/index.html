@@ -2639,7 +2639,7 @@ function renderWb(){
   if(WIDX&&WIMP_TRIED) return go();
   if(WIDX) return wImpIndex().then(()=>{$("#asub").textContent=atlasSub(); go();});
   m.innerHTML=`<div class="loading">Loading the waterbody atlas…</div>`;
-  loadWbData("index").then(async x=>{WIDX=x; WK=x.knowledge; wIndex(); applyViews(); await wImpIndex(); $("#asub").textContent=atlasSub(); go();}).catch(e=>{m.innerHTML=`<div class="loading"><p><b>The waterbody data did not load.</b></p><p>${location.protocol==="file:"?SERVE_MSG:"The page reads <code>data/computed/atlas/waterbody/index.json</code> and <code>w_&lt;district&gt;.json</code>. Build them with <code>python -m seft.cli wb-run</code> (then <code>impact-run</code> and <code>impact-farmpond</code> for the impact tabs), or <code>examples</code> in a fresh clone."}</p><p class="note">${esc(e.message||e)}</p></div>`;});
+  loadWbData("index").then(async x=>{WIDX=x; WK=x.knowledge; if(!WK.validation) WK.validation=await fetchJson("waterbody/validation.json").catch(()=>null); wIndex(); applyViews(); await wImpIndex(); $("#asub").textContent=atlasSub(); go();}).catch(e=>{m.innerHTML=`<div class="loading"><p><b>The waterbody data did not load.</b></p><p>${location.protocol==="file:"?SERVE_MSG:"The page reads <code>data/computed/atlas/waterbody/index.json</code> and <code>w_&lt;district&gt;.json</code>. Build them with <code>python -m seft.cli wb-run</code> (then <code>impact-run</code> and <code>impact-farmpond</code> for the impact tabs), or <code>examples</code> in a fresh clone."}</p><p class="note">${esc(e.message||e)}</p></div>`;});
 }
 
 /* ================= Interventions (knowledge/interventions.json, shared by both atlases) =================
@@ -3496,7 +3496,7 @@ window.addEventListener("popstate",()=>{applySel(parseSel());});
 /* ---------- boot ---------- */
 (async()=>{
   renderTabs(); $("#main").innerHTML=`<div class="loading">Loading the atlas…</div>`;
-  try{ [IDX,CCD]=await Promise.all([loadData("index"),loadData("commons_connect").catch(()=>null)]); K=IDX.knowledge; indexKnowledge(); applyViews();
+  try{ [IDX,CCD]=await Promise.all([loadData("index"),loadData("commons_connect").catch(()=>null)]); K=IDX.knowledge; if(!K.validation) K.validation=await fetchJson("validation.json").catch(()=>null); indexKnowledge(); applyViews();
     if(!(await applySel(parseSel()).catch(()=>false))) render(); }
   catch(e){ $("#main").innerHTML=`<div class="loading"><p><b>The atlas data did not load.</b></p><p>${location.protocol==="file:"?SERVE_MSG:"The page reads <code>data/computed/atlas/index.json</code> at the repository root. The atlas data are built locally and are not kept in git: in a fresh clone, <code>python -m seft.cli examples</code> builds the atlas for the example tehsils shipped with the repository (no API key needed), and <code>fetch</code> then <code>run</code> add more districts (README, \u201cData and commands\u201d)."}</p><p class="note">${esc(e.message||e)}</p></div>`; }
 })();
