@@ -24,6 +24,8 @@ def main(argv=None):
     p.add_argument('--outdir', default='.', help='folder for the PDFs (default: here)')
     p.add_argument('--data-dir', help='core-seft data folder (default: the repository data/ when run from a clone)')
     p.add_argument('--optional', action='store_true', help='also print the lower-priority questions')
+    p.add_argument('--atlas-url', help='atlas page the QR code opens, e.g. https://act4d.iitd.ac.in/seft/web/index.html '
+                   '(default: SEFT_ATLAS_URL, else the published claude.ai atlas)')
     p.add_argument('--no-community', action='store_true',
                    help='leave out the must-ask community questions (by default added where they fit without a new page)')
     p.add_argument('--no-fetch', action='store_true', help='use cached data only')
@@ -35,7 +37,8 @@ def main(argv=None):
     for uid in a.uid:
         out = os.path.join(a.outdir, f'fieldsheet_{a.kind}_{gs_slug(a.district)}_{uid}.pdf')
         r = core_seft.fieldsheet(a.kind, state=a.state, district=a.district, tehsil=a.tehsil, uid=uid, out=out,
-                                 fetch=not a.no_fetch, optional=a.optional, community=not a.no_community)
+                                 fetch=not a.no_fetch, optional=a.optional, community=not a.no_community,
+                                 atlas_url=a.atlas_url)
         print(f"{r['path']}: {r['pages']} page(s), {r['questions']} questions"
               + (f", {r['left_out']} lower-priority left out" if r['left_out'] else '')
               + (f", {r['community']} of {r['community_must_ask']} must-ask community questions" if r['community_must_ask'] else ''))

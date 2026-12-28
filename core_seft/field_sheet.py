@@ -277,6 +277,34 @@ def _qr(url, size=52):
     return d
 
 
+# ---------------------------------------------------------------- atlas link
+def atlas_url(kind, district, uid, tehsil=None, base=None):
+    """Link to the entity in an atlas deployment.
+
+    base: the deployment's page, e.g. https://act4d.iitd.ac.in/seft/web/index.html (any ?atlas=... on it is
+    replaced). Default: the SEFT_ATLAS_URL environment variable, else knowledge/villages.json atlas_url (the
+    published claude.ai atlas). A claude.ai artifact link gets a #m- / #w- / #v- anchor, since only an anchor
+    reaches the page there; any other address gets ?atlas=ws|wb|vl&district=...&tehsil=...&mws=|wb=|village=."""
+    from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
+    from .village import anchor
+    base = base or os.environ.get('SEFT_ATLAS_URL')
+    if not base:
+        from seft import villages as V
+        base = V.settings().get('atlas_url')
+    if not base:
+        return None
+    u = urlsplit(base)
+    if u.netloc.endswith('claude.ai') and '/artifact/' in u.path:
+        return urlunsplit((u.scheme, u.netloc, u.path, '', anchor(kind, district, uid)))
+    keep = [(k, v) for k, v in parse_qsl(u.query) if k not in ('atlas', 'district', 'tehsil', 'mws', 'wb', 'village')]
+    atlas, key = {'mws': ('ws', 'mws'), 'waterbody': ('wb', 'wb'), 'village': ('vl', 'village')}[kind]
+    q = keep + [('atlas', atlas), ('district', district)] + ([('tehsil', tehsil)] if tehsil else []) + [(key, str(uid))]
+    return urlunsplit((u.scheme, u.netloc, u.path, urlencode(q), ''))
+
+
+_link_for = atlas_url      # fieldsheet() has a parameter of the same name
+
+
 # ---------------------------------------------------------------- questions
 class Sheet:
     """Collects sections: rows of [what the atlas shows, the questions that check it]."""
@@ -389,7 +417,7 @@ def _header(sh, title, sub, facts, url, map_img, map_note, extra=None, intro=Non
         rt.append(_image(map_img, W * 0.40, max_h=118))
         if map_note:
             rt.append(Paragraph(_esc(map_note), st['small']))
-    qr = _qr(url) if url else ''
+    qr = [_qr(url), Paragraph(f'<font size="4.6">{_esc(url)}</font>', st['id'])] if url else ''
     t = Table([[head, qr, rt]], colWidths=[W * 0.54 - 58 + 58, 58, W * 0.46 - 58])
     t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 0),
                            ('RIGHTPADDING', (0, 0), (-1, -1), 2)]))
@@ -441,10 +469,9 @@ def _plain(label):
 
 
 # ---------------------------------------------------------------- micro-watershed
-def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None):
+def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None):
     from seft.archetypes import load_archetypes
     from seft.context import load_contexts
-    from .village import atlas_link
     A, C = load_archetypes(), load_contexts()
     sh = Sheet(r.validation, optional, scale, community)
     ident = r.identity or {}
@@ -463,7 +490,7 @@ def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0, commu
              ('Main system', f"{_esc(mix.get('dominant_label') or '')} ({_pct((mix.get('shares') or {}).get(mix.get('dominant')))})")]
     _header(sh, f'Micro-watershed {uid}', f'{_esc(district)} district, {_esc(state)} · {_esc(teh)} tehsil'
             + (f" (also {_esc(', '.join(t for t in ident.get('tehsils') or [] if t != teh))})" if len(ident.get('tehsils') or []) > 1 else ''),
-            facts, atlas_link('mws', district, uid), img, ('Map: this micro-watershed (filled), neighbours, villages (dots), '
+            facts, link, img, ('Map: this micro-watershed (filled), neighbours, villages (dots), '
                                                             f'waterbodies (blue); tehsil inset; {note}') if img else None,
             intro=r.intro_note)
     st = sh.st
@@ -571,8 +598,7 @@ def _closing(sh):
 
 
 # ---------------------------------------------------------------- waterbody
-def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None):
-    from .village import atlas_link
+def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None):
     from .report import _wb_mask
     sh = Sheet(r.validation, optional, scale, community)
     ident = r.identity or {}
@@ -603,7 +629,7 @@ def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0,
                  sh.para('Share of the mapped extent holding water each season, per hydrological year (July–June).', 'small')]
     name = ident.get('name') or f'Waterbody {uid}'
     _header(sh, name, f'{_esc(district)} district, {_esc(state)} · {_esc(teh)} tehsil · id {uid}', facts,
-            atlas_link('waterbody', district, uid), img,
+            link, img,
             (f'Map: the waterbody (blue) in its home micro-watershed; inset: its outline; {note}') if img else None,
             intro=r.intro_note)
     sh.heading('What the data show', 'water spread, status and size')
@@ -643,7 +669,7 @@ def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0,
 
 
 # ---------------------------------------------------------------- village
-def village_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None):
+def village_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None):
     sh = Sheet(r.validation, optional, scale, community)
     ident = r.identity or {}
     v = (r.villages or [{}])[0]
@@ -654,7 +680,7 @@ def village_sheet(r, session, state, district, uid, optional=False, scale=1.0, c
              ('Literacy', f"{v.get('literacy_rate'):.1f}%" if v.get('literacy_rate') is not None else '–'),
              ('Micro-watersheds', _esc(', '.join(f"{m['uid']} ({round(100 * m['share'])}%)" for m in r.mws or [])))]
     _header(sh, ident.get('name') or f'Village {uid}', f"{_esc(district)} district, {_esc(state)} · {_esc(ident.get('tehsil') or '')} tehsil · census code {uid}",
-            facts, ident.get('atlas'), img, (f'Map: the village (outline) and the micro-watersheds it lies in; {note}') if img else None,
+            facts, link or ident.get('atlas'), img, (f'Map: the village (outline) and the micro-watersheds it lies in; {note}') if img else None,
             intro=r.intro_note)
     flagged = {}
     for m in r.mws or []:
@@ -710,17 +736,21 @@ def _must_ask(session, kind, r, state, district, fetch):
 
 
 def fieldsheet(session, kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True,
-               optional=False, scale=None, community=True):
+               optional=False, scale=None, community=True, atlas_url=None):
     """Write the field sheet of one entity ('mws', 'waterbody' or 'village') to out (a path) and return
     {'path', 'pages', 'questions', 'left_out', 'scale', 'bytes'}. optional=True also prints the lower-priority
     questions. Without scale, the text is set at full size and shrunk a little (to 94%, then 90%) only when that
     keeps the sheet to one side (waterbody, village) or two sides (micro-watershed) of A4. community=True then adds
-    as many must-ask community questions (highest score first) as fit without adding a page."""
+    as many must-ask community questions (highest score first) as fit without adding a page. atlas_url: the atlas
+    deployment the QR code links to (see atlas_url())."""
     kind = {'wb': 'waterbody'}.get(kind, kind)
     if kind not in ('mws', 'waterbody', 'village'):
         raise ValueError("kind must be 'mws', 'waterbody' or 'village'")
     r = session.analyse(kind, state=state, district=district, tehsil=tehsil, uid=uid, answers=answers, fetch=fetch)
-    fn = {'mws': mws_sheet, 'waterbody': waterbody_sheet, 'village': village_sheet}[kind]
+    fn0 = {'mws': mws_sheet, 'waterbody': waterbody_sheet, 'village': village_sheet}[kind]
+    teh_q = (r.identity or {}).get('tehsil') or r.tehsil
+    link = _link_for(kind, district, r.uid or uid, teh_q, atlas_url)
+    fn = lambda *a, **k: fn0(*a, link=link, **k)
     label = {'mws': f'Micro-watershed {r.uid}', 'waterbody': f'Waterbody {r.uid}', 'village': f"Village {(r.identity or {}).get('name', r.uid)}"}[kind]
     if out is None:
         out = f"fieldsheet_{kind}_{gs_slug(district)}_{str(r.uid).replace('/', '_')}.pdf"
@@ -753,4 +783,4 @@ def fieldsheet(session, kind, *, state, district, tehsil=None, uid=None, out=Non
     with open(out, 'wb') as fh:
         fh.write(data)
     return {'path': os.path.abspath(out), 'pages': pages, 'questions': sh.n, 'left_out': sh.left_out, 'scale': z,
-            'community': k_best, 'community_must_ask': len(cands), 'bytes': len(data)}
+            'community': k_best, 'community_must_ask': len(cands), 'atlas_url': link, 'bytes': len(data)}
