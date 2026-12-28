@@ -19,6 +19,8 @@ every other tehsil, and every output, is built locally (see [Data and commands](
 * [knowledge/waterbody/README.md](knowledge/waterbody/README.md) — the same for the waterbody atlas (types, variables, signals, roles, rules).
 * [config/README.md](config/README.md) — `locations.json` and the other locations files, `examples.json`, `datasets.json` and `counts.json`.
 * [config/groundtruth/](config/groundtruth/) — labelled MWS (`final_ground_truth.json`), pathway map (`pathways.json`), [changes made](config/groundtruth/changes.md) and [pathway-by-pathway notes](config/groundtruth/suggestions.md).
+* [docs/groundtruth.md](docs/groundtruth.md) — the ground-truth label file, how its pathways map to rules, and the `groundtruth` command.
+* [docs/validation.md](docs/validation.md) — questions that test the diagnosis in the field (`knowledge/validation.json`, `knowledge/waterbody/validation.json`) and the format for returning their answers.
 * [docs/core_stack_api_issues.md](docs/core_stack_api_issues.md) — CoRE Stack API caveats (CS-01 …) that affect watershed results.
 * [docs/core_stack_waterbody_api_issues.md](docs/core_stack_waterbody_api_issues.md) — waterbody GeoServer layers (WB-01 …).
 * [docs/waterbody_census_comparison.md](docs/waterbody_census_comparison.md) — how the Water Body Census fields were compared with the rules (they are never inputs).
@@ -476,7 +478,7 @@ Scores atlas rules and Signal_Verification sheet rules against labelled micro-wa
 python -m seft.cli groundtruth --truth path/to/final_ground_truth.json
 ```
 
-The input lists MWS known to have a pathway (`positive`) or not (`negative`), by `block_name` (tehsil) and `uid`. `config/groundtruth/pathways.json` maps each ground-truth pathway to atlas rule ids and a sheet pattern.
+The input lists MWS known to have a pathway (`positive`) or not (`negative`), by `block_name` (tehsil) and `uid`. `config/groundtruth/pathways.json` maps each ground-truth pathway to atlas rule ids and a sheet pattern. The file format is described in [docs/groundtruth.md](docs/groundtruth.md); field answers to the validation questions can be added as labels ([docs/validation.md](docs/validation.md)).
 
 * **Reads:** the truth file; `config/groundtruth/pathways.json`; `knowledge/*.json` and `knowledge/sheet_rules.json`; `knowledge/pools.json` (the published pooled thresholds, unless `--pools run`); `config/locations.json` when computing sample firing rates; `config/groundtruth/changes.md` and `suggestions.md` (copied into the report).
 * **Writes:**

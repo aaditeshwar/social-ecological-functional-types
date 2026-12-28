@@ -30,6 +30,8 @@ class AnalyseResult:
     interventions: list = field(default_factory=list)
     questions: list = field(default_factory=list)
     commons_connect: list = field(default_factory=list)
+    # questions that test the diagnosis (knowledge/validation.json); record-only, see docs/validation.md
+    validation: list = field(default_factory=list)
     villages: list = field(default_factory=list)
     production_systems: list = field(default_factory=list)
     must_ask_summary: dict = field(default_factory=dict)

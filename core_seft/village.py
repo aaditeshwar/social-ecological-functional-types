@@ -100,6 +100,8 @@ def analyse_village(session, state, district, uid, tehsil=None, answers=None, fe
                               'facilities': vi.get('fac'), 'development': dev})]
     res.mws = jsonable(out)
     res.outline = (outline or {}).get('geom')
+    from .validation import village as val_village
+    res.validation = val_village(res)
     return res
 
 

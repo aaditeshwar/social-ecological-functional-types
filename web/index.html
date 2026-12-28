@@ -1139,6 +1139,7 @@ function renderMws(p,m,b,d){
       <div class="filters"><button class="btn" data-apply>Re-assess stresses</button><button class="btn ghost" id="clr">Clear answers for this MWS</button><button class="btn ghost" id="sva">Save all answers (JSON)</button></div></div>
     <div class="block"><div class="eyebrow">Suggested schemes (${R.schemes.length})</div>${R.schemes.length?`<div class="tbl"><table><thead><tr><th>Scheme</th><th>Because of</th></tr></thead><tbody>${R.schemes.map(([id,bc])=>{const s=SCH[id];return `<tr><td><b>${esc(s.name)}</b><br><span class="note">${s.level==="state"?esc(s.state):"Central"} · ${esc(s.relevant_components.slice(0,3).join(", "))}</span>${s.caution?`<br><span class="note" style="color:var(--bad)">Caution: ${esc(s.caution)}</span>`:""}</td><td>${bc.map(x=>esc(sLabel(x))).join(", ")}</td></tr>`}).join("")}</tbody></table></div>`:'<p class="muted">No scheme matched.</p>'}
       <p class="note">Schemes follow the stresses that are present${hasApplied(m.u)?" after the community answers":""}.</p></div>
+    ${valBlock(valMws(m,d,R),K.validation,"mws","micro-watershed")}
     <div class="block"><div class="eyebrow">Village cluster (${vill.length})</div><p class="note">Villages assigned to this watershed by largest area of overlap. Livestock and census values are for the whole village.</p>
       ${vill.length?`<div class="tbl"><table><thead><tr><th>Village</th><th class="r">Pop.</th><th class="r">ST</th><th class="r">SC</th><th class="r">Literacy</th><th class="r">Livestock</th><th class="r">Sheep+goat</th><th class="r">Overlap</th></tr></thead><tbody>${vill.map(v=>`<tr><td><a href="${esc(atlasHref({atlas:"vl",district:d.district,village:v[0]}))}" target="_blank" rel="noopener" title="Open this village in the Village Atlas (new tab)">${esc(v[1]||v[0])}</a></td><td class="r num">${v[5]??"–"}</td><td class="r num">${v[5]?Math.round((v[7]||0)/v[5]*100)+"%":"–"}</td><td class="r num">${v[5]?Math.round((v[6]||0)/v[5]*100)+"%":"–"}</td><td class="r num">${v[8]!=null?v[8].toFixed(0)+"%":"–"}</td><td class="r num">${v[9]??"–"}</td><td class="r num">${v[9]!=null?(v[13]||0)+(v[14]||0):"–"}</td><td class="r num">${v[4]!=null?Math.round(v[4]*100)+"%":"–"}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No village falls mainly in this watershed.</p>'}</div>
     <div class="block"><details><summary>All indicators</summary><div class="tbl"><table><tbody>${varRows}</tbody></table></div></details></div>`;
@@ -1190,7 +1191,7 @@ async function saveFile(name,data){
 function toast(msg){let t=$("#toast"); if(!t){t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;font-size:.85rem;z-index:9;max-width:90vw"; document.body.appendChild(t);} t.textContent=msg; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>t.hidden=true,4000);}
 
 function renderData(m){
-  const kfiles=["variables","contexts","archetypes","signals","taxonomy","causal_graph","schemes","questions","interventions","notes","sources"].filter(f=>K[f]);
+  const kfiles=["variables","contexts","archetypes","signals","taxonomy","causal_graph","schemes","questions","validation","interventions","notes","sources"].filter(f=>K[f]);
   m.innerHTML=`<div class="doc"><h2>Data</h2>
     <p>The atlas is an example of what the <code>core-seft</code> library computes. The knowledge files that hold the logic can be saved here; the results themselves are computed from CoRE Stack data with the library or the commands of the repository (<code>python -m seft.cli</code>), which save them in <code>data/computed/</code>.</p>
     <p class="note" id="dlnote"></p>
@@ -1349,7 +1350,8 @@ function renderQuestions(m){
       <li><b>Saving.</b> Answers stay in your browser. Save them as JSON (Explore or Data tab) and run <code>python -m seft.cli run --answers community_answers.json</code> to get the same results in the CSV tables.</li></ul>
       <div class="filters"><button class="btn ghost" id="qsave">Save all answers (JSON)</button><label class="btn ghost" for="qload" style="cursor:pointer">Load answers…</label><input type="file" id="qload" accept=".json,application/json" hidden></div></div>
     <h3>About the farming systems (${Q.system_questions.length})</h3>${Q.system_questions.map(qBlock).join("")}
-    <h3>About stresses and opportunities (${Q.stress_questions.length})</h3>${Q.stress_questions.map(qBlock).join("")}</div>`;
+    <h3>About stresses and opportunities (${Q.stress_questions.length})</h3>${Q.stress_questions.map(qBlock).join("")}
+    ${valTemplates(K.validation,"mws","Validating the diagnosis")}</div>`;
   $("#qsave").onclick=saveAnswers;$("#qload").onchange=e=>{if(e.target.files[0])loadAnswers(e.target.files[0])};
 }
 /*TABS-END*/
@@ -1388,6 +1390,8 @@ const KSCHEMA=[
   list:"schemes",fields:[["id, name, level, state, department","identity; state is null for central schemes"],["addresses","stress ids the scheme responds to"],["archetypes","systems it fits (empty = any)"],["condition","optional eligibility expression"],["purpose, relevant_components, caution, notes, status, url","shown in the Schemes tab"]]},
  {file:"questions.json",role:"Community MCQs and how answers change the systems and the stresses.",top:[["assessment","base_prior, confidence_shrink, positive_at, severe_at, bands and the rules in words"],["lr_scale","the likelihood-ratio scale used to write options"],["system_questions","questions that adjust the system mix"],["stress_questions","questions that inform stresses"]],
   list:"stress_questions",fields:[["id, text, rationale, origin","question, why it is asked, and whether it comes from CoRE insights"],["stresses / show_if","stress ids it informs, or the condition for showing a system question"],["options","list of {id, label, stress [{id, lr, severe}], set {weight: value}, shift [{from, to, fraction}]}"]]},
+ {file:"validation.json",role:"Questions that test the diagnosis of a micro-watershed or village, record-only: shown in the Validate the diagnosis block and returned by core-seft; their answers are never applied (docs/validation.md).",top:[["answer_sets","shared answer options, each with a score (1 right, 0 wrong, 0.5 partly, null no judgement)"],["layers","what each layer tests"],["repeats","the lists a question can repeat over, and their item fields"],["entity_fields","fields the text can fill in"],["mws","questions for a micro-watershed"],["village","questions for a village"]],
+  list:"mws",fields:[["id, layer, text","the question, the part of the diagnosis it tests, and its text with {var.x}, {field} and {item.field} placeholders"],["repeat","ask once per shown stress, intervention, system, ... (or null)"],["show_if","condition over the variables and entity fields"],["options","an answer_sets key or a list of {id, label, score}"],["note, grades, rationale","ask for a note too; what the answer grades (kind:id); why it is asked"]]},
  {file:"interventions.json",role:"Supply- and demand-side interventions shared by both atlases: where they go, site rules, the landscapes they suit, what they respond to, schemes, practice and sources.",top:[["sides","supply and demand"],["categories","id → label of the intervention categories"],["fit","how landscape fit is judged, and its levels"],["site_rules_about","where the site rules come from"],["interventions","list of interventions (below)"]],
   list:"interventions",fields:[["id, name, side, category","identity, supply or demand side, and category"],["site_rules[].basis, sources, note; site_check","the basis of each site rule: source, proposed or not sourced, with its sources"],["what, where, site_spec","what it is, where it is built, and the ridge-to-valley placement from the toolkit paper"],["site_rules","[{parameter, unit, accepted, partial, not_accepted}] from the structure-suitability spreadsheet"],["landscape, archetypes","the landscapes and system archetypes where it fits best"],["suits, avoid, avoid_note","landscape fit test for a micro-watershed: suited, possible or not suited"],["caution","known risks (for example, ponds filled from borewells)"],["addresses, addresses_wb, wb_types","watershed stresses and waterbody rules it responds to; waterbody types it applies to"],["schemes, practice, sources","funding schemes, examples from civil society practice, and source ids"]]},
  {file:"sources.json",role:"Bibliography. Every sources list in the other files holds ids from here.",top:[["sources","list of sources (below)"]],
@@ -2249,6 +2253,7 @@ function wPaneWb(P,w,d,b){
       ${wLo.length?`<details><summary>Questions unlikely to change the result here (${wLo.length})</summary>${wLo.map(q=>wQuestionHtml(q,key,WPR[q.id])).join("")}</details>`:""}
       <div class="filters"><button class="btn" data-wapply>Re-assess stresses</button><button class="btn ghost" id="wclr">Clear answers for this waterbody</button><button class="btn ghost" id="wsva">Save all answers (JSON)</button></div></div>
     ${ivPlanBlock(ivSuggest(R.ivEnv,new Set(pos.map(r=>r.id)),"addresses_wb",R.type),{label:"rules",unit:"waterbody's home micro-watershed",keyLab:ivWbLabel,applied:wHasApplied(b,w)})}
+    ${valBlock(valWb(w,b,R),WK.validation,"waterbody","waterbody")}
     <div class="block"><div class="eyebrow">Suggested schemes (${sch.size})</div>${sch.size?`<div class="tbl"><table><thead><tr><th>Scheme</th><th>Because of</th></tr></thead><tbody>${[...sch].map(([id,bc])=>{const s=WSCH[id];return `<tr><td><b>${esc(s.name)}</b><br><span class="note">${s.level==="state"?esc(s.states.join(", ")):"Central"} · ${esc(s.status)}</span></td><td>${bc.map(esc).join(", ")}</td></tr>`}).join("")}</tbody></table></div>`:'<p class="muted">No scheme matched.</p>'}
       <p class="note">Schemes follow the rules that are present${wHasApplied(b,w)?" after the community answers":""}, filtered by state and waterbody type.</p></div>`
     :`<div class="block"><p>${esc(T.description)} Rules are not evaluated for this type.</p></div>`}
@@ -2383,7 +2388,8 @@ function renderWbQuestions(m){
       <li><b>Saving.</b> Answers stay in your browser. Save them as JSON and run <code>python -m seft.cli wb-assess --answers waterbody_answers.json</code> to get the same results as a table.</li></ul>
       <div class="filters"><button class="btn ghost" id="wqsave">Save all answers (JSON)</button><label class="btn ghost" for="wqload" style="cursor:pointer">Load answers…</label><input type="file" id="wqload" accept=".json,application/json" hidden></div></div>
     <h3>About the waterbody type (${Q.type_questions.length})</h3>${Q.type_questions.map(qBlock).join("")}
-    <h3>About stresses and opportunities (${Q.stress_questions.length})</h3>${Q.stress_questions.map(qBlock).join("")}</div>`;
+    <h3>About stresses and opportunities (${Q.stress_questions.length})</h3>${Q.stress_questions.map(qBlock).join("")}
+    ${valTemplates(WK.validation,"waterbody","Validating the diagnosis")}</div>`;
   $("#wqsave").onclick=wSaveAnswers; $("#wqload").onchange=e=>{if(e.target.files[0]) wLoadAnswers(e.target.files[0])};
   m.querySelectorAll("[data-wr]").forEach(a=>a.onclick=e=>{e.preventDefault(); W.tab="rules"; render(); setTimeout(()=>document.getElementById("wr_"+a.dataset.wr)?.scrollIntoView(),50);});
 }
@@ -2408,6 +2414,7 @@ const WKSCHEMA=[
  {file:"roles.json",k:"roles",role:"What the water is likely used for, from 0 to 1.",top:[["roles","list (below)"]],list:"roles",fields:[["id, label","role name, used in rule intensities and gates"],["expr","expression over waterbody variables and the home MWS (mws_*, share_*, ctx_*)"],["note, sources","explanation and source ids"]]},
  {file:"rules.json",k:"rules",role:"Rules for observed stresses and opportunities.",top:[["evaluation","the steps, in words"],["confidence_scale","meaning of high / medium / low"],["rules","list (below)"]],list:"rules",fields:[["id, label, group, type","rule id, name, group (Filling, Retention, Storage, Use) and stress / opportunity"],["applies_to, gate","types it is checked for and an extra condition"],["trigger, intensity, severe_at","expressions over signals and roles; intensity 0–100, severe at severe_at"],["roles, contexts","roles that scale it and context signals it reads"],["rationale, public_note, interventions","why, a plain-language note, and what can be done"],["confidence, sources","rating and source ids"]]},
  {file:"questions.json",k:"questions",role:"Community questions and how answers change the type and the rules.",top:[["assessment","priors, confidence shrink, bands, positive_at, severe_at"],["lr_scale","the likelihood-ratio scale"],["type_questions","questions whose options set type fields ('set')"],["stress_questions","questions whose options carry likelihood ratios ('stress')"]],list:"stress_questions",fields:[["id, text, rationale, origin, sources","the question, why it is asked, and its basis"],["rules / applies_to","rules a stress question informs; types a type question is asked for"],["options","{id, label, stress [{id, lr, severe}], set {field: value}}"]]},
+ {file:"validation.json",k:"validation",role:"Questions that test the diagnosis of a waterbody, record-only: shown in the Validate the diagnosis block and returned by core-seft; their answers are never applied (docs/validation.md).",top:[["answer_sets","shared answer options with scores"],["layers","what each layer tests"],["repeats","the lists a question can repeat over"],["entity_fields","fields the text can fill in"],["status_labels","wording of each status"],["waterbody","the questions"]],list:"waterbody",fields:[["id, layer, text","the question, the part of the diagnosis it tests, and its text with placeholders"],["repeat, show_if","ask once per shown rule, role or intervention; condition for asking"],["options, note, grades","answers with scores; ask for a note; what the answer grades"]]},
  {file:"schemes.json",k:"schemes",role:"Schemes that fund the interventions, and the links from rules to schemes.",top:[["verified","date the status notes were checked"],["schemes","list (below)"],["links","rule id (or recent_ponds) → [{scheme, for, types}]"]],list:"schemes",fields:[["id, name, level, states, department","identity; states null for all states"],["components, status, status_note, sources, url","what it funds and its current status"]]},
  {file:"interventions.json",k:"interventions",role:"The intervention catalogue shared with the watershed atlas (knowledge/interventions.json): which waterbody rules each intervention responds to (addresses_wb), for which waterbody types (wb_types), and its landscape fit test, site rules, schemes and sources.",top:[["fit","how landscape fit is judged"],["interventions","list (below)"]],list:"interventions",fields:[["id, name, side, category","identity, supply or demand side, category"],["addresses_wb, wb_types","waterbody rules it responds to and the types it applies to"],["suits, avoid","landscape fit test, evaluated on the home micro-watershed"],["site_rules, where, landscape","siting guidance"],["schemes, practice, sources","funding, examples and sources"]]},
  {file:"sources.json",k:"sources",role:"Bibliography; the watershed sources.json is read too.",top:[["sources","list (below)"]],list:"sources",fields:[["id","cited from other files"],["citation, url","reference"],["used_for","what it supports"]]},
@@ -2608,7 +2615,7 @@ function renderWbMethod(m){
   const gi=m.querySelector("#wgoimpact"); if(gi) gi.onclick=e=>{e.preventDefault(); W.tab="impact"; try{localStorage.setItem("wba_tab",W.tab)}catch(x){} render(); window.scrollTo(0,0);};
 }
 function renderWbData(m){
-  const kf=["types","variables","signals","roles","rules","questions","schemes","interventions","notes","sources"].filter(f=>WK[f]);
+  const kf=["types","variables","signals","roles","rules","questions","validation","schemes","interventions","notes","sources"].filter(f=>WK[f]);
   m.innerHTML=`<div class="doc"><h2>Data</h2>
     <p>The knowledge files that hold the logic can be saved here. The waterbody results are computed with the <code>core-seft</code> library or <code>python -m seft.cli wb-run</code>, which save them in <code>data/computed/</code>.</p>
     <div><div class="eyebrow">Knowledge files (editable logic)</div>${kf.map(f=>`<div class="dl"><span><b class="mono">${f}.json</b><br><span class="note">${esc((WKSCHEMA.find(x=>x.file===f+".json")||{}).role||"")}</span></span><button class="btn ghost" data-wk="${f}">Save</button></div>`).join("")}</div>
@@ -3302,14 +3309,95 @@ function vlPane(){
   P.innerHTML=`<div class="block"><div class="eyebrow">${esc(d.district)} · ${esc(v[2])} tehsil · village ${v[0]}</div><h2>${esc(v[1]||"Village "+v[0])}</h2>
       ${vb.note?`<p class="pubnote intro">${noteRender(vb.note,env)}</p>`:""}
       ${vr?`<div class="tbl"><table><tbody><tr><td>Population (2011)</td><td class="r num">${vr[5]??"–"}</td></tr><tr><td>ST / SC</td><td class="r num">${vr[5]?Math.round((vr[7]||0)/vr[5]*100)+"% / "+Math.round((vr[6]||0)/vr[5]*100)+"%":"–"}</td></tr><tr><td>Literacy</td><td class="r num">${vr[8]!=null?vr[8].toFixed(1)+"%":"–"}</td></tr><tr><td>Livestock (all)</td><td class="r num">${vr[9]??"–"}</td></tr></tbody></table></div>`:""}
-      <p class="note">Micro-watersheds listed: each holding at least ${env.min_pct}% of the village, and always the largest. Village area is the sum of its intersections with micro-watersheds (${Math.round(v[4])} ha). Community questions and answers belong to each micro-watershed's own panel.</p></div>${cards}${devH}${accH}`;}
+      <p class="note">Micro-watersheds listed: each holding at least ${env.min_pct}% of the village, and always the largest. Village area is the sum of its intersections with micro-watersheds (${Math.round(v[4])} ha). Community questions and answers belong to each micro-watershed's own panel.</p></div>${cards}${devH}${accH}${valBlock(valVillage(v,vb,b),K.validation,"village","village")}`;}
 function renderVlMethod(m){
   m.innerHTML=`<div class="doc"><h2>Villages</h2>
    <div class="block"><h3>Which micro-watersheds a village lists</h3><p>CoRE Stack gives, for every micro-watershed, the villages it intersects and the area of each intersection (<code>mws_intersect_villages</code>). A village's area here is the sum of its intersections with the district's micro-watersheds. The village lists every micro-watershed that holds at least 10% of that area, and always the one that holds the most (<code>knowledge/villages.json</code>, <code>min_share</code>). The watershed atlas still assigns each village to one watershed, the one it overlaps most, for its village clusters and the census values apportioned to watersheds.</p></div>
    <div class="block"><h3>Colouring the map</h3><p>Villages can be coloured by: the number of stress pathways flagged in their micro-watersheds, weighted by the share of the village each holds; the intensity of multidimensional vulnerability in those micro-watersheds, weighted the same way; the number of Mission Antyodaya themes the survey rates low; the number of services beyond their distance limit; the ST and SC share; and literacy.</p></div>
    <div class="block"><h3>Development profile</h3><p>Mission Antyodaya (2020) rates each village as high, medium or low on themes from road connectivity to farm support services. The village page lists them by group, with household figures (kuccha houses, piped water, latrines, clean cooking energy, self-help groups, BPL cards) and road distances to schools, health centres, ration shops, banks and markets. Themes rated low and services beyond their limit are shown as gaps. These read the survey as it is; they are not scored as stresses.</p></div>
    <div class="block"><h3>Outlines</h3><p>Village outlines come from the CoRE Stack village geometries API, simplified to about 10 m. Parcels without a census code (detached parts named <i>kita</i>, <i>arazi</i> or <i>chak</i>, for example) have no census or intersection data and are not listed.</p></div>
-   <div class="block"><h3>Links</h3><p>The page address carries the selection: <code>?atlas=vl&amp;district=…&amp;tehsil=…&amp;village=…</code> (and <code>mws=</code> or <code>wb=</code> in the other atlases). Inside claude.ai, where only an anchor reaches the page, the same selection is written as <code>#v-&lt;district&gt;-&lt;village code&gt;</code>, <code>#m-&lt;district&gt;-&lt;micro-watershed&gt;</code> or <code>#w-&lt;district&gt;-&lt;waterbody&gt;</code>. The library's <code>analyse("village", ...)</code> and <code>report("village", ...)</code> give the same listing and a set of linked reports.</p></div></div>`;}
+   <div class="block"><h3>Links</h3><p>The page address carries the selection: <code>?atlas=vl&amp;district=…&amp;tehsil=…&amp;village=…</code> (and <code>mws=</code> or <code>wb=</code> in the other atlases). Inside claude.ai, where only an anchor reaches the page, the same selection is written as <code>#v-&lt;district&gt;-&lt;village code&gt;</code>, <code>#m-&lt;district&gt;-&lt;micro-watershed&gt;</code> or <code>#w-&lt;district&gt;-&lt;waterbody&gt;</code>. The library's <code>analyse("village", ...)</code> and <code>report("village", ...)</code> give the same listing and a set of linked reports.</p></div>
+   ${valTemplates(K.validation,"village","Validating the village diagnosis")}</div>`;}
+
+/* ---------- validation: questions that test the diagnosis (knowledge/validation.json, record-only) ---------- */
+const REPO_BLOB="https://github.com/aaditeshwar/social-ecological-functional-types/blob/waterbody-atlas/";
+const VAL_LINKS={answers:REPO_BLOB+"docs/validation.md", truth:REPO_BLOB+"docs/groundtruth.md",
+  ws:REPO_BLOB+"knowledge/validation.json", wb:REPO_BLOB+"knowledge/waterbody/validation.json"};
+function valHyd(y){return `${y}-${String(y+1).slice(2)}`}
+function valProb(p){return p==null?"flagged from the data":`about ${Math.round(p*100)}% likely`}
+function valPlain(l){const s=String(l??"");return s.replace(/\s*\(.*$/,"").trim()||s}
+function valFill(t,f,vars,it){let miss=false;
+  const out=String(t||"").replace(/\{([A-Za-z_][A-Za-z0-9_.]*)\}/g,(_,k)=>{const v=k.startsWith("item.")?(it||{})[k.slice(5)]:k.startsWith("var.")?vars[k.slice(4)]:f[k];
+    if(v==null){miss=true;return ""} return String(v)});
+  return [out,miss];}
+/* mirror of core_seft/validation.py build() */
+function valBuild(spec,sec,fields,vars,lists,env){
+  const sets=spec.answer_sets||{}, E={...(env||{})}; Object.keys(fields).forEach(k=>{if(!(k in E))E[k]=fields[k]});
+  const out=[];
+  (spec[sec]||[]).forEach(q=>{
+    if(q.show_if&&PyEval.safe(q.show_if,E)!==true) return;
+    const opts=Array.isArray(q.options)?q.options:(sets[q.options]||[]);
+    (q.repeat?(lists[q.repeat]||[]):[null]).forEach(it=>{const [text,miss]=valFill(q.text,fields,vars,it); if(miss) return;
+      out.push({id:q.id,layer:q.layer,item:it?it.id:null,text,options:opts,note:!!q.note,grades:valFill(q.grades||"",fields,vars,it)[0]||null});});});
+  return out;}
+function valMws(m,d,R){
+  const V=K.validation; if(!V||!V.mws) return [];
+  const ids=K.archetypes.archetypes.map(a=>a.id), sh=a=>R.shares[ids.indexOf(a)]||0;
+  const vars={}; K.variables.variables.forEach(v=>{const x=m.i[VIDX[v.id]]; vars[v.id]=(x==null||(typeof x==="number"&&isNaN(x))||typeof x==="object")?null:fmtVal(x,v.unit)+unitLabel(v.unit)});
+  const dom=ids.filter(a=>a!=="other").reduce((b,a)=>sh(a)>sh(b)?a:b,ids.find(a=>a!=="other"));
+  const fields={dominant_id:dom,dominant_system:ARCH[dom].label,dominant_share:Math.round(sh(dom)*100)+"%"};
+  const present=ids.filter(a=>a!=="other"&&a!==dom&&sh(a)>=ARCH[a].present_at).map(a=>({id:a,label:ARCH[a].label,share:Math.round(sh(a)*100)+"%"}));
+  const contexts=[];K.contexts.dimensions.forEach((x,i)=>{const c=m.c[i]; if(!c) return; const cl=x.classes.find(y=>y.id===c);
+    contexts.push({id:`${x.id}:${c}`,dimension:valPlain(x.label).toLowerCase(),label:valPlain(cl?cl.label:c)})});
+  const shown=pwKeys().filter(k=>R.pw[k]&&R.pw[k].positive).map(k=>({id:k,label:pwFull(k),prob:valProb(R.pw[k].post),opp:pwOpp(k),
+    cause:pwChildren(k).filter(c=>R.st[c]&&R.st[c].positive).map(c=>STR[c].label).join("; ")||null}));
+  const pos=new Set(K.causal_graph.stresses.map(s=>s.id).filter(k=>R.st[k].positive));
+  const lists={present_systems:present,contexts,shown_stresses:shown.filter(x=>!x.opp),shown_opportunities:shown.filter(x=>x.opp),
+    suggested_interventions:ivSuggest(ivEnvWs(m,d,R.shares),pos,"addresses").filter(x=>x.fit==="suited").map(x=>({id:x.iv.id,label:x.iv.name})),
+    matched_schemes:(R.schemes||[]).map(([id])=>({id,label:SCH[id]?SCH[id].name:id}))};
+  return valBuild(V,"mws",fields,vars,lists,envFor(m,d));}
+function valWb(w,b,R){
+  const V=WK.validation; if(!V||!V.waterbody) return [];
+  const T=WTYPE[R.type]||{label:R.type}, sid=(WSTC[w.st]||{}).id||w.st;
+  const recs=(b.imp&&b.imp[String(w.id)])||[], rec=recs.find(r=>r.window!=="combined")||recs[0], fp=b.fp&&b.fp[String(w.id)];
+  const dys=[...new Set(recs.flatMap(r=>((r.intervention||{}).years)||[]))].sort(), did=rec&&((rec.effects||{}).W||{}).did, fw=R.env.first_wet_year;
+  const fields={years_wet:R.env.years_wet,n_years:WYEARS.length||null,first_year:WYEARS[0],status:sid,status_label:(V.status_labels||{})[sid]||sid,
+    area_ha:w.a==null?null:fmtVal(w.a),type:R.type,type_label:T.label,desilted:dys.length>0,desilt_year:dys.length?dys.map(valHyd).join(", "):null,
+    desilt_estimate:rec&&rec.verdict!=="not_assessable"&&did!=null?`The atlas estimates: ${impLabel(rec.verdict).toLowerCase()} (${impSigned(did)} weeks of water a year against similar waterbodies).`:"",
+    new_pond:w.st==="n"||!!fp,fp_year_text:fw?` (it first held water in ${valHyd(fw)})`:"",
+    fp_estimate:fp&&fp.verdict!=="not_assessable"&&fp.tau!=null?`The atlas estimates: ${fpLabel(fp.verdict).toLowerCase()} (${impSigned(fp.tau*100)} points of cropping intensity in its zone of influence).`:""};
+  const st=R.st, pos=WK.rules.rules.filter(r=>st[r.id]&&st[r.id].positive);
+  const it=r=>({id:r.id,label:r.label,prob:valProb(st[r.id].post)});
+  const lists={roles:Object.entries(R.roles||{}).filter(([,v])=>(v||0)>=0.4).sort((a,c)=>c[1]-a[1]).map(([id,v])=>({id,label:(WROLE[id]||{}).label||id,weight:v})),
+    shown_stresses:pos.filter(r=>r.type!=="opportunity").map(it),shown_opportunities:pos.filter(r=>r.type==="opportunity").map(it),
+    suggested_interventions:ivSuggest(R.ivEnv,new Set(pos.map(r=>r.id)),"addresses_wb",R.type).filter(x=>x.fit==="suited").map(x=>({id:x.iv.id,label:x.iv.name}))};
+  return valBuild(V,"waterbody",fields,{},lists,R.env);}
+function valVillage(v,vb,b){
+  const V=K.validation; if(!V||!V.village) return [];
+  const ms=v[5], cnt={}, lab={};
+  ms.forEach(([u])=>{const m=b.mwsById[u]; if(!m) return; pwKeys().forEach(k=>{if(pwData(m,k)[0]===2){cnt[k]=(cnt[k]||0)+1; lab[k]=pwLabel(k);}})});
+  const flagged=Object.entries(cnt).sort((a,c)=>c[1]-a[1]).map(([k,n])=>({id:k,label:lab[k],n}));
+  const gaps=v[8]?vb.themes.map((t,i)=>[t,v[8][i]]).filter(([,c])=>c===0).map(([t])=>({id:t.id,label:t.label})):[];
+  const far=v[10]?vb.access.items.map((x,i)=>[x,v[10][i]]).filter(([x,dd])=>dd!=null&&dd>x[2]).map(([x,dd])=>({id:x[0],label:x[1].toLowerCase(),km:Math.round(dd)})):[];
+  return valBuild(V,"village",{n_mws:ms.length},{},{development_gaps:gaps,far_services:far,flagged_stresses:flagged},{});}
+function valLayerLabel(spec,unit,l){return l.charAt(0).toUpperCase()+l.slice(1)}
+function valBlock(list,spec,unit,what){
+  if(!list.length) return "";
+  const a=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`, L=((spec&&spec.layers)||{})[unit]||{};
+  const layers=[...new Set(list.map(q=>q.layer))];
+  const qh=q=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><div><b>${esc(q.text)}</b>${q.note?' <span class="muted">(and a short note)</span>':""}</div>
+    <div class="note">${q.options.map(o=>esc(o.label)).join(" · ")}</div><div class="note mono" style="opacity:.75">${esc(q.id)}${q.item?" · "+esc(q.item):""}</div></div>`;
+  return `<div class="block" id="valq"><div class="eyebrow">Validate the diagnosis (${list.length} questions)</div>
+    <p class="note">Questions that test what the atlas shows for this ${what}. Unlike the community questions, their answers are <b>not applied</b> here: record them in the ${a(VAL_LINKS.answers,"validation answers format")} (question id, item id and option) to measure the atlas's accuracy layer by layer, alongside the ${a(VAL_LINKS.truth,"ground-truth file")} used to set thresholds and trigger expressions. Questions appear only for what is shown here.</p>
+    ${layers.map(l=>`<h3 style="margin-top:10px">${esc(valLayerLabel(spec,unit,l))}${L[l]?` <span class="note">· ${esc(L[l])}</span>`:""}</h3>${list.filter(q=>q.layer===l).map(qh).join("")}`).join("")}</div>`;}
+/* the templates, for the Community questions and Methodology tabs */
+function valTemplates(spec,unit,title){
+  if(!spec||!spec[unit]) return "";
+  const a=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`, sets=spec.answer_sets||{}, L=(spec.layers||{})[unit]||{};
+  const opt=q=>(Array.isArray(q.options)?q.options:(sets[q.options]||[])).map(o=>`${esc(o.label)}${o.score==null?"":` <span class="muted">(${o.score})</span>`}`).join(" · ");
+  return `<h3>${esc(title)} (${spec[unit].length})</h3>
+    <div class="block"><p class="note">Record-only: answers test the diagnosis and are never applied to it. Each question is shown only for what the atlas shows (a repeated question once per stress, intervention or item listed); text in braces is filled from the entity. Scores: 1 the atlas was right, 0 wrong, 0.5 partly, none no judgement. Files: ${a(unit==="waterbody"?VAL_LINKS.wb:VAL_LINKS.ws,unit==="waterbody"?"knowledge/waterbody/validation.json":"knowledge/validation.json")}; answers: ${a(VAL_LINKS.answers,"docs/validation.md")}; ground truth: ${a(VAL_LINKS.truth,"docs/groundtruth.md")}.</p>
+    <div class="tbl"><table><thead><tr><th>Question</th><th>Layer</th><th>Asked</th><th>Answers</th></tr></thead><tbody>${spec[unit].map(q=>`<tr><td>${esc(q.text)}<br><span class="note mono">${esc(q.id)}</span></td><td>${esc(q.layer)}</td><td class="note">${q.repeat?`for each of: ${esc(q.repeat.replace(/_/g," "))}`:"once"}${q.show_if?`<br>when <code>${esc(q.show_if)}</code>`:""}</td><td class="note">${opt(q)}${q.note?"; with a note":""}</td></tr>`).join("")}</tbody></table></div></div>`;}
 
 /* ---------- report: the technical report, the presentation and next steps ---------- */
 const REPO_DOCS="https://github.com/aaditeshwar/social-ecological-functional-types/blob/waterbody-atlas/docs/report/";
@@ -3333,7 +3421,7 @@ function renderReport(m){
     <p>The formal knowledge graph in ${a(REPORT_LINKS.kg,"Grounded knowledge graphs: browser")} grounds hydrology, climate and ecology knowledge in the literature. Two pieces of work connect it to SEFT.</p>
     <ol>
       <li><b>Draw the SEFT causal graph from the formal knowledge graph.</b> SEFT's causal graph (36 driver, pressure, state and outcome nodes and 87 signed edges in knowledge/causal_graph.json) is written by hand. Derive it instead from the formal graph's entities and relations, so that each edge carries the sources and conditions the formal graph records, and differences between the two show where either needs revising.</li>
-      <li><b>Use ground-truth data to update the rules.</b> Build a method that takes labelled micro-watersheds (today 145 labels on 39 MWS, scored with python -m seft.cli groundtruth) and proposes changes to SEFT's signals, thresholds and rules, or to the formal knowledge graph where a label contradicts a relation it holds, rather than tuning each pathway by hand. Each proposal should report its effect on balanced accuracy and on how often the rule fires across the pooled sample, as the changes logged in docs/results/groundtruth/report.md do now.</li>
+      <li><b>Use ground-truth data to update the rules.</b> Build a method that takes labelled micro-watersheds (today 145 labels on 39 MWS, scored with python -m seft.cli groundtruth) and proposes changes to SEFT's signals, thresholds and rules, or to the formal knowledge graph where a label contradicts a relation it holds, rather than tuning each pathway by hand. Each proposal should report its effect on balanced accuracy and on how often the rule fires across the pooled sample, as the changes logged in docs/results/groundtruth/report.md do now. The label format is in ${a(VAL_LINKS.truth,"docs/groundtruth.md")}; answers to the validation questions shown in each panel (${a(VAL_LINKS.answers,"docs/validation.md")}) can add labels for every layer of the diagnosis.</li>
     </ol></div>
 </div>`;
   syncURL();}

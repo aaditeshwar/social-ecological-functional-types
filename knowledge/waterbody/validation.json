@@ -1,0 +1,564 @@
+{
+ "_about": "Questions that test the atlas's diagnosis, as distinct from the community questions in questions.json, which update it. Answers are recorded, never applied: the atlas and core-seft show these questions but do not change any result from them. Collected answers go in the format of docs/validation.md and, like the ground-truth file (docs/groundtruth.md), are used to measure the atlas's accuracy layer by layer and to revise rules, signals and thresholds.",
+ "version": "0.1",
+ "docs": "docs/validation.md",
+ "answer_sets": {
+  "agree": [
+   {
+    "id": "yes",
+    "label": "Yes",
+    "score": 1
+   },
+   {
+    "id": "partly",
+    "label": "Partly",
+    "score": 0.5
+   },
+   {
+    "id": "no",
+    "label": "No",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "happened": [
+   {
+    "id": "yes",
+    "label": "Yes",
+    "score": 1
+   },
+   {
+    "id": "partly",
+    "label": "Partly, or less than that",
+    "score": 0.5
+   },
+   {
+    "id": "no",
+    "label": "No",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't remember",
+    "score": null
+   }
+  ],
+  "amount": [
+   {
+    "id": "about_right",
+    "label": "About right",
+    "score": 1
+   },
+   {
+    "id": "more",
+    "label": "Clearly more than that",
+    "score": 0
+   },
+   {
+    "id": "less",
+    "label": "Clearly less than that",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "real_problem": [
+   {
+    "id": "serious",
+    "label": "Yes, a serious problem",
+    "score": 1
+   },
+   {
+    "id": "minor",
+    "label": "Yes, but minor",
+    "score": 0.5
+   },
+   {
+    "id": "no",
+    "label": "No, not a problem here",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "real_opportunity": [
+   {
+    "id": "yes",
+    "label": "Yes, it could be used",
+    "score": 1
+   },
+   {
+    "id": "limited",
+    "label": "Only to a small extent",
+    "score": 0.5
+   },
+   {
+    "id": "no",
+    "label": "No",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "cause": [
+   {
+    "id": "right",
+    "label": "Yes, that is the main cause",
+    "score": 1
+   },
+   {
+    "id": "partly",
+    "label": "Partly; there are other causes too",
+    "score": 0.5
+   },
+   {
+    "id": "other",
+    "label": "No, the main cause is something else (note it)",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "intervention": [
+   {
+    "id": "done_working",
+    "label": "Already done here, and working",
+    "score": 1
+   },
+   {
+    "id": "done_failed",
+    "label": "Already done here, but not working",
+    "score": 0.5
+   },
+   {
+    "id": "useful",
+    "label": "Not done yet; would be useful",
+    "score": 1
+   },
+   {
+    "id": "not_suitable",
+    "label": "Not suitable here (note why)",
+    "score": 0
+   },
+   {
+    "id": "not_wanted",
+    "label": "Suitable, but people do not want it",
+    "score": null
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "scheme": [
+   {
+    "id": "active",
+    "label": "Already used here",
+    "score": 1
+   },
+   {
+    "id": "could_help",
+    "label": "Not used yet; could help",
+    "score": 1
+   },
+   {
+    "id": "not_relevant",
+    "label": "Not relevant here",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "missing": [
+   {
+    "id": "none",
+    "label": "No, nothing important is missing",
+    "score": 1
+   },
+   {
+    "id": "missing",
+    "label": "Yes (note what)",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "fit5": [
+   {
+    "id": "5",
+    "label": "5: fits well",
+    "score": 1
+   },
+   {
+    "id": "4",
+    "label": "4",
+    "score": 0.75
+   },
+   {
+    "id": "3",
+    "label": "3",
+    "score": 0.5
+   },
+   {
+    "id": "2",
+    "label": "2",
+    "score": 0.25
+   },
+   {
+    "id": "1",
+    "label": "1: does not fit",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "still_true": [
+   {
+    "id": "still",
+    "label": "Still true",
+    "score": 1
+   },
+   {
+    "id": "improved",
+    "label": "No longer true: it has improved",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "affects": [
+   {
+    "id": "many",
+    "label": "Yes, many households",
+    "score": 1
+   },
+   {
+    "id": "some",
+    "label": "Yes, some households",
+    "score": 0.5
+   },
+   {
+    "id": "no",
+    "label": "No, not this village",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ],
+  "change": [
+   {
+    "id": "much",
+    "label": "Yes, clearly",
+    "score": 1
+   },
+   {
+    "id": "little",
+    "label": "A little",
+    "score": 0.5
+   },
+   {
+    "id": "none",
+    "label": "No change",
+    "score": 0
+   },
+   {
+    "id": "worse",
+    "label": "It got worse",
+    "score": 0
+   },
+   {
+    "id": "unsure",
+    "label": "Don't know",
+    "score": null
+   }
+  ]
+ },
+ "placeholders": "Text in braces is filled from what the atlas shows for the entity: {var.<variable id>} is a variable's value formatted in its unit, {<field>} is one of the entity fields listed under 'entity_fields', and in a question with 'repeat', {item.<field>} is a field of each listed item. A question, or one item of a repeated question, is left out when a placeholder in its text has no value (an empty text is a value).",
+ "fields": {
+  "id": "unique question id",
+  "layer": "which part of the diagnosis the question tests (see layers)",
+  "text": "the question, with placeholders",
+  "repeat": "ask once for each item of this list (see repeats), or null",
+  "show_if": "expression over the entity's variables and entity_fields (the same language as the rules): the question is shown only when it is true; null shows it always. Not evaluated per item.",
+  "options": "an answer_sets key or a list of {id, label, score}; score 1 means the atlas was right, 0 wrong, 0.5 partly, null no judgement",
+  "note": "true: ask for a short note as well",
+  "grades": "what the answer grades, as kind:id (filled like the text); used to turn answers into accuracy figures",
+  "rationale": "why the question is asked"
+ },
+ "repeats": {
+  "roles": "roles weighted 0.4 or more: id, label, weight",
+  "shown_stresses": "stress rules shown as likely: id, label, prob",
+  "shown_opportunities": "opportunity rules shown as likely: id, label, prob",
+  "suggested_interventions": "interventions shown as suited: id, label"
+ },
+ "layers": {
+  "waterbody": {
+   "data": "what the water-spread data show for this waterbody",
+   "type": "its type and what its water is used for",
+   "stress": "the stresses and opportunities shown as likely",
+   "intervention": "suggested interventions",
+   "impact": "desilting and new farm ponds: the work itself and its estimated effect",
+   "overall": "the description as a whole"
+  }
+ },
+ "waterbody": [
+  {
+   "id": "val_wb_held",
+   "layer": "data",
+   "options": "agree",
+   "grades": "var:years_wet",
+   "text": "The satellite data show this waterbody holding water in {years_wet} of the {n_years} years since {first_year}. Is that right?",
+   "rationale": "Checks the yearly water-spread series.",
+   "repeat": null,
+   "show_if": null,
+   "note": false
+  },
+  {
+   "id": "val_wb_status",
+   "layer": "data",
+   "options": "agree",
+   "grades": "status:{status}",
+   "text": "The atlas describes it as: {status_label}. Is that right?",
+   "rationale": "Checks the status read from the series (holds water regularly, rarely holds water, recent pond).",
+   "repeat": null,
+   "show_if": null,
+   "note": false
+  },
+  {
+   "id": "val_wb_size",
+   "layer": "data",
+   "options": "amount",
+   "grades": "var:area_ha",
+   "text": "The data give its water spread at its fullest as about {area_ha} ha. Is it about that size?",
+   "rationale": "Checks the mapped outline.",
+   "repeat": null,
+   "show_if": null,
+   "note": false
+  },
+  {
+   "id": "val_wb_type",
+   "layer": "type",
+   "options": "agree",
+   "note": true,
+   "grades": "type:{type}",
+   "text": "The atlas classifies it as a {type_label}. Is that right? (If not, note what it is.)",
+   "rationale": "Tests the type, which decides which rules apply.",
+   "repeat": null,
+   "show_if": null
+  },
+  {
+   "id": "val_wb_use",
+   "layer": "type",
+   "repeat": "roles",
+   "options": "agree",
+   "grades": "role:{item.id}",
+   "text": "The atlas expects its water to be used for {item.label}. Is it?",
+   "rationale": "Tests each role the atlas weights at 0.4 or more.",
+   "show_if": null,
+   "note": false
+  },
+  {
+   "id": "val_wb_use_missing",
+   "layer": "type",
+   "options": "missing",
+   "note": true,
+   "grades": "role:missing",
+   "text": "Is its water used for anything important the atlas does not list (drinking water, washing, livestock, fish, irrigation, recharge)?",
+   "rationale": "Finds uses the roles miss.",
+   "repeat": null,
+   "show_if": null
+  },
+  {
+   "id": "val_wb_stress_real",
+   "layer": "stress",
+   "repeat": "shown_stresses",
+   "options": "real_problem",
+   "grades": "wb_rule:{item.id}",
+   "text": "The atlas finds {item.label} likely here ({item.prob}). Is this a real problem for this waterbody?",
+   "rationale": "Tests each waterbody stress shown as likely.",
+   "show_if": null,
+   "note": false
+  },
+  {
+   "id": "val_wb_opp_real",
+   "layer": "stress",
+   "repeat": "shown_opportunities",
+   "options": "real_opportunity",
+   "grades": "wb_rule:{item.id}",
+   "text": "The atlas sees an opportunity: {item.label} ({item.prob}). Is it real?",
+   "rationale": "Tests each opportunity shown.",
+   "show_if": null,
+   "note": false
+  },
+  {
+   "id": "val_wb_missing",
+   "layer": "stress",
+   "options": "missing",
+   "note": true,
+   "grades": "wb_rule:missing",
+   "text": "Does this waterbody have a serious problem the atlas does not list (silt, encroachment, broken inlet or bund, pollution, no water in summer)?",
+   "rationale": "Finds problems the rules miss.",
+   "repeat": null,
+   "show_if": null
+  },
+  {
+   "id": "val_wb_intervention",
+   "layer": "intervention",
+   "repeat": "suggested_interventions",
+   "options": "intervention",
+   "note": true,
+   "grades": "intervention:{item.id}",
+   "text": "The atlas suggests {item.label}. Has it been done here, and would it suit this waterbody?",
+   "rationale": "Tests the suggested interventions.",
+   "show_if": null
+  },
+  {
+   "id": "val_wb_desilted",
+   "layer": "impact",
+   "show_if": "desilted",
+   "note": true,
+   "grades": "desilting:record",
+   "options": [
+    {
+     "id": "yes",
+     "label": "Yes, in that year",
+     "score": 1
+    },
+    {
+     "id": "other_year",
+     "label": "Yes, but in another year (note it)",
+     "score": 0.5
+    },
+    {
+     "id": "no",
+     "label": "No, it was not desilted",
+     "score": 0
+    },
+    {
+     "id": "unsure",
+     "label": "Don't know",
+     "score": null
+    }
+   ],
+   "text": "The works registry lists desilting of this waterbody in {desilt_year}. Was it desilted then?",
+   "rationale": "Checks the registry record that the impact estimate rests on.",
+   "repeat": null
+  },
+  {
+   "id": "val_wb_desilt_effect",
+   "layer": "impact",
+   "show_if": "desilted",
+   "options": "change",
+   "note": true,
+   "grades": "desilting:effect",
+   "text": "Since the desilting, does the water last longer into the dry season than before? {desilt_estimate}",
+   "rationale": "Checks the estimated effect of desilting (weeks of water, compared with similar waterbodies nearby).",
+   "repeat": null
+  },
+  {
+   "id": "val_fp_built",
+   "layer": "impact",
+   "show_if": "new_pond",
+   "note": true,
+   "grades": "new_pond:record",
+   "options": [
+    {
+     "id": "yes",
+     "label": "Yes, about then",
+     "score": 1
+    },
+    {
+     "id": "older",
+     "label": "No, it is older (note when it was made)",
+     "score": 0
+    },
+    {
+     "id": "unsure",
+     "label": "Don't know",
+     "score": null
+    }
+   ],
+   "text": "The data show this as a pond made within the last few years{fp_year_text}. Was it dug or built then?",
+   "rationale": "Checks the new-pond reading, which the farm-pond impact estimate rests on.",
+   "repeat": null
+  },
+  {
+   "id": "val_fp_effect",
+   "layer": "impact",
+   "show_if": "new_pond",
+   "options": "change",
+   "note": true,
+   "grades": "new_pond:effect",
+   "text": "Since the pond was built, has more of the land around it carried a rabi or summer crop? {fp_estimate}",
+   "rationale": "Checks the estimated effect of a new farm pond on cropping in its zone of influence.",
+   "repeat": null
+  },
+  {
+   "id": "val_wb_overall",
+   "layer": "overall",
+   "options": "fit5",
+   "note": true,
+   "grades": "overall",
+   "text": "Overall, how well does the atlas's description fit this waterbody?",
+   "rationale": "A single overall judgement, with a note on what is most off.",
+   "repeat": null,
+   "show_if": null
+  }
+ ],
+ "entity_fields": {
+  "waterbody": {
+   "years_wet": "years with water in kharif",
+   "n_years": "years in the series",
+   "first_year": "first year of the series",
+   "status": "status id (regular, rarely_wet, new, dry)",
+   "status_label": "its wording from status_labels",
+   "area_ha": "mapped area, ha",
+   "type": "type id",
+   "type_label": "its label",
+   "desilted": "true when the works registry lists desilting of this waterbody",
+   "desilt_year": "the year(s) of desilting, as hydrological years (2023-24)",
+   "desilt_estimate": "one sentence on the estimated effect of desilting from the saved impact records, or an empty text",
+   "new_pond": "true when the status is new, or when the farm-pond analysis has a record for it (it appeared within the series and kept holding water)",
+   "fp_year_text": "' (it first held water in 2022-23)' from first_wet_year, or an empty text",
+   "fp_estimate": "one sentence on the estimated effect of the new pond from the saved farm-pond records, or an empty text"
+  }
+ },
+ "status_labels": {
+  "regular": "holds water regularly",
+  "rarely_wet": "rarely holds water",
+  "new": "a recent pond",
+  "dry": "never holds water"
+ }
+}

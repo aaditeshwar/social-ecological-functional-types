@@ -589,7 +589,7 @@ def present_mws(r, G, T, S, SC, Q, IV, versions, answers=None, mix_before=None, 
     }.items() if v not in (None, [])}
     from seft.intro_notes import render as note_render, rules as note_rules, mws_env as note_mws_env
     intro = note_render(note_rules('watershed').get('mws'), note_mws_env(r, A, C, T)) or None
-    return AnalyseResult(
+    res = AnalyseResult(
         kind='mws', state=r['state'], district=r['district'], tehsil=r.get('tehsil'), uid=str(r['uid']),
         library_version=versions['library'], knowledge_version=versions['knowledge'],
         identity=ident, intro_note=intro,
@@ -605,6 +605,14 @@ def present_mws(r, G, T, S, SC, Q, IV, versions, answers=None, mix_before=None, 
         evidence={'n_signals_used': len(used), 'pools': 'pack'},
         diff=diff,
     )
+    from .validation import mws as val_mws
+    from seft.indicators import load_variables
+    try:
+        V = {'variables': load_variables()}
+    except Exception:
+        V = {}
+    res.validation = val_mws(r, res, T, G, V, A, C)
+    return res
 
 
 def _rule_on(res, positive_at):
@@ -616,7 +624,8 @@ def _rule_on(res, positive_at):
     return res.get('status') == 'triggered'
 
 
-def present_waterbody(b, K, mws, versions, answers=None, detail='summary', A=None, C=None, CC=None, works=None):
+def present_waterbody(b, K, mws, versions, answers=None, detail='summary', A=None, C=None, CC=None, works=None,
+                      impact=None):
     from seft.interventions import suggest, load_interventions
     from seft.wb.score import iv_env
     from seft.wb.run import status as wb_status
@@ -703,7 +712,7 @@ def present_waterbody(b, K, mws, versions, answers=None, detail='summary', A=Non
     }.items() if v not in (None, '', [])}
     from seft.intro_notes import render as note_render, rules as note_rules, wb_env as note_wb_env
     intro = note_render(note_rules('waterbody').get('waterbody'), note_wb_env(b, K, works)) or None
-    return AnalyseResult(
+    res = AnalyseResult(
         kind='waterbody', state=b['state'], district=b['district'], tehsil=b.get('tehsil'), uid=str(b.get('wb_id')),
         library_version=versions['library'], knowledge_version=versions['knowledge'],
         identity=ident,
@@ -720,6 +729,9 @@ def present_waterbody(b, K, mws, versions, answers=None, detail='summary', A=Non
         evidence={'home_mws': b.get('home_mws'), 'pools': 'pack',
                   'role_labels': role_labels or None},
     )
+    from .validation import waterbody as val_wb
+    res.validation = val_wb(b, res, K, works=works, impact=impact)
+    return res
 
 
 def rollup(recs, G, T, SC, IV, versions, kind, state, district, tehsil=None, waterbodies=None, A=None, C=None):

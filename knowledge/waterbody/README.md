@@ -23,6 +23,9 @@ page (web/index.html, Waterbodies); `wb-validate` checks that every id, expressi
   and every rule are evaluated again. Stress questions carry likelihood ratios for rules (`stress`), applied to a
   prior set by the data result (`assessment`), as in the watershed atlas. `wb-assess --answers` gives the same
   results as the page.
+- `validation.json`: questions that test the waterbody's diagnosis (data, type and uses, rules, interventions, and the
+  impact of desilting and new farm ponds). Record-only: shown in the atlas, returned by core-seft in
+  `result.validation`; answers go in the format of [docs/validation.md](../../docs/validation.md).
 - `schemes.json`: the schemes that can fund each rule's interventions, and the farm-pond schemes behind recent
   ponds, with status notes checked on the date in `verified` (MGNREGS was replaced by VB-G RAM G on 1 July 2026).
 - Interventions come from the shared catalogue `knowledge/interventions.json`: `addresses_wb` lists the waterbody

@@ -153,10 +153,13 @@ def load(p):
 # ------------------------------------------------------------------ stamps
 _HASH = {}
 
+_UNSCORED = {'validation.json'}   # knowledge files no computed result reads: editing them recomputes nothing
+
 def _tree_hash(folder, pattern):
     """sha1 over the files under folder matching pattern (paths and contents); cached per process by mtimes."""
     folder = Path(folder)
-    files = sorted(p for p in folder.rglob(pattern) if p.is_file() and '__pycache__' not in p.parts)
+    files = sorted(p for p in folder.rglob(pattern) if p.is_file() and '__pycache__' not in p.parts
+                   and p.name not in _UNSCORED)
     sig = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
     key = (str(folder), pattern)
     if _HASH.get(key, (None,))[0] == sig:
