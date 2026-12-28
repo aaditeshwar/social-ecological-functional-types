@@ -116,6 +116,13 @@ class FieldSheet(unittest.TestCase):
         from core_seft import Session
         cls.s = Session(data_dir=ROOT / 'data', knowledge_dir=ROOT / 'knowledge', log=lambda *a, **k: None)
 
+    def test_custom_fields(self):
+        from core_seft.field_sheet import custom_fields, atlas_url
+        self.assertEqual(custom_fields('{"row": 3.0, "waterbody_name": "Tank", "note": ""}'), [('Row', '3'), ('Waterbody name', 'Tank')])
+        self.assertEqual(custom_fields([['Team', 'A']]), [('Team', 'A')])
+        self.assertEqual(atlas_url('waterbody', 'Pune', 1, 'Bhor', 'https://x.org/seft/web/index.html?atlas=ws'),
+                         'https://x.org/seft/web/index.html?atlas=wb&district=Pune&tehsil=Bhor&wb=1')
+
     def test_sheets(self):
         import tempfile, os
         with tempfile.TemporaryDirectory() as d:

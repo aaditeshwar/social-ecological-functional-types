@@ -62,12 +62,12 @@ def report(kind, *, state, district, tehsil=None, uid=None, persona='facilitator
 
 
 def fieldsheet(kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True, optional=False,
-               community=True, atlas_url=None):
+               community=True, atlas_url=None, extra=None):
     if _DEFAULT is None:
         configure()
     return _DEFAULT.fieldsheet(kind, state=state, district=district, tehsil=tehsil, uid=uid, out=out,
                                answers=answers, fetch=fetch, optional=optional, community=community,
-                               atlas_url=atlas_url)
+                               atlas_url=atlas_url, extra=extra)
 
 
 def data(kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True, recompute=False,
@@ -880,17 +880,18 @@ class Session:
         return as_
 
     def fieldsheet(self, kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True,
-                   optional=False, community=True, atlas_url=None):
+                   optional=False, community=True, atlas_url=None, extra=None):
         """A4 PDF field sheet of one micro-watershed, waterbody or village: what the atlas shows, with the
         validation questions beside each part (tick boxes and note lines). Writes out (default
         fieldsheet_<kind>_<district>_<uid>.pdf) and returns {'path', 'pages', 'questions', 'left_out', 'bytes'}.
         optional=True also prints the lower-priority questions. community=True (default) adds the must-ask community
         questions that fit without adding a page ('community' in the result says how many). Needs reportlab and
         matplotlib. atlas_url: the atlas deployment the QR code opens, e.g.
-        https://act4d.iitd.ac.in/seft/web/index.html (default: SEFT_ATLAS_URL, else the published claude.ai atlas)."""
+        https://act4d.iitd.ac.in/seft/web/index.html (default: SEFT_ATLAS_URL, else the published claude.ai atlas).
+        extra: custom fields printed in a box under the facts (a dict, a list of [label, value], or JSON text)."""
         from .field_sheet import fieldsheet as _fs
         return _fs(self, kind, state=state, district=district, tehsil=tehsil, uid=uid, out=out, answers=answers,
-                   fetch=fetch, optional=optional, community=community, atlas_url=atlas_url)
+                   fetch=fetch, optional=optional, community=community, atlas_url=atlas_url, extra=extra)
 
     def report(self, kind, *, state, district, tehsil=None, uid=None, persona='facilitator',
                answers=None, fetch=True, include=None, detail=None, embed_maps=False, map_timeout=30, recompute=False):

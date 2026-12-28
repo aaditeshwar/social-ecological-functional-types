@@ -305,12 +305,32 @@ def atlas_url(kind, district, uid, tehsil=None, base=None):
 _link_for = atlas_url      # fieldsheet() has a parameter of the same name
 
 
+def custom_fields(extra):
+    """[(label, value)] from a dict, a list of pairs, or a JSON text of either; empty values are left out."""
+    import json
+    if not extra:
+        return []
+    if isinstance(extra, str):
+        extra = json.loads(extra)
+    items = extra.items() if isinstance(extra, dict) else [tuple(x) for x in extra]
+    out = []
+    for k, v in items:
+        if v is None or (isinstance(v, float) and v != v) or str(v).strip() == '':
+            continue
+        if isinstance(v, float) and v.is_integer():
+            v = int(v)
+        lab = str(k).replace('_', ' ').strip()
+        out.append((lab[:1].upper() + lab[1:], str(v)))
+    return out
+
+
 # ---------------------------------------------------------------- questions
 class Sheet:
     """Collects sections: rows of [what the atlas shows, the questions that check it]."""
 
-    def __init__(self, validation, optional=False, scale=1.0, community=None):
+    def __init__(self, validation, optional=False, scale=1.0, community=None, custom=None):
         self.st = _styles(scale)
+        self.custom = custom or []                # [(label, value)] printed in a box under the facts
         self.community = community or []          # [(question, unit uid or None)], must-ask community questions
         self.optional = optional
         self.qs = [q for q in validation or [] if optional or q.get('band') != 'optional']
@@ -411,6 +431,13 @@ def _header(sh, title, sub, facts, url, map_img, map_note, extra=None, intro=Non
         ft.setStyle(TableStyle([('LEFTPADDING', (0, 0), (-1, -1), 0), ('TOPPADDING', (0, 0), (-1, -1), 0.6),
                                 ('BOTTOMPADDING', (0, 0), (-1, -1), 0.6), ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
         head.append(ft)
+    if sh.custom:
+        ct = Table([[Paragraph(_esc(k), st['small']), Paragraph(f'<b>{_esc(v)}</b>', st['cell'])] for k, v in sh.custom],
+                   colWidths=[W * 0.14, W * 0.40 - 58])
+        ct.setStyle(TableStyle([('LEFTPADDING', (0, 0), (-1, -1), 3), ('TOPPADDING', (0, 0), (-1, -1), 0.8),
+                                ('BOTTOMPADDING', (0, 0), (-1, -1), 0.8), ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                                ('BOX', (0, 0), (-1, -1), 0.5, _c(ACCENT)), ('BACKGROUND', (0, 0), (-1, -1), _c('#eef4f9'))]))
+        head += [Spacer(1, 3), ct]
     head += extra or []
     rt = []
     if map_img is not None:
@@ -469,11 +496,11 @@ def _plain(label):
 
 
 # ---------------------------------------------------------------- micro-watershed
-def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None):
+def mws_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None, custom=None):
     from seft.archetypes import load_archetypes
     from seft.context import load_contexts
     A, C = load_archetypes(), load_contexts()
-    sh = Sheet(r.validation, optional, scale, community)
+    sh = Sheet(r.validation, optional, scale, community, custom)
     ident = r.identity or {}
     teh = ident.get('tehsil') or r.tehsil
     wbs = []
@@ -598,9 +625,9 @@ def _closing(sh):
 
 
 # ---------------------------------------------------------------- waterbody
-def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None):
+def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None, custom=None):
     from .report import _wb_mask
-    sh = Sheet(r.validation, optional, scale, community)
+    sh = Sheet(r.validation, optional, scale, community, custom)
     ident = r.identity or {}
     teh = ident.get('tehsil') or r.tehsil
     mask, _ = (None, None)
@@ -669,8 +696,8 @@ def waterbody_sheet(r, session, state, district, uid, optional=False, scale=1.0,
 
 
 # ---------------------------------------------------------------- village
-def village_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None):
-    sh = Sheet(r.validation, optional, scale, community)
+def village_sheet(r, session, state, district, uid, optional=False, scale=1.0, community=None, link=None, custom=None):
+    sh = Sheet(r.validation, optional, scale, community, custom)
     ident = r.identity or {}
     v = (r.villages or [{}])[0]
     img, note = _village_map(r.outline, r.mws, district)
@@ -736,13 +763,15 @@ def _must_ask(session, kind, r, state, district, fetch):
 
 
 def fieldsheet(session, kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True,
-               optional=False, scale=None, community=True, atlas_url=None):
+               optional=False, scale=None, community=True, atlas_url=None, extra=None):
     """Write the field sheet of one entity ('mws', 'waterbody' or 'village') to out (a path) and return
     {'path', 'pages', 'questions', 'left_out', 'scale', 'bytes'}. optional=True also prints the lower-priority
     questions. Without scale, the text is set at full size and shrunk a little (to 94%, then 90%) only when that
     keeps the sheet to one side (waterbody, village) or two sides (micro-watershed) of A4. community=True then adds
     as many must-ask community questions (highest score first) as fit without adding a page. atlas_url: the atlas
-    deployment the QR code links to (see atlas_url())."""
+    deployment the QR code links to (see atlas_url()). extra: custom fields printed in a box under the facts, a dict
+    (keys become labels: 'waterbody_name' -> 'Waterbody name') or a list of [label, value] pairs, e.g. the row and
+    survey phase of the list a field team works from."""
     kind = {'wb': 'waterbody'}.get(kind, kind)
     if kind not in ('mws', 'waterbody', 'village'):
         raise ValueError("kind must be 'mws', 'waterbody' or 'village'")
@@ -750,7 +779,8 @@ def fieldsheet(session, kind, *, state, district, tehsil=None, uid=None, out=Non
     fn0 = {'mws': mws_sheet, 'waterbody': waterbody_sheet, 'village': village_sheet}[kind]
     teh_q = (r.identity or {}).get('tehsil') or r.tehsil
     link = _link_for(kind, district, r.uid or uid, teh_q, atlas_url)
-    fn = lambda *a, **k: fn0(*a, link=link, **k)
+    custom = custom_fields(extra)
+    fn = lambda *a, **k: fn0(*a, link=link, custom=custom, **k)
     label = {'mws': f'Micro-watershed {r.uid}', 'waterbody': f'Waterbody {r.uid}', 'village': f"Village {(r.identity or {}).get('name', r.uid)}"}[kind]
     if out is None:
         out = f"fieldsheet_{kind}_{gs_slug(district)}_{str(r.uid).replace('/', '_')}.pdf"

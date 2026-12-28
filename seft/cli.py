@@ -343,13 +343,18 @@ def cmd_atlas(a):
     from .webdata import serve
     serve(a.port, not a.no_browser)
 
+def _extra(x):
+    if x and x.startswith('@'):
+        return open(x[1:], encoding='utf-8').read()
+    return x or None
+
 def cmd_fieldsheet(a):
     import core_seft
     from .util import data_root
     core_seft.configure(data_dir=data_root(), log=lambda *x, **k: None)    # the repository's data, as run uses
     r = core_seft.fieldsheet(a.kind, state=a.state, district=a.district, tehsil=a.tehsil, uid=a.uid, out=a.out,
                              fetch=not a.no_fetch, optional=a.optional, community=not a.no_community,
-                             atlas_url=a.atlas_url)
+                             atlas_url=a.atlas_url, extra=_extra(a.extra))
     print(f"{r['path']}: {r['pages']} page(s), {r['questions']} questions"
           + (f", {r['left_out']} lower-priority left out" if r['left_out'] else '')
           + (f", {r['community']} of {r['community_must_ask']} must-ask community questions" if r['community_must_ask'] else ''))
@@ -497,6 +502,8 @@ def main(argv=None):
     p.add_argument('--tehsil'); p.add_argument('--uid', required=True, help='MWS uid, waterbody id or village census code')
     p.add_argument('--out', help='PDF path (default fieldsheet_<kind>_<district>_<uid>.pdf)')
     p.add_argument('--optional', action='store_true', help='also print the lower-priority questions')
+    p.add_argument('--extra', help='custom fields for the sheet as JSON, e.g. \'{"row": 3, "phase": "Phase 1"}\', '
+                   'or @file.json; printed in a box under the facts')
     p.add_argument('--atlas-url', help='atlas page the QR code opens, e.g. https://act4d.iitd.ac.in/seft/web/index.html '
                    '(default: SEFT_ATLAS_URL, else the published claude.ai atlas)')
     p.add_argument('--no-community', action='store_true',
