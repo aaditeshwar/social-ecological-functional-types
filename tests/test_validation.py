@@ -41,6 +41,21 @@ class Spec(unittest.TestCase):
         out = build(spec, 'x', {}, {}, {'r': [{'id': 's1', 'label': 'S1'}, {'id': 's2', 'label': None}]}, {'wet': 0})
         self.assertEqual([(q['id'], q['item'], q['text'], q['grades']) for q in out], [('a', 's1', 'Is S1 real?', 'k:s1')])
 
+    def test_rank_and_band(self):
+        from core_seft.validation import build
+        spec = {'answer_sets': {'yn': [{'id': 'y', 'label': 'Yes', 'score': 1}]},
+                'x': [{'id': 'miss', 'layer': 'l', 'text': 'Missing?', 'options': 'yn', 'rank': 'last'},
+                      {'id': 'a', 'layer': 'l', 'text': '{item.id}', 'repeat': 'r', 'options': 'yn', 'rank': 'claim', 'top': 2},
+                      {'id': 'b', 'layer': 'l', 'text': '{item.id}', 'repeat': 's', 'options': 'yn', 'rank': 'list'},
+                      {'id': 'dom', 'layer': 'l', 'text': 'Dominant?', 'options': 'yn', 'rank': 'first'},
+                      {'id': 'z', 'layer': 'm', 'text': 'Other layer', 'options': 'yn'}]}
+        lists = {'r': [{'id': 'r1', '_score': 0.2}, {'id': 'r2', '_score': 0.9}, {'id': 'r3', '_score': 0.5}],
+                 's': [{'id': 's1', '_score': 0, '_optional': True}, {'id': 's2', '_score': -1}]}
+        out = build(spec, 'x', {}, {}, lists, {})
+        self.assertEqual([(q['id'], q['item'], q['band'], q['rank']) for q in out],
+                         [('dom', None, 'ask', 1), ('a', 'r2', 'ask', 2), ('a', 'r3', 'ask', 3), ('b', 's2', 'ask', 4),
+                          ('a', 'r1', 'optional', 5), ('b', 's1', 'optional', 6), ('miss', None, 'ask', 7), ('z', None, 'ask', 1)])
+
     def test_not_in_knowledge_hash(self):
         from seft.computed import _UNSCORED
         self.assertIn('validation.json', _UNSCORED)
@@ -65,8 +80,16 @@ class Analyse(unittest.TestCase):
         self._check(r)
         layers = {q['layer'] for q in r.validation}
         self.assertTrue({'data', 'system', 'stress', 'overall'} <= layers)
-        shown = {o['id'] for o in r.observed_stresses if o.get('status') == 'triggered' or o.get('positive')}
-        self.assertEqual({q['item'] for q in r.validation if q['id'] in ('val_stress_real', 'val_opp_real')}, shown)
+        shown = {o['id']: o for o in r.observed_stresses if o.get('status') == 'triggered' or o.get('positive')}
+        st = [q for q in r.validation if q['id'] in ('val_stress_real', 'val_opp_real')]
+        self.assertEqual({q['item'] for q in st}, set(shown))
+        claims = [(shown[q['item']].get('intensity') or 0) * (shown[q['item']].get('posterior') or 0.5) for q in st]
+        self.assertEqual(claims, sorted(claims, reverse=True))                       # biggest claims first
+        for lay in {q['layer'] for q in r.validation}:
+            qs = [q for q in r.validation if q['layer'] == lay]
+            self.assertEqual([q['rank'] for q in qs], list(range(1, len(qs) + 1)))
+        self.assertTrue(all(q['band'] in ('ask', 'optional') for q in r.validation))
+        self.assertEqual(sum(1 for q in r.validation if q['id'] == 'val_scheme' and q['band'] == 'ask'), 5)
 
     def test_waterbody_desilted(self):
         r = self.s.analyse('waterbody', state='Maharashtra', district='Pune', uid='3229013', fetch=False)

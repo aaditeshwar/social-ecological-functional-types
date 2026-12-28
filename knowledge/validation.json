@@ -315,7 +315,9 @@
   "options": "an answer_sets key or a list of {id, label, score}; score 1 means the atlas was right, 0 wrong, 0.5 partly, null no judgement",
   "note": "true: ask for a short note as well",
   "grades": "what the answer grades, as kind:id (filled like the text); used to turn answers into accuracy figures",
-  "rationale": "why the question is asked"
+  "rationale": "why the question is asked",
+  "rank": "how the question is ordered within its layer (see rankers)",
+  "top": "for a repeated question: how many items are in the 'ask' band; the rest are 'optional' (folded in the atlas). null: all"
  },
  "repeats": {
   "present_systems": "systems listed as present, except the largest: id, label, share",
@@ -353,7 +355,9 @@
    "grades": "var:dr_modsev_max",
    "text": "The drought data show at least one kharif season since 2017 with about {var.dr_modsev_max} of moderate or severe drought. Was there a bad drought year like that here? (Note which year.)",
    "rationale": "Checks the drought layer (weeks of moderate and severe drought) against memory of drought years.",
-   "repeat": null
+   "repeat": null,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_no_drought",
@@ -364,7 +368,9 @@
    "grades": "var:dr_modsev_max",
    "text": "The drought data show no serious kharif drought here since 2017. Is that right? (If not, note the year.)",
    "rationale": "The other side of the drought check: a drought the layer missed.",
-   "repeat": null
+   "repeat": null,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_second_crop",
@@ -375,7 +381,9 @@
    "text": "The satellite data show about {var.double_share} of the cropland carrying a second crop (rabi or summer) in an average year. Is that about right?",
    "rationale": "Checks the cropping-intensity layer, which counts any rabi greenness as a second crop.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_crop_rising",
@@ -386,7 +394,9 @@
    "text": "The data show more land being cropped twice in recent years than around 2017. Has the area under a second crop grown?",
    "rationale": "Checks the trend in cropping intensity.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_crop_falling",
@@ -397,7 +407,9 @@
    "text": "The data show less land being cropped twice in recent years than around 2017. Has the area under a second crop shrunk?",
    "rationale": "Checks the trend in cropping intensity.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_swb_dry",
@@ -408,7 +420,9 @@
    "text": "The data show most tanks and ponds here losing much of their water by the rabi season. Is that right?",
    "rationale": "Checks the seasonal surface-water layer.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_swb_hold",
@@ -419,7 +433,9 @@
    "text": "The data show most tanks and ponds here holding much of their water into the rabi season. Is that right?",
    "rationale": "Checks the seasonal surface-water layer.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_gw_falling",
@@ -430,7 +446,9 @@
    "text": "The water-balance data show groundwater falling in most years since 2017 ({var.dg_neg_frac} of years). Have water levels in wells and borewells fallen over these years?",
    "rationale": "Checks the modelled groundwater balance (precipitation minus evapotranspiration and runoff), which ignores lateral flow.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_gw_steady",
@@ -441,7 +459,9 @@
    "text": "The water-balance data show groundwater holding steady or recovering in most years since 2017. Is that right for the wells here?",
    "rationale": "The other side of the groundwater check.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_tree_loss",
@@ -452,7 +472,9 @@
    "text": "The data show tree cover lost over about {var.tcd_frac} of this area since 2017. Has there been visible loss of trees or forest?",
    "rationale": "Checks the tree-cover change layer.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_data_built",
@@ -463,7 +485,9 @@
    "text": "The data show new built-up area over about {var.urb_frac} of this area since 2017. Has building spread here?",
    "rationale": "Checks the built-up change layer.",
    "repeat": null,
-   "note": false
+   "note": false,
+   "rank": "uses_var",
+   "top": null
   },
   {
    "id": "val_sys_dominant",
@@ -474,7 +498,9 @@
    "text": "The atlas reads this area mainly as {dominant_system} ({dominant_share} of the area). Is that the main way land is used and farmed here? (If not, note what is.)",
    "rationale": "Tests the largest system of the mix.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "first",
+   "top": null
   },
   {
    "id": "val_sys_present",
@@ -485,7 +511,9 @@
    "text": "The atlas also finds {item.label} here ({item.share} of the area). Is it present?",
    "rationale": "Tests each other system the mix lists as present.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "share",
+   "top": null
   },
   {
    "id": "val_sys_missing",
@@ -496,7 +524,9 @@
    "text": "Is there an important farming or land-use system here that the atlas does not list?",
    "rationale": "Finds systems the mix misses.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "last",
+   "top": null
   },
   {
    "id": "val_context",
@@ -507,7 +537,9 @@
    "grades": "context:{item.id}",
    "text": "The atlas describes this area's {item.dimension} as {item.label}. Is that right?",
    "rationale": "Tests each context class the rules use.",
-   "show_if": null
+   "show_if": null,
+   "rank": "uses_ctx",
+   "top": 3
   },
   {
    "id": "val_stress_real",
@@ -518,7 +550,9 @@
    "text": "The atlas finds {item.label} likely here ({item.prob}). Is this a real problem here?",
    "rationale": "Tests each stress the atlas shows as likely; the answers give precision.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "claim",
+   "top": null
   },
   {
    "id": "val_opp_real",
@@ -529,7 +563,9 @@
    "text": "The atlas sees an opportunity here: {item.label} ({item.prob}). Is it real?",
    "rationale": "Tests each opportunity the atlas shows.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "claim",
+   "top": null
   },
   {
    "id": "val_stress_missing",
@@ -540,7 +576,9 @@
    "text": "Is there a serious water, land or livelihood problem here that the atlas does not list?",
    "rationale": "Finds stresses the atlas misses; with the per-stress answers this gives recall.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "last",
+   "top": null
   },
   {
    "id": "val_stress_cause",
@@ -551,7 +589,9 @@
    "note": true,
    "grades": "explanation:{item.id}",
    "text": "For {item.label}, the atlas points to: {item.cause}. Is that the main cause here?",
-   "rationale": "Tests the causal pathway, not only the stress."
+   "rationale": "Tests the causal pathway, not only the stress.",
+   "rank": "claim",
+   "top": 3
   },
   {
    "id": "val_intervention",
@@ -562,7 +602,9 @@
    "grades": "intervention:{item.id}",
    "text": "The atlas suggests {item.label}. Has it been done here, and would it suit this place?",
    "rationale": "Tests the suggested interventions (those shown as suited).",
-   "show_if": null
+   "show_if": null,
+   "rank": "addresses",
+   "top": 5
   },
   {
    "id": "val_scheme",
@@ -573,7 +615,9 @@
    "text": "The atlas matches the scheme {item.label}. Is it used here, or could it help?",
    "rationale": "Tests the matched schemes.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "list",
+   "top": 5
   },
   {
    "id": "val_overall",
@@ -584,7 +628,9 @@
    "text": "Overall, how well does the atlas's description fit this micro-watershed?",
    "rationale": "A single overall judgement, with a note on what is most off.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "last",
+   "top": null
   }
  ],
  "village": [
@@ -597,7 +643,9 @@
    "text": "Mission Antyodaya (2020) rated {item.label} low in this village. Is that still true?",
    "rationale": "The survey is several years old: checks whether each gap still holds.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "theme",
+   "top": 5
   },
   {
    "id": "val_vl_far",
@@ -608,7 +656,9 @@
    "text": "The nearest {item.label} is about {item.km} km away by road. Is that still the case?",
    "rationale": "Checks facility distances, which change as services open.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "far_ratio",
+   "top": 3
   },
   {
    "id": "val_vl_relevance",
@@ -619,7 +669,9 @@
    "grades": "village_stress:{item.id}",
    "text": "{item.label} is flagged in {item.n} of the {n_mws} micro-watersheds this village falls in. Does it affect this village?",
    "rationale": "A stress can be real in a micro-watershed and still not touch a village that only partly lies in it; this is the village's own reading.",
-   "show_if": null
+   "show_if": null,
+   "rank": "village_area",
+   "top": null
   },
   {
    "id": "val_vl_missing",
@@ -630,7 +682,9 @@
    "text": "Does this village face a serious water, land or livelihood problem that is not listed?",
    "rationale": "Finds problems the micro-watershed diagnoses miss for this village.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "last",
+   "top": null
   }
  ],
  "entity_fields": {
@@ -642,5 +696,36 @@
   "village": {
    "n_mws": "how many micro-watersheds the village is listed in"
   }
- }
+ },
+ "rankers": {
+  "_about": "Order within each layer (layers keep their file order). 'top' keeps that many items of a repeated question, by score, in the 'ask' band; the rest are 'optional' and the atlas folds them. Within a layer entries sort by tier ('first' before the rest, 'last' after), then the ask band before the optional one, then by group: the questions of a layer with the same rank form one group, placed where its first question is in the file and sorted by score (high first), then by file order and the item's order in its list. Every entry gets 'rank' (its position in the layer) and 'band'.",
+  "first": "tier 2: always first in its layer",
+  "last": "tier 0: always last (the 'anything missing?' and overall questions)",
+  "order": "file order",
+  "first_if_new": "first when the waterbody's status is new, else file order",
+  "uses_var": "how many of the shown stresses' causal pathways (rules) read the variable(s) in grades, through their signals",
+  "uses_ctx": "how many of the shown stresses' rules read the context dimension (ctx.<dim> or the variables that define its classes), plus up to 1 when a value sits within 10% of a class threshold; a context no shown rule reads is optional",
+  "share": "the system's share, plus low_confidence_boost when its rule has low confidence (inferred rather than measured)",
+  "claim": "intensity (0-100) / 100 x probability: the biggest claims first",
+  "addresses": "how many of the shown stresses (or waterbody rules) the intervention responds to",
+  "list": "the order the atlas lists them in (schemes: by match score)",
+  "weight": "the role's weight",
+  "theme": "themes in priority_themes first, in that order, then the survey's order",
+  "far_ratio": "distance / limit",
+  "village_area": "share of the village lying in the micro-watersheds where the stress is flagged"
+ },
+ "low_confidence_boost": 0.05,
+ "priority_themes": [
+  "agriculture_irrigation_watershed",
+  "water_sanitation",
+  "agriculture_land_cultivation",
+  "agriculture_support_services",
+  "agriculture_organic_farming",
+  "livestock_veterinary",
+  "livelihoods_common_resources",
+  "livelihoods_forest_resources",
+  "livelihoods_fisheries",
+  "livelihoods_employment",
+  "agricultural_markets"
+ ]
 }

@@ -22,7 +22,29 @@ This page describes the validation questions and the format in which their answe
  "note": false, "grades": "stress:agriculture.water_security"}
 ```
 
-Neither saves answers: collect them with any form tool and return them in the format below.
+Each entry also has `rank` (its position within its layer, from 1) and `band` (`ask`, or `optional` for lower-priority items, which the atlas folds). Neither saves answers: collect them with any form tool and return them in the format below.
+
+## Priority within a layer
+
+Layers keep their order (data, system, context, stress, explanation, intervention, overall; waterbody and village likewise). Within a layer each question has a `rank` rule, and a repeated question may have a `top`: that many of its items, by score, are in the `ask` band and the rest are `optional`.
+
+| Rule | Order | Used by |
+|---|---|---|
+| `first` / `last` | always first / always last in the layer | the largest system, the waterbody type; every "anything missing?" and the overall question |
+| `claim` | intensity / 100 × probability: the biggest claims first | stresses and opportunities (MWS and waterbody), explanations (top 3) |
+| `share` | the system's share, plus 0.05 when its rule has low confidence (inferred, not measured) | other present systems |
+| `uses_var` | how many of the shown stresses' rules read the variable | data checks |
+| `uses_ctx` | how many of the shown stresses' rules read the context dimension, plus up to 1 when the value is within 10% of a class threshold; a context no shown rule reads is optional | contexts (top 3) |
+| `addresses` | how many shown stresses (or waterbody rules) the intervention responds to | interventions (top 5) |
+| `list` | the atlas's own order (schemes by match score) | schemes (top 5) |
+| `weight` | the role's weight | waterbody uses |
+| `first_if_new` | first when the waterbody is a new pond | waterbody status |
+| `village_area` | share of the village in the micro-watersheds where the stress is flagged | village relevance |
+| `theme` | water, land and livelihood themes first (`priority_themes`), then the survey's order | Mission Antyodaya gaps (top 5) |
+| `far_ratio` | distance / limit | distant services (top 3) |
+| `order` | file order | waterbody data and impact questions |
+
+Within a layer, entries sort by tier (`first`, the rest, `last`), then the `ask` band before `optional`, then by group: questions of a layer with the same rule are sorted together by score (stresses and opportunities by claim, for example), and different rules keep their file order (interventions before schemes).
 
 ## The questions
 
@@ -58,6 +80,7 @@ Village boundaries and village–waterbody links are not questioned.
 | `repeat` | ask once per item of this list, or `null` |
 | `show_if` | expression over the entity's variables and fields (the rules' language); shown only when true |
 | `options` | a key of `answer_sets`, or a list of `{id, label, score}` |
+| `rank`, `top` | how it is ordered within its layer, and how many items of a repeated question are in the `ask` band (below) |
 | `note` | `true`: ask for a short note too (which year, what it is instead, ...) |
 | `grades` | what the answer grades, as `kind:id`, e.g. `stress:agriculture.drought`, `var:dr_modsev_max`, `intervention:farm_pond` |
 | `rationale` | why it is asked |

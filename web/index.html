@@ -3330,32 +3330,58 @@ function valFill(t,f,vars,it){let miss=false;
   const out=String(t||"").replace(/\{([A-Za-z_][A-Za-z0-9_.]*)\}/g,(_,k)=>{const v=k.startsWith("item.")?(it||{})[k.slice(5)]:k.startsWith("var.")?vars[k.slice(4)]:f[k];
     if(v==null){miss=true;return ""} return String(v)});
   return [out,miss];}
-/* mirror of core_seft/validation.py build() */
-function valBuild(spec,sec,fields,vars,lists,env){
-  const sets=spec.answer_sets||{}, E={...(env||{})}; Object.keys(fields).forEach(k=>{if(!(k in E))E[k]=fields[k]});
-  const out=[];
-  (spec[sec]||[]).forEach(q=>{
+/* mirror of core_seft/validation.py build(): fill, then order within each layer and set the ask / optional band */
+function valTier(q,f){const r=q.rank||"order";return (r==="first"||(r==="first_if_new"&&f.status==="new"))?2:r==="last"?0:1}
+function valBuild(spec,sec,fields,vars,lists,env,qscore){
+  const sets=spec.answer_sets||{}, E={...(env||{})}; qscore=qscore||{}; Object.keys(fields).forEach(k=>{if(!(k in E))E[k]=fields[k]});
+  const rows=[], layers=[], group={};
+  (spec[sec]||[]).forEach((q,qi)=>{
+    const gk=q.layer+"|"+(q.rank||"order"); if(!(gk in group)) group[gk]=qi;
     if(q.show_if&&PyEval.safe(q.show_if,E)!==true) return;
-    const opts=Array.isArray(q.options)?q.options:(sets[q.options]||[]);
-    (q.repeat?(lists[q.repeat]||[]):[null]).forEach(it=>{const [text,miss]=valFill(q.text,fields,vars,it); if(miss) return;
-      out.push({id:q.id,layer:q.layer,item:it?it.id:null,text,options:opts,note:!!q.note,grades:valFill(q.grades||"",fields,vars,it)[0]||null});});});
+    const opts=Array.isArray(q.options)?q.options:(sets[q.options]||[]), tier=valTier(q,fields), mine=[];
+    (q.repeat?(lists[q.repeat]||[]):[null]).forEach((it,ii)=>{const [text,miss]=valFill(q.text,fields,vars,it); if(miss) return;
+      let sc=it?it._score:qscore[q.id]; sc=(typeof sc==="number"&&isFinite(sc))?sc:0;
+      mine.push({q:{id:q.id,layer:q.layer,item:it?it.id:null,text,options:opts,note:!!q.note,grades:valFill(q.grades||"",fields,vars,it)[0]||null},sc,ii,opt:!!(it&&it._optional)});});
+    const g=group[gk], top=q.top;
+    mine.slice().sort((a,c)=>(c.sc-a.sc)||(a.ii-c.ii)).forEach((e,n)=>{e.q.band=(e.opt||(top!=null&&n>=top))?"optional":"ask"; e.key=[-tier,e.q.band==="optional"?1:0,g,-e.sc,qi,e.ii];});
+    rows.push(...mine); if(mine.length&&!layers.includes(q.layer)) layers.push(q.layer);});
+  const cmp=(a,c)=>{for(let i=0;i<a.key.length;i++){if(a.key[i]!==c.key[i]) return a.key[i]-c.key[i];} return 0;};
+  const out=[]; layers.forEach(l=>rows.filter(e=>e.q.layer===l).sort(cmp).forEach((e,n)=>{e.q.rank=n+1; out.push(e.q);}));
   return out;}
+function valClaim(i,p){return Math.round((typeof i==="number"?i:0)/100*(typeof p==="number"?p:0.5)*1e6)/1e6}
+const VAL_TOK=/[A-Za-z_][A-Za-z0-9_]*/g;
+function valSigNames(sg){const o=new Set(); if(sg.var)o.add(sg.var); if(sg.expr)(sg.expr.replace(/'[^']*'|"[^"]*"/g,"").match(VAL_TOK)||[]).forEach(n=>o.add(n)); return o;}
+function valRuleReads(ids){const SG=Object.fromEntries(K.signals.signals.map(x=>[x.id,x])), RU=Object.fromEntries(K.causal_graph.stresses.map(x=>[x.id,x])), out={};
+  ids.forEach(id=>{const vs=new Set(), ds=new Set(); Object.values((RU[id]||{}).signals||{}).forEach(l=>(l||[]).forEach(sid=>{const sg=SG[sid]||{};
+    valSigNames(sg).forEach(n=>vs.add(n)); [...(sg.expr||"").matchAll(/ctx\.([A-Za-z_]+)/g)].forEach(m=>ds.add(m[1]));})); out[id]=[vs,ds];});
+  return out;}
+function valNear(dim,env){let best=0;(dim.classes||[]).forEach(c=>{[...(c.expr||"").matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*(?:<=|>=|<|>|==)\s*(-?[0-9.]+)/g)].forEach(m=>{
+  const v=env[m[1]], t=parseFloat(m[2]); if(typeof v==="number"&&isFinite(v)&&t){const rel=Math.abs(v-t)/Math.abs(t); best=Math.max(best,Math.max(0,1-rel/0.1));}});});
+  return Math.round(best*1e4)/1e4;}
+function valDimVars(dim){const o=new Set();(dim.classes||[]).forEach(c=>((c.expr||"").replace(/'[^']*'/g,"").match(VAL_TOK)||[]).forEach(n=>{if(!["and","or","not"].includes(n))o.add(n)}));return o;}
 function valMws(m,d,R){
   const V=K.validation; if(!V||!V.mws) return [];
   const ids=K.archetypes.archetypes.map(a=>a.id), sh=a=>R.shares[ids.indexOf(a)]||0;
   const vars={}; K.variables.variables.forEach(v=>{const x=m.i[VIDX[v.id]]; vars[v.id]=(x==null||(typeof x==="number"&&isNaN(x))||typeof x==="object")?null:fmtVal(x,v.unit)+unitLabel(v.unit)});
   const dom=ids.filter(a=>a!=="other").reduce((b,a)=>sh(a)>sh(b)?a:b,ids.find(a=>a!=="other"));
   const fields={dominant_id:dom,dominant_system:ARCH[dom].label,dominant_share:Math.round(sh(dom)*100)+"%"};
-  const present=ids.filter(a=>a!=="other"&&a!==dom&&sh(a)>=ARCH[a].present_at).map(a=>({id:a,label:ARCH[a].label,share:Math.round(sh(a)*100)+"%"}));
+  const boost=V.low_confidence_boost||0;
+  const present=ids.filter(a=>a!=="other"&&a!==dom&&sh(a)>=ARCH[a].present_at).map(a=>({id:a,label:ARCH[a].label,share:Math.round(sh(a)*100)+"%",_score:sh(a)+(ARCH[a].confidence==="low"?boost:0)}));
   const contexts=[];K.contexts.dimensions.forEach((x,i)=>{const c=m.c[i]; if(!c) return; const cl=x.classes.find(y=>y.id===c);
     contexts.push({id:`${x.id}:${c}`,dimension:valPlain(x.label).toLowerCase(),label:valPlain(cl?cl.label:c)})});
-  const shown=pwKeys().filter(k=>R.pw[k]&&R.pw[k].positive).map(k=>({id:k,label:pwFull(k),prob:valProb(R.pw[k].post),opp:pwOpp(k),
-    cause:pwChildren(k).filter(c=>R.st[c]&&R.st[c].positive).map(c=>STR[c].label).join("; ")||null}));
+  const shownRules=new Set();
+  const shown=pwKeys().filter(k=>R.pw[k]&&R.pw[k].positive).map(k=>{const ch=pwChildren(k).filter(c=>R.st[c]&&R.st[c].positive); ch.forEach(c=>shownRules.add(c));
+    return {id:k,label:pwFull(k),prob:valProb(R.pw[k].post),opp:pwOpp(k),cause:ch.map(c=>STR[c].label).join("; ")||null,_score:valClaim(R.pw[k].inten,R.pw[k].post)};});
+  const env=envFor(m,d), reads=Object.values(valRuleReads([...shownRules])), dims=Object.fromEntries(K.contexts.dimensions.map(x=>[x.id,x]));
+  contexts.forEach(c=>{const dim=dims[c.id.split(":")[0]], dv=valDimVars(dim);
+    const n=reads.filter(([vs,ds])=>ds.has(dim.id)||[...vs].some(x=>dv.has(x))).length; c._score=n+valNear(dim,env); c._optional=n===0;});
+  const qscore={}; (V.mws||[]).forEach(q=>{if(q.rank!=="uses_var") return; const want=new Set((String(q.grades||"").match(/var:[A-Za-z0-9_]+/g)||[]).map(g=>g.slice(4)));
+    qscore[q.id]=reads.filter(([vs])=>[...vs].some(x=>want.has(x))).length;});
   const pos=new Set(K.causal_graph.stresses.map(s=>s.id).filter(k=>R.st[k].positive));
   const lists={present_systems:present,contexts,shown_stresses:shown.filter(x=>!x.opp),shown_opportunities:shown.filter(x=>x.opp),
-    suggested_interventions:ivSuggest(ivEnvWs(m,d,R.shares),pos,"addresses").filter(x=>x.fit==="suited").map(x=>({id:x.iv.id,label:x.iv.name})),
-    matched_schemes:(R.schemes||[]).map(([id])=>({id,label:SCH[id]?SCH[id].name:id}))};
-  return valBuild(V,"mws",fields,vars,lists,envFor(m,d));}
+    suggested_interventions:ivSuggest(ivEnvWs(m,d,R.shares),pos,"addresses").filter(x=>x.fit==="suited").map(x=>({id:x.iv.id,label:x.iv.name,_score:(x.because||[]).length})),
+    matched_schemes:(R.schemes||[]).map(([id],i)=>({id,label:SCH[id]?SCH[id].name:id,_score:-i}))};
+  return valBuild(V,"mws",fields,vars,lists,env,qscore);}
 function valWb(w,b,R){
   const V=WK.validation; if(!V||!V.waterbody) return [];
   const T=WTYPE[R.type]||{label:R.type}, sid=(WSTC[w.st]||{}).id||w.st;
@@ -3367,18 +3393,19 @@ function valWb(w,b,R){
     new_pond:w.st==="n"||!!fp,fp_year_text:fw?` (it first held water in ${valHyd(fw)})`:"",
     fp_estimate:fp&&fp.verdict!=="not_assessable"&&fp.tau!=null?`The atlas estimates: ${fpLabel(fp.verdict).toLowerCase()} (${impSigned(fp.tau*100)} points of cropping intensity in its zone of influence).`:""};
   const st=R.st, pos=WK.rules.rules.filter(r=>st[r.id]&&st[r.id].positive);
-  const it=r=>({id:r.id,label:r.label,prob:valProb(st[r.id].post)});
-  const lists={roles:Object.entries(R.roles||{}).filter(([,v])=>(v||0)>=0.4).sort((a,c)=>c[1]-a[1]).map(([id,v])=>({id,label:(WROLE[id]||{}).label||id,weight:v})),
+  const it=r=>({id:r.id,label:r.label,prob:valProb(st[r.id].post),_score:valClaim(st[r.id].intensity,st[r.id].post)});
+  const lists={roles:Object.entries(R.roles||{}).filter(([,v])=>(v||0)>=0.4).sort((a,c)=>c[1]-a[1]).map(([id,v])=>({id,label:(WROLE[id]||{}).label||id,weight:v,_score:v})),
     shown_stresses:pos.filter(r=>r.type!=="opportunity").map(it),shown_opportunities:pos.filter(r=>r.type==="opportunity").map(it),
-    suggested_interventions:ivSuggest(R.ivEnv,new Set(pos.map(r=>r.id)),"addresses_wb",R.type).filter(x=>x.fit==="suited").map(x=>({id:x.iv.id,label:x.iv.name}))};
+    suggested_interventions:ivSuggest(R.ivEnv,new Set(pos.map(r=>r.id)),"addresses_wb",R.type).filter(x=>x.fit==="suited").map(x=>({id:x.iv.id,label:x.iv.name,_score:(x.because||[]).length}))};
   return valBuild(V,"waterbody",fields,{},lists,R.env);}
 function valVillage(v,vb,b){
   const V=K.validation; if(!V||!V.village) return [];
-  const ms=v[5], cnt={}, lab={};
-  ms.forEach(([u])=>{const m=b.mwsById[u]; if(!m) return; pwKeys().forEach(k=>{if(pwData(m,k)[0]===2){cnt[k]=(cnt[k]||0)+1; lab[k]=pwLabel(k);}})});
-  const flagged=Object.entries(cnt).sort((a,c)=>c[1]-a[1]).map(([k,n])=>({id:k,label:lab[k],n}));
-  const gaps=v[8]?vb.themes.map((t,i)=>[t,v[8][i]]).filter(([,c])=>c===0).map(([t])=>({id:t.id,label:t.label})):[];
-  const far=v[10]?vb.access.items.map((x,i)=>[x,v[10][i]]).filter(([x,dd])=>dd!=null&&dd>x[2]).map(([x,dd])=>({id:x[0],label:x[1].toLowerCase(),km:Math.round(dd)})):[];
+  const ms=v[5], cnt={}, lab={}, area={};
+  ms.forEach(([u,sh])=>{const m=b.mwsById[u]; if(!m) return; pwKeys().forEach(k=>{if(pwData(m,k)[0]===2){cnt[k]=(cnt[k]||0)+1; area[k]=(area[k]||0)+(sh||0); lab[k]=pwLabel(k);}})});
+  const flagged=Object.entries(cnt).sort((a,c)=>c[1]-a[1]).map(([k,n])=>({id:k,label:lab[k],n,_score:Math.round(area[k]*1e6)/1e6}));
+  const prio=V.priority_themes||[];
+  const gaps=v[8]?vb.themes.map((t,i)=>[t,v[8][i]]).filter(([,c])=>c===0).map(([t])=>({id:t.id,label:t.label,_score:prio.includes(t.id)?prio.length-prio.indexOf(t.id):0})):[];
+  const far=v[10]?vb.access.items.map((x,i)=>[x,v[10][i]]).filter(([x,dd])=>dd!=null&&dd>x[2]).map(([x,dd])=>({id:x[0],label:x[1].toLowerCase(),km:Math.round(dd),_score:x[2]?dd/x[2]:0})):[];
   return valBuild(V,"village",{n_mws:ms.length},{},{development_gaps:gaps,far_services:far,flagged_stresses:flagged},{});}
 function valLayerLabel(spec,unit,l){return l.charAt(0).toUpperCase()+l.slice(1)}
 function valBlock(list,spec,unit,what){
@@ -3388,16 +3415,17 @@ function valBlock(list,spec,unit,what){
   const qh=q=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><div><b>${esc(q.text)}</b>${q.note?' <span class="muted">(and a short note)</span>':""}</div>
     <div class="note">${q.options.map(o=>esc(o.label)).join(" · ")}</div><div class="note mono" style="opacity:.75">${esc(q.id)}${q.item?" · "+esc(q.item):""}</div></div>`;
   return `<div class="block" id="valq"><div class="eyebrow">Validate the diagnosis (${list.length} questions)</div>
-    <p class="note">Questions that test what the atlas shows for this ${what}. Unlike the community questions, their answers are <b>not applied</b> here: record them in the ${a(VAL_LINKS.answers,"validation answers format")} (question id, item id and option) to measure the atlas's accuracy layer by layer, alongside the ${a(VAL_LINKS.truth,"ground-truth file")} used to set thresholds and trigger expressions. Questions appear only for what is shown here.</p>
-    ${layers.map(l=>`<h3 style="margin-top:10px">${esc(valLayerLabel(spec,unit,l))}${L[l]?` <span class="note">· ${esc(L[l])}</span>`:""}</h3>${list.filter(q=>q.layer===l).map(qh).join("")}`).join("")}</div>`;}
+    <p class="note">Questions that test what the atlas shows for this ${what}. Unlike the community questions, their answers are <b>not applied</b> here: record them in the ${a(VAL_LINKS.answers,"validation answers format")} (question id, item id and option) to measure the atlas's accuracy layer by layer, alongside the ${a(VAL_LINKS.truth,"ground-truth file")} used to set thresholds and trigger expressions. Questions appear only for what is shown here, ordered within each layer by priority (the biggest claims, largest systems and most relevant items first); lower-priority ones are folded.</p>
+    ${layers.map(l=>{const qs=list.filter(q=>q.layer===l), ask=qs.filter(q=>q.band!=="optional"), opt=qs.filter(q=>q.band==="optional");
+      return `<h3 style="margin-top:10px">${esc(valLayerLabel(spec,unit,l))}${L[l]?` <span class="note">· ${esc(L[l])}</span>`:""}</h3>${ask.map(qh).join("")}${opt.length?`<details><summary>Lower-priority questions (${opt.length})</summary>${opt.map(qh).join("")}</details>`:""}`;}).join("")}</div>`;}
 /* the templates, for the Community questions and Methodology tabs */
 function valTemplates(spec,unit,title){
   if(!spec||!spec[unit]) return "";
   const a=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`, sets=spec.answer_sets||{}, L=(spec.layers||{})[unit]||{};
   const opt=q=>(Array.isArray(q.options)?q.options:(sets[q.options]||[])).map(o=>`${esc(o.label)}${o.score==null?"":` <span class="muted">(${o.score})</span>`}`).join(" · ");
   return `<h3>${esc(title)} (${spec[unit].length})</h3>
-    <div class="block"><p class="note">Record-only: answers test the diagnosis and are never applied to it. Each question is shown only for what the atlas shows (a repeated question once per stress, intervention or item listed); text in braces is filled from the entity. Scores: 1 the atlas was right, 0 wrong, 0.5 partly, none no judgement. Files: ${a(unit==="waterbody"?VAL_LINKS.wb:VAL_LINKS.ws,unit==="waterbody"?"knowledge/waterbody/validation.json":"knowledge/validation.json")}; answers: ${a(VAL_LINKS.answers,"docs/validation.md")}; ground truth: ${a(VAL_LINKS.truth,"docs/groundtruth.md")}.</p>
-    <div class="tbl"><table><thead><tr><th>Question</th><th>Layer</th><th>Asked</th><th>Answers</th></tr></thead><tbody>${spec[unit].map(q=>`<tr><td>${esc(q.text)}<br><span class="note mono">${esc(q.id)}</span></td><td>${esc(q.layer)}</td><td class="note">${q.repeat?`for each of: ${esc(q.repeat.replace(/_/g," "))}`:"once"}${q.show_if?`<br>when <code>${esc(q.show_if)}</code>`:""}</td><td class="note">${opt(q)}${q.note?"; with a note":""}</td></tr>`).join("")}</tbody></table></div></div>`;}
+    <div class="block"><p class="note">Record-only: answers test the diagnosis and are never applied to it. Each question is shown only for what the atlas shows (a repeated question once per stress, intervention or item listed); text in braces is filled from the entity. Scores: 1 the atlas was right, 0 wrong, 0.5 partly, none no judgement. Within each layer questions are ordered by priority (hover a priority for its rule); items beyond a question's top are folded as lower priority. Files: ${a(unit==="waterbody"?VAL_LINKS.wb:VAL_LINKS.ws,unit==="waterbody"?"knowledge/waterbody/validation.json":"knowledge/validation.json")}; answers: ${a(VAL_LINKS.answers,"docs/validation.md")}; ground truth: ${a(VAL_LINKS.truth,"docs/groundtruth.md")}.</p>
+    <div class="tbl"><table><thead><tr><th>Question</th><th>Layer</th><th>Asked</th><th>Priority</th><th>Answers</th></tr></thead><tbody>${spec[unit].map(q=>`<tr><td>${esc(q.text)}<br><span class="note mono">${esc(q.id)}</span></td><td>${esc(q.layer)}</td><td class="note">${q.repeat?`for each of: ${esc(q.repeat.replace(/_/g," "))}`:"once"}${q.show_if?`<br>when <code>${esc(q.show_if)}</code>`:""}</td><td class="note" title="${esc((spec.rankers||{})[q.rank||"order"]||"")}">${esc(q.rank||"order")}${q.top!=null?`; top ${q.top}, rest folded`:""}</td><td class="note">${opt(q)}${q.note?"; with a note":""}</td></tr>`).join("")}</tbody></table></div></div>`;}
 
 /* ---------- report: the technical report, the presentation and next steps ---------- */
 const REPO_DOCS="https://github.com/aaditeshwar/social-ecological-functional-types/blob/waterbody-atlas/docs/report/";

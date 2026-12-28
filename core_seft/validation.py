@@ -124,14 +124,28 @@ def _fill(text, fields, vars_, item):
     return out, missing
 
 
-def build(spec, section, fields, vars_=None, lists=None, env=None):
-    """Fill one section's questions: [{id, layer, item, text, options, note, grades}], in spec order.
-    fields: entity fields; vars_: formatted variable values; lists: repeat name -> items; env: for show_if."""
-    vars_, lists, env = vars_ or {}, lists or {}, dict(env or {})
+def _tier(q, fields):
+    r = q.get('rank') or 'order'
+    if r == 'first' or (r == 'first_if_new' and fields.get('status') == 'new'):
+        return 2
+    return 0 if r == 'last' else 1
+
+
+def build(spec, section, fields, vars_=None, lists=None, env=None, qscore=None):
+    """Fill one section's questions: [{id, layer, item, text, options, note, grades, rank, band}].
+
+    fields: entity fields; vars_: formatted variable values; lists: repeat name -> items, each item may carry
+    '_score' (its rank score) and '_optional' (always in the optional band); env: for show_if; qscore: question
+    id -> score for questions that are not repeated. 'top' keeps that many items of a repeated question (by score)
+    in the 'ask' band. Layers keep their file order; within a layer entries sort by tier (rank 'first' / 'last'),
+    band (ask before optional), then by group: questions of a layer with the same rank form one group, placed at
+    its first question's file position and sorted by score (high first), then file order and item order."""
+    vars_, lists, env, qscore = vars_ or {}, lists or {}, dict(env or {}), qscore or {}
     env.update({k: v for k, v in fields.items() if k not in env})
     sets = spec.get('answer_sets') or {}
-    out = []
-    for q in spec.get(section) or []:
+    rows, layers, group = [], [], {}
+    for qi, q in enumerate(spec.get(section) or []):
+        group.setdefault((q.get('layer'), q.get('rank') or 'order'), qi)
         if q.get('show_if'):
             try:
                 if evaluate(q['show_if'], env) is not True:
@@ -140,15 +154,76 @@ def build(spec, section, fields, vars_=None, lists=None, env=None):
                 continue
         opts = q['options'] if isinstance(q.get('options'), list) else sets.get(q.get('options'), [])
         items = lists.get(q['repeat']) or [] if q.get('repeat') else [None]
-        for it in items:
+        tier = _tier(q, fields)
+        mine = []
+        for ii, it in enumerate(items):
             text, miss = _fill(q['text'], fields, vars_, it)
             if miss:
                 continue
             grades, _ = _fill(q.get('grades') or '', fields, vars_, it)
-            out.append({'id': q['id'], 'layer': q.get('layer'), 'item': (it or {}).get('id') if it else None,
-                        'text': text, 'options': [{'id': o['id'], 'label': o['label'], 'score': o.get('score')} for o in opts],
-                        'note': bool(q.get('note')), 'grades': grades or None})
+            sc = (it or {}).get('_score') if it else qscore.get(q['id'])
+            sc = float(sc) if isinstance(sc, (int, float)) else 0.0
+            mine.append({'q': {'id': q['id'], 'layer': q.get('layer'), 'item': (it or {}).get('id') if it else None,
+                               'text': text, 'options': [{'id': o['id'], 'label': o['label'], 'score': o.get('score')} for o in opts],
+                               'note': bool(q.get('note')), 'grades': grades or None},
+                         'sc': sc, 'ii': ii, 'opt': bool((it or {}).get('_optional'))})
+        top = q.get('top')
+        g = group[(q.get('layer'), q.get('rank') or 'order')]
+        for n, e in enumerate(sorted(mine, key=lambda e: (-e['sc'], e['ii']))):
+            e['q']['band'] = 'optional' if e['opt'] or (top is not None and n >= top) else 'ask'
+            e['key'] = (-tier, e['q']['band'] == 'optional', g, -e['sc'], qi, e['ii'])
+        rows += mine
+        if mine and q.get('layer') not in layers:
+            layers.append(q.get('layer'))
+    out = []
+    for lay in layers:
+        for n, e in enumerate(sorted((e for e in rows if e['q']['layer'] == lay), key=lambda e: e['key'])):
+            e['q']['rank'] = n + 1
+            out.append(e['q'])
     return out
+
+
+def _sig_names(sig):
+    """Variables a signal reads: its var and the names in its expression."""
+    out = set()
+    if sig.get('var'):
+        out.add(sig['var'])
+    if sig.get('expr'):
+        out.update(re.findall(r'[A-Za-z_][A-Za-z0-9_]*', re.sub(r"'[^']*'|\"[^\"]*\"", '', sig['expr'])))
+    return out
+
+
+def _rule_reads(rule_ids, G, S):
+    """rule id -> (variables its signals read, ctx dimensions they read as ctx.<dim>)."""
+    sigs = {s['id']: s for s in (S or {}).get('signals') or []}
+    rules = {x['id']: x for x in (G or {}).get('stresses') or []}
+    out = {}
+    for rid in rule_ids:
+        vs, dims = set(), set()
+        for ids in ((rules.get(rid) or {}).get('signals') or {}).values():
+            for sid in ids or []:
+                sg = sigs.get(sid) or {}
+                vs |= _sig_names(sg)
+                dims |= set(re.findall(r'ctx\.([A-Za-z_]+)', sg.get('expr') or ''))
+        out[rid] = (vs, dims)
+    return out
+
+
+def _near_threshold(dim, env):
+    """Up to 1 when a numeric value defining the dimension's classes sits within 10% of a class threshold."""
+    best = 0.0
+    for c in dim.get('classes') or []:
+        for var, num in re.findall(r'([A-Za-z_][A-Za-z0-9_]*)\s*(?:<=|>=|<|>|==)\s*(-?[0-9.]+)', c.get('expr') or ''):
+            v, t = env.get(var), float(num)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and t:
+                rel = abs(v - t) / abs(t)
+                best = max(best, max(0.0, 1 - rel / 0.1))
+    return round(best, 4)
+
+
+def _dim_vars(dim):
+    return {v for c in dim.get('classes') or [] for v in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', re.sub(r"'[^']*'", '', c.get('expr') or ''))
+            if v not in ('and', 'or', 'not')}
 
 
 # ---------------------------------------------------------------- micro-watershed
@@ -167,7 +242,10 @@ def mws(r, res, T, G, V, A=None, C=None):
     dom = max((k for k in shares if k != 'other'), key=lambda k: shares.get(k) or 0, default=None)
     fields = {'dominant_id': dom, 'dominant_system': labels.get(dom, dom) if dom else None,
               'dominant_share': f"{round(100 * shares[dom])}%" if dom and shares.get(dom) is not None else None}
-    present = [{'id': k, 'label': labels.get(k, k), 'share': f"{round(100 * (shares.get(k) or 0))}%"}
+    conf = {a['id']: a.get('confidence') for a in (A or {}).get('archetypes') or []}
+    boost = spec.get('low_confidence_boost') or 0
+    present = [{'id': k, 'label': labels.get(k, k), 'share': f"{round(100 * (shares.get(k) or 0))}%",
+                '_score': (shares.get(k) or 0) + (boost if conf.get(k) == 'low' else 0)}
                for k in mix.get('present') or [] if k not in (dom, 'other')]
     ctx = res.context or {}
     clabels = ctx.get('labels') or {}
@@ -182,7 +260,7 @@ def mws(r, res, T, G, V, A=None, C=None):
     for p in (T or {}).get('production_systems') or []:
         for o in p['observed_stresses']:
             osi[f"{p['id']}.{o['id']}"] = (p, o)
-    shown_s, shown_o = [], []
+    shown_s, shown_o, shown_rules = [], [], set()
     for row in res.observed_stresses or []:
         if not _present(row):
             continue
@@ -192,13 +270,36 @@ def mws(r, res, T, G, V, A=None, C=None):
         lab = (p_o[1]['label'] if p_o else row.get('label') or row['id']) + (' (opportunities)' if t else '')
         full = f"{p_o[0]['label']} › {lab}" if p_o else lab
         cause = '; '.join(rules.get(x, {}).get('label', x) for x in row.get('positive') or []) or None
-        it = {'id': row['id'], 'label': full, 'prob': prob_text(row.get('posterior')), 'cause': cause}
+        it = {'id': row['id'], 'label': full, 'prob': prob_text(row.get('posterior')), 'cause': cause,
+              '_score': claim(row.get('intensity'), row.get('posterior'))}
         (shown_o if otype == 'opportunity' else shown_s).append(it)
-    ivs = [{'id': x['id'], 'label': x.get('name', x['id'])} for x in res.interventions or [] if x.get('fit') == 'suited']
-    sch = [{'id': x['id'], 'label': x.get('name', x['id'])} for x in res.schemes or []]
+        shown_rules.update(row.get('positive') or [])
+    reads = _rule_reads(shown_rules, G, load_json(knowledge_dir() / 'signals.json'))
+    dims = {d['id']: d for d in (C or {}).get('dimensions') or []}
+    for c in contexts:
+        dim = dims[c['id'].split(':')[0]]
+        dv = _dim_vars(dim)
+        n = sum(1 for vs, ds in reads.values() if dim['id'] in ds or vs & dv)
+        c['_score'] = n + _near_threshold(dim, env)
+        c['_optional'] = n == 0
+    qscore = {}
+    for q in spec.get('mws') or []:
+        if q.get('rank') == 'uses_var':
+            want = {g[4:] for g in re.findall(r'var:[A-Za-z0-9_]+', q.get('grades') or '')}
+            qscore[q['id']] = sum(1 for vs, _ in reads.values() if vs & want)
+    ivs = [{'id': x['id'], 'label': x.get('name', x['id']), '_score': len(x.get('because') or [])}
+           for x in res.interventions or [] if x.get('fit') == 'suited']
+    sch = [{'id': x['id'], 'label': x.get('name', x['id']), '_score': -i} for i, x in enumerate(res.schemes or [])]
     lists = {'present_systems': present, 'contexts': contexts, 'shown_stresses': shown_s,
              'shown_opportunities': shown_o, 'suggested_interventions': ivs, 'matched_schemes': sch}
-    return build(spec, 'mws', fields, vars_, lists, env)
+    return build(spec, 'mws', fields, vars_, lists, env, qscore)
+
+
+def claim(intensity, posterior):
+    """Rank score of a shown stress: intensity (0-100) / 100 x probability (0.5 when there is none)."""
+    i = intensity if isinstance(intensity, (int, float)) else 0
+    p = posterior if isinstance(posterior, (int, float)) else 0.5
+    return round(i / 100 * p, 6)
 
 
 def _present(row):
@@ -236,7 +337,7 @@ def waterbody(b, res, K, works=None, impact=None):
     }
     rspec = {x['id']: x for x in K['rules']['rules']}
     rolespec = {x['id']: x for x in (K.get('roles') or {}).get('roles') or []}
-    roles = [{'id': k, 'label': rolespec.get(k, {}).get('label', k), 'weight': w}
+    roles = [{'id': k, 'label': rolespec.get(k, {}).get('label', k), 'weight': w, '_score': w}
              for k, w in sorted((res.roles or {}).items(), key=lambda kv: -(kv[1] or 0)) if (w or 0) >= 0.4]
     shown_s, shown_o = [], []
     from .present import _rule_on
@@ -246,9 +347,11 @@ def waterbody(b, res, K, works=None, impact=None):
         if not _rule_on(recs.get(row['id']) or {}, pa):
             continue
         r = rspec.get(row['id'], {})
-        it = {'id': row['id'], 'label': row.get('label') or row['id'], 'prob': prob_text(row.get('posterior'))}
+        it = {'id': row['id'], 'label': row.get('label') or row['id'], 'prob': prob_text(row.get('posterior')),
+              '_score': claim(row.get('intensity'), row.get('posterior'))}
         (shown_o if r.get('type') == 'opportunity' else shown_s).append(it)
-    ivs = [{'id': x['id'], 'label': x.get('name', x['id'])} for x in res.interventions or [] if x.get('fit') == 'suited']
+    ivs = [{'id': x['id'], 'label': x.get('name', x['id']), '_score': len(x.get('because') or [])}
+           for x in res.interventions or [] if x.get('fit') == 'suited']
     lists = {'roles': roles, 'shown_stresses': shown_s, 'shown_opportunities': shown_o, 'suggested_interventions': ivs}
     env = {k: x for k, x in v.items() if not isinstance(x, (list, dict))}
     return build(spec, 'waterbody', fields, {}, lists, env)
@@ -261,20 +364,23 @@ def village(res):
     if not spec:
         return []
     out = res.mws or []
-    cnt, lab = {}, {}
+    cnt, lab, area = {}, {}, {}
     for x in out:
         for o in x.get('observed_stresses') or []:
             cnt[o['id']] = cnt.get(o['id'], 0) + 1
+            area[o['id']] = area.get(o['id'], 0) + (x.get('share') or 0)
             lab[o['id']] = (o.get('label') or o['id']) + (' (opportunities)' if ':' in o['id'] else '')
-    flagged = [{'id': k, 'label': lab[k], 'n': n} for k, n in sorted(cnt.items(), key=lambda kv: -kv[1])]
+    flagged = [{'id': k, 'label': lab[k], 'n': n, '_score': round(area[k], 6)} for k, n in sorted(cnt.items(), key=lambda kv: -kv[1])]
     dev = ((res.villages or [{}])[0] or {}).get('development') or {}
-    gaps = [{'id': t['id'], 'label': t['label']} for g in dev.get('groups') or [] for t in g.get('themes') or []
-            if t.get('rating') == 'low']
+    prio = spec.get('priority_themes') or []
+    gaps = [{'id': t['id'], 'label': t['label'], '_score': len(prio) - prio.index(t['id']) if t['id'] in prio else 0}
+            for g in dev.get('groups') or [] for t in g.get('themes') or [] if t.get('rating') == 'low']
     if not gaps and dev.get('gaps'):
         gaps = [{'id': g, 'label': g} for g in dev['gaps']]
     vk = load_json(knowledge_dir() / 'villages.json') if (knowledge_dir() / 'villages.json').exists() else {}
     keys = {lab: key for key, lab, _ in (vk.get('access') or {}).get('items') or []}
-    far = [{'id': keys.get(a['label'], a['label']), 'label': a['label'].lower(), 'km': round(a['km'])}
+    far = [{'id': keys.get(a['label'], a['label']), 'label': a['label'].lower(), 'km': round(a['km']),
+            '_score': round(a['km'] / a['limit_km'], 6) if a.get('limit_km') else 0}
            for a in dev.get('access') or [] if a.get('far')]
     fields = {'n_mws': len(out)}
     lists = {'development_gaps': gaps, 'far_services': far, 'flagged_stresses': flagged}

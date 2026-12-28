@@ -315,7 +315,9 @@
   "options": "an answer_sets key or a list of {id, label, score}; score 1 means the atlas was right, 0 wrong, 0.5 partly, null no judgement",
   "note": "true: ask for a short note as well",
   "grades": "what the answer grades, as kind:id (filled like the text); used to turn answers into accuracy figures",
-  "rationale": "why the question is asked"
+  "rationale": "why the question is asked",
+  "rank": "how the question is ordered within its layer (see rankers)",
+  "top": "for a repeated question: how many items are in the 'ask' band; the rest are 'optional' (folded in the atlas). null: all"
  },
  "repeats": {
   "roles": "roles weighted 0.4 or more: id, label, weight",
@@ -343,7 +345,9 @@
    "rationale": "Checks the yearly water-spread series.",
    "repeat": null,
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "order",
+   "top": null
   },
   {
    "id": "val_wb_status",
@@ -354,7 +358,9 @@
    "rationale": "Checks the status read from the series (holds water regularly, rarely holds water, recent pond).",
    "repeat": null,
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "first_if_new",
+   "top": null
   },
   {
    "id": "val_wb_size",
@@ -365,7 +371,9 @@
    "rationale": "Checks the mapped outline.",
    "repeat": null,
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "order",
+   "top": null
   },
   {
    "id": "val_wb_type",
@@ -376,7 +384,9 @@
    "text": "The atlas classifies it as a {type_label}. Is that right? (If not, note what it is.)",
    "rationale": "Tests the type, which decides which rules apply.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "first",
+   "top": null
   },
   {
    "id": "val_wb_use",
@@ -387,7 +397,9 @@
    "text": "The atlas expects its water to be used for {item.label}. Is it?",
    "rationale": "Tests each role the atlas weights at 0.4 or more.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "weight",
+   "top": null
   },
   {
    "id": "val_wb_use_missing",
@@ -398,7 +410,9 @@
    "text": "Is its water used for anything important the atlas does not list (drinking water, washing, livestock, fish, irrigation, recharge)?",
    "rationale": "Finds uses the roles miss.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "last",
+   "top": null
   },
   {
    "id": "val_wb_stress_real",
@@ -409,7 +423,9 @@
    "text": "The atlas finds {item.label} likely here ({item.prob}). Is this a real problem for this waterbody?",
    "rationale": "Tests each waterbody stress shown as likely.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "claim",
+   "top": null
   },
   {
    "id": "val_wb_opp_real",
@@ -420,7 +436,9 @@
    "text": "The atlas sees an opportunity: {item.label} ({item.prob}). Is it real?",
    "rationale": "Tests each opportunity shown.",
    "show_if": null,
-   "note": false
+   "note": false,
+   "rank": "claim",
+   "top": null
   },
   {
    "id": "val_wb_missing",
@@ -431,7 +449,9 @@
    "text": "Does this waterbody have a serious problem the atlas does not list (silt, encroachment, broken inlet or bund, pollution, no water in summer)?",
    "rationale": "Finds problems the rules miss.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "last",
+   "top": null
   },
   {
    "id": "val_wb_intervention",
@@ -442,7 +462,9 @@
    "grades": "intervention:{item.id}",
    "text": "The atlas suggests {item.label}. Has it been done here, and would it suit this waterbody?",
    "rationale": "Tests the suggested interventions.",
-   "show_if": null
+   "show_if": null,
+   "rank": "addresses",
+   "top": 5
   },
   {
    "id": "val_wb_desilted",
@@ -474,7 +496,9 @@
    ],
    "text": "The works registry lists desilting of this waterbody in {desilt_year}. Was it desilted then?",
    "rationale": "Checks the registry record that the impact estimate rests on.",
-   "repeat": null
+   "repeat": null,
+   "rank": "order",
+   "top": null
   },
   {
    "id": "val_wb_desilt_effect",
@@ -485,7 +509,9 @@
    "grades": "desilting:effect",
    "text": "Since the desilting, does the water last longer into the dry season than before? {desilt_estimate}",
    "rationale": "Checks the estimated effect of desilting (weeks of water, compared with similar waterbodies nearby).",
-   "repeat": null
+   "repeat": null,
+   "rank": "order",
+   "top": null
   },
   {
    "id": "val_fp_built",
@@ -512,7 +538,9 @@
    ],
    "text": "The data show this as a pond made within the last few years{fp_year_text}. Was it dug or built then?",
    "rationale": "Checks the new-pond reading, which the farm-pond impact estimate rests on.",
-   "repeat": null
+   "repeat": null,
+   "rank": "order",
+   "top": null
   },
   {
    "id": "val_fp_effect",
@@ -523,7 +551,9 @@
    "grades": "new_pond:effect",
    "text": "Since the pond was built, has more of the land around it carried a rabi or summer crop? {fp_estimate}",
    "rationale": "Checks the estimated effect of a new farm pond on cropping in its zone of influence.",
-   "repeat": null
+   "repeat": null,
+   "rank": "order",
+   "top": null
   },
   {
    "id": "val_wb_overall",
@@ -534,7 +564,9 @@
    "text": "Overall, how well does the atlas's description fit this waterbody?",
    "rationale": "A single overall judgement, with a note on what is most off.",
    "repeat": null,
-   "show_if": null
+   "show_if": null,
+   "rank": "last",
+   "top": null
   }
  ],
  "entity_fields": {
@@ -560,5 +592,22 @@
   "rarely_wet": "rarely holds water",
   "new": "a recent pond",
   "dry": "never holds water"
+ },
+ "rankers": {
+  "_about": "Order within each layer (layers keep their file order). 'top' keeps that many items of a repeated question, by score, in the 'ask' band; the rest are 'optional' and the atlas folds them. Within a layer entries sort by tier ('first' before the rest, 'last' after), then the ask band before the optional one, then by group: the questions of a layer with the same rank form one group, placed where its first question is in the file and sorted by score (high first), then by file order and the item's order in its list. Every entry gets 'rank' (its position in the layer) and 'band'.",
+  "first": "tier 2: always first in its layer",
+  "last": "tier 0: always last (the 'anything missing?' and overall questions)",
+  "order": "file order",
+  "first_if_new": "first when the waterbody's status is new, else file order",
+  "uses_var": "how many of the shown stresses' causal pathways (rules) read the variable(s) in grades, through their signals",
+  "uses_ctx": "how many of the shown stresses' rules read the context dimension (ctx.<dim> or the variables that define its classes), plus up to 1 when a value sits within 10% of a class threshold; a context no shown rule reads is optional",
+  "share": "the system's share, plus low_confidence_boost when its rule has low confidence (inferred rather than measured)",
+  "claim": "intensity (0-100) / 100 x probability: the biggest claims first",
+  "addresses": "how many of the shown stresses (or waterbody rules) the intervention responds to",
+  "list": "the order the atlas lists them in (schemes: by match score)",
+  "weight": "the role's weight",
+  "theme": "themes in priority_themes first, in that order, then the survey's order",
+  "far_ratio": "distance / limit",
+  "village_area": "share of the village lying in the micro-watersheds where the stress is flagged"
  }
 }
