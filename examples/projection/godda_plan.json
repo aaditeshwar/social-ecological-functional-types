@@ -186,6 +186,62 @@
    "year": 2026,
    "demand_type": "Community_demand",
    "settlement": "Pahartola"
+  },
+  {
+   "id": "F-1",
+   "work_type": "Forest",
+   "activities": [
+    {
+     "activity": "Assisted Natural Regeneration (ANR)",
+     "area_ha": 18
+    },
+    {
+     "activity": "Forest fire prevention / management",
+     "area_ha": 25,
+     "fire_line_new_m": 1200
+    },
+    {
+     "activity": "Sustainable NTFP management",
+     "area_ha": 10
+    }
+   ],
+   "beneficiary_hh": 70,
+   "lat": 24.956,
+   "lon": 87.169,
+   "year": 2026,
+   "demand_type": "Community_demand",
+   "settlement": "Pahartola"
+  },
+  {
+   "id": "F-2",
+   "work_type": "Grazing management",
+   "area_ha": 8,
+   "lat": 24.962,
+   "lon": 87.186,
+   "year": 2027,
+   "demand_type": "Community_demand",
+   "settlement": "Bhalsumbha"
+  },
+  {
+   "id": "L-1",
+   "work_type": "Kitchen garden",
+   "area_acres": 0.5,
+   "total_cluster": 15,
+   "lat": 24.9448,
+   "lon": 87.1868,
+   "year": 2026,
+   "demand_type": "Cluster_demand",
+   "settlement": "Dumaria"
+  },
+  {
+   "id": "L-2",
+   "work_type": "Fisheries",
+   "demand_type": "Individual_demand",
+   "gender": "Female",
+   "lat": 24.9476,
+   "lon": 87.1923,
+   "year": 2026,
+   "settlement": "Dumaria"
   }
  ],
  "settlements": [

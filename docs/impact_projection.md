@@ -1,6 +1,6 @@
 # Impact projection of Commons Connect works
 
-`seft` projects what planned Commons Connect works should deliver: increased recharge, drought-protected area, households, income and plantation carbon, year by year. It sums them by village, checks the runoff each micro-watershed's structures capture, and scores how evenly the benefits reach caste groups. It is ex-ante (the outcome layer of stewardship reporting), not a measured result. The method, every rule and every constant with its source are in the addendum report, [`docs/report/SEFT-impact-projection.md`](report/SEFT-impact-projection.md), and on the atlas's Commons Connect view (Impact projection tab).
+`seft` projects what planned Commons Connect works should deliver: increased recharge, drought-protected area, households, income and carbon from plantations, forests and commons, year by year. It sums them by village, checks the runoff each micro-watershed's structures capture, and scores how evenly the benefits reach caste groups. It is ex-ante (the outcome layer of stewardship reporting), not a measured result. The method, every rule and every constant with its source are in the addendum report, [`docs/report/SEFT-impact-projection.md`](report/SEFT-impact-projection.md), and on the atlas's Commons Connect view (Impact projection tab).
 
 - Knowledge: `knowledge/impact/projection.json` (rules, variables, constants with basis and sources), references in `knowledge/impact/references.json`.
 - Code: `seft/impact/projection.py` (pure: works, settlements and contexts in, results out); `core_seft.Session.project` resolves each work's micro-watershed and, for maintenance, its CoRE Stack waterbody.
@@ -46,6 +46,9 @@ One dict per Commons Connect form submission. Field names follow the forms; dime
 | `silt_volume_m3` | Maintenance: volume to be desilted, when known (requested form field) |
 | `wb_area_ha` | Maintenance: water-spread area; found from the CoRE Stack waterbody at the location when missing |
 | `species`, `saplings`, `model` | Plantations: species list, total saplings, `Orchard_development`, `Block_plantation`, `Boundary_plantation`, `Silvi_pasture` or `Homestead_plantation` |
+| `activities` | Forest patch (`work_type: "Forest"`): a list of `{"activity": <the form's label, e.g. "Assisted Natural Regeneration (ANR)">, "area_ha": ...}`; or one activity as the `work_type` with `area_ha` |
+| `area_ha` | Forest activity area (hectares, as the forest form asks) |
+| `total_cluster` | Livelihood works (`Livestock`, `Kitchen garden`, `Fisheries`): members of the cluster; kitchen gardens also take `area_acres` |
 
 ## A settlement
 
@@ -56,10 +59,10 @@ From the settlement form: `name`, `lat`, `lon`, `number_households`, `count_sc`,
 | Key | Contents |
 |---|---|
 | `works[]` | Per work: type, family, new or maintenance, micro-watershed, storage, `first_year` (recharge m³, drought-protected ha, income ₹, carbon t CO₂), `series` (one row per year), households, flags (defaults used, missing context, not quantified) |
-| `village` | `first_year`, `over_horizon` and `by_year` totals (sums, no union), households, trees alive, plantation area |
+| `village` | `first_year`, `over_horizon` and `by_year` totals (sums, no union), households, trees alive, plantation, forest and kitchen-garden area |
 | `runoff_cap[]` | Per micro-watershed: annual runoff, storage of existing structures, runoff the works capture, share, cap, warning and message |
 | `equity` | Per caste group: household, demand and benefit shares and representation; `index_demands`, `index_benefits`, weights; landless representation; landless-plus-marginal share of benefits; settlement matches |
 | `women` | Share of individual demands with a woman beneficiary |
 | `statements` | The ex-ante caveat, demand-side note and, when wells or canals are planned, the irrigation-efficiency statement |
 
-Reduced withdrawal (demand-side works) is not projected: Commons Connect does not yet record such works.
+An example notebook with several plans is `notebooks/07_impact_projection.ipynb`. Reduced withdrawal (demand-side works) is not projected: Commons Connect does not yet record such works.

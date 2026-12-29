@@ -418,3 +418,173 @@ b = s.report("mws", persona="expert", answers={"sys_rabi_source": "bore"}, **ARG
 print("answers_applied", b.to_dict().get("answers_applied"))
 print("diff shown to the expert:", bool(b.to_dict().get("diff")))"""),
 ])
+
+
+write('07_impact_projection.ipynb', [
+    md("""# Impact projection of Commons Connect works
+
+The impact projection turns works planned in Commons Connect into crude, ex-ante estimates: **increased recharge** (m³/yr), **drought-protected area** (ha), **households**, **income** (₹/yr) and **carbon** (t CO₂/yr) from plantations, forests and commons, year by year. It sums them by village, checks the runoff each micro-watershed's structures capture (a warning, never a correction) and scores how evenly the benefits reach caste groups.
+
+- Rules and constants: `knowledge/impact/projection.json` (every constant has a value, unit, basis and sources).
+- Method and citations: `docs/report/SEFT-impact-projection.md`; input fields: `docs/impact_projection.md`.
+- The same rules are on the atlas's Commons Connect view, Impact projection tab.
+
+The notebook uses the cached Godda data in this repo for the sections that need a real micro-watershed; the other sections pass a landscape context by hand, so they run anywhere."""),
+    code(SETUP + """
+import json
+import pandas as pd
+import core_seft
+from seft.impact.projection import Projector, project, works_rows
+
+s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
+P = Projector()
+K = P.K
+print("knowledge", K["version"], "-", len(K["work_types"]), "work types,", len(K["constants"]), "constants")"""),
+    md("""## 1. The knowledge: families, work types and constants
+
+Each Commons Connect work type belongs to a **family** whose rules give recharge and drought-protected area from the structure's storage `S`, footprint `A` or treated area `T`."""),
+    code("""pd.DataFrame([{"family": f["id"], "label": f["label"], "benefit": f["kind"], "half-life": f["half_life"],
+               "recharge (m3/yr)": f["rules"]["recharge"], "protected (ha)": f["rules"]["protect_ha"]} for f in K["families"]])"""),
+    code("""pd.DataFrame([{"type": t["id"], "family": t["family"], "form name(s)": " | ".join(t["cc_names"]),
+               "defaults (ft)": t["defaults_ft"], "storage S": t.get("storage"), "treated T": t.get("treated")} for t in K["work_types"]])"""),
+    code("""# every constant with its basis; 'assumption' marks the ones to replace with field evidence
+C = pd.DataFrame([{"id": k, "group": c["group"], "value": c["value"], "unit": c["unit"], "basis": c["basis"],
+                   "sources": ", ".join(c["sources"])} for k, c in K["constants"].items()])
+print(C["basis"].value_counts().to_dict())
+C[C.group.isin(["water", "use"])]"""),
+    md("""## 2. One check dam, three landscapes
+
+The landscape context comes from the micro-watershed that holds the work: rainfall sets the fillings per year, terrain the stream-bed slope behind the barrier. Here three made-up contexts show how much they matter for the same 40 × 3 × 5 ft check dam."""),
+    code("""contexts = {
+    "dry plain (650 mm)":      dict(uid="a", precip_mean=650,  runoff_ratio=0.08, ctx_aquifer="hard_rock", ctx_terrain="plain"),
+    "semi-arid undulating":    dict(uid="b", precip_mean=900,  runoff_ratio=0.15, ctx_aquifer="hard_rock", ctx_terrain="undulating"),
+    "humid hills (1,400 mm)":  dict(uid="c", precip_mean=1400, runoff_ratio=0.30, ctx_aquifer="hard_rock", ctx_terrain="hilly"),
+}
+dam = dict(id="cd", work_type="Check dam", length_ft=40, width_ft=3, height_ft=5)
+rows = []
+for name, ctx in contexts.items():
+    r = P.project_work(dam, ctx, horizon=10)
+    rows.append(dict(context=name, fillings=r["context"]["fillings"], bed_slope=r["context"]["bed_slope"], storage_m3=r["storage_m3"], **r["first_year"]))
+pd.DataFrame(rows)"""),
+    md("A flatter bed holds a longer wedge of water, so the plain stores more; more rain fills it more often. Recharge is GEC-2015's 0.4 × storage × fillings; 70% of it is taken to be pumped back for two 50 mm protective irrigations."),
+    md("## 3. Every work type at its defaults\n\nMissing dimensions take the type's defaults and the work is flagged, so a plan with incomplete forms still projects."),
+    code("""ctx = contexts["semi-arid undulating"]
+rows = []
+for t in K["work_types"]:
+    r = P.project_work(dict(id=t["id"], work_type=t["cc_names"][0]), ctx, horizon=10)
+    rows.append(dict(type=t["label"], family=r["family"], storage_m3=r.get("storage_m3"), treated_ha=r.get("treated_ha"),
+                     recharge_m3=r["first_year"]["recharge_m3"], protect_ha=r["first_year"]["protect_ha"],
+                     income_inr=r["first_year"]["income_inr"], flags=len(r["flags"])))
+pd.DataFrame(rows).sort_values("recharge_m3", ascending=False)"""),
+    md("""## 4. Maintenance: desilting and repairs
+
+Desilting restores the silt depth over the water-spread area (Low 0.05 m, Moderate 0.2 m, High 0.7 m, from the ATECF desilting registry); the area comes from the CoRE Stack waterbody at the location, or `wb_area_ha`. Other repairs restore 25% of the design."""),
+    code("""rows = []
+for silt in ("Low", "Moderate", "High"):
+    for area in (0.5, 2.0):
+        r = P.project_work(dict(id="m", work_type="Community Pond", repairs=["De_sitling"], silt=silt, wb_area_ha=area), ctx, 10)
+        rows.append(dict(silt=silt, wb_area_ha=area, restored_m3=r["restored_m3"], **r["first_year"]))
+r = P.project_work(dict(id="m", work_type="Percolation tank", repairs=["Breach_in_embankments"]), ctx, 10)
+rows.append(dict(silt="(breach repair, percolation tank)", restored_m3=None, **r["first_year"]))
+pd.DataFrame(rows)"""),
+    md("## 5. Over time: decay of structures, growth of plantations\n\nStructures lose function with a half-life by family; plantations follow a Chapman-Richards curve to maturity."),
+    code("""import matplotlib.pyplot as plt
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.2))
+for wt in ("Check dam", "Continuous contour trenches (CCT)", "Recharge pits"):
+    r = P.project_work(dict(id="x", work_type=wt), ctx, 20)
+    y = [row["recharge_m3"] for row in r["series"]]
+    ax[0].plot(range(20), [v / y[0] for v in y], label=wt)
+ax[0].set(title="Recharge, share of the first year", xlabel="years after completion"); ax[0].legend(fontsize=8)
+for sp in ("Mango", "Guava", "Teak", "Subabul"):
+    r = P.project_work(dict(id="p", work_type="Plantation", species=[sp], saplings=100), ctx, 20)
+    ax[1].plot(range(20), [row["carbon_tco2"] for row in r["series"]], label=sp)
+ax[1].set(title="Carbon from 100 saplings (t CO2/yr)", xlabel="years after planting"); ax[1].legend(fontsize=8)
+plt.tight_layout(); plt.show()"""),
+    md("## 6. Plantations: species, models and survival\n\nSaplings are split evenly across the species chosen; 60% survive. Without an area, the area comes from each species' spacing."),
+    code("""rows = []
+for w in [dict(species=["Mango", "Guava"], saplings=120, model="Orchard_development"),
+          dict(species=["Mango", "Cashew"], saplings=60, area_acres=1, model="Orchard_development"),
+          dict(species=["Teak", "Bamboo", "Neem"], saplings=600, model="Block_plantation"),
+          dict(species=["Subabul"], saplings=400, model="Boundary_plantation"),
+          dict(species=["Banana"], saplings=300, model="Homestead_plantation")]:
+    r = P.project_work(dict(id="p", work_type="Plantation", **w), ctx, 10)
+    rows.append(dict(species="+".join(w["species"]), model=w["model"], saplings=w["saplings"], trees_alive=r["trees_alive"],
+                     area_ha=r["plantation_ha"], carbon_y1=r["series"][0]["carbon_tco2"], carbon_y5=r["series"][4]["carbon_tco2"],
+                     carbon_10yr=round(sum(x["carbon_tco2"] for x in r["series"]), 1)))
+pd.DataFrame(rows)"""),
+    md("## 7. Forest patches and commons\n\nThe activities of one patch overlap on the same land, so the patch counts the largest area. NTFP area earns more; a patch with only grazing management is taken as grassland."),
+    code("""patches = {
+    "ANR + fire protection + NTFP": [dict(activity="Assisted Natural Regeneration (ANR)", area_ha=20),
+                                     dict(activity="Forest fire prevention / management", area_ha=35),
+                                     dict(activity="Sustainable NTFP management", area_ha=15)],
+    "sacred grove":                 [dict(activity="Protection of sacred groves", area_ha=4)],
+    "grazing land only":            [dict(activity="Grazing management", area_ha=12)],
+    "fencing only (no area)":       [dict(activity="Boundary protection / fencing", area_ha=0)],
+}
+rows = []
+for name, acts in patches.items():
+    r = P.project_work(dict(id="f", work_type="Forest", activities=acts), ctx, 10)
+    rows.append(dict(patch=name, forest_ha=r["forest_ha"], grassland=r["grassland"], households=r["households"], **r["first_year"]))
+pd.DataFrame(rows)"""),
+    md("""## 8. Three kinds of intervention, compared
+
+The same projection serves different programmes. Below: a **watershed development** plan of supply-side structures, an **agroforestry** plan (plantations, field bunds and farm ponds; demand-side crop changes are not projected because Commons Connect does not record them yet), and a **forest restoration** plan. All three use the semi-arid context."""),
+    code("""plans = {
+  "watershed development": [
+    dict(work_type="Check dam", length_ft=50, height_ft=5, count=2), dict(work_type="Percolation tank"),
+    dict(work_type="Continuous contour trenches (CCT)", length_ft=3000), dict(work_type="Earthen gully plug", count=6),
+    dict(work_type="Bunding:Contour bunds/ graded bunds", length_ft=4000), dict(work_type="Recharge pits", count=8),
+    dict(work_type="Farm pond", count=4), dict(work_type="Community Pond", repairs=["De_sitling"], silt="Moderate", wb_area_ha=1.2)],
+  "agroforestry": [
+    dict(work_type="Plantation", species=["Mango", "Cashew"], saplings=240, area_acres=4, model="Orchard_development", demand_type="Individual_demand"),
+    dict(work_type="Plantation", species=["Subabul", "Neem"], saplings=500, model="Boundary_plantation"),
+    dict(work_type="Farm bund", length_ft=3000), dict(work_type="Farm pond", count=3, demand_type="Individual_demand"),
+    dict(work_type="Kitchen garden", area_acres=1, total_cluster=20)],
+  "forest restoration": [
+    dict(work_type="Forest", activities=[dict(activity="ANR", area_ha=40), dict(activity="Forest fire prevention / management", area_ha=60)], beneficiary_hh=120),
+    dict(work_type="Forest", activities=[dict(activity="Sustainable NTFP management", area_ha=25)]),
+    dict(work_type="Grazing management", area_ha=15),
+    dict(work_type="Continuous contour trenches (CCT)", length_ft=5000),
+    dict(work_type="Plantation", species=["Mahua", "Tamarind", "Bamboo"], saplings=900, model="Block_plantation")],
+}
+rows = []
+for name, works in plans.items():
+    works = [dict(w, id=f"{name[:3]}{i}", year=2026) for i, w in enumerate(works)]
+    r = project(works, contexts={w["id"]: ctx for w in works}, horizon=10)
+    v = r["village"]
+    rows.append({"plan": name, "works": v["works"], "recharge m3 (yr 1)": v["first_year"]["recharge_m3"],
+                 "recharge m3 (10 yr)": v["over_horizon"]["recharge_m3"], "protected ha (yr 1)": v["first_year"]["protect_ha"],
+                 "households": v["households"], "income Rs (10 yr)": v["over_horizon"]["income_inr"],
+                 "carbon tCO2 (10 yr)": v["over_horizon"]["carbon_tco2"], "forest ha": v["forest_ha"], "trees alive": v["trees_alive"]})
+pd.DataFrame(rows).set_index("plan").T"""),
+    md("""## 9. A real plan: locations, the runoff cap and equity
+
+`core_seft.project` places each work in the cached micro-watershed that holds it and, for maintenance works, finds the CoRE Stack waterbody at the location. The example plan in `examples/projection/godda_plan.json` has 18 works and three settlements."""),
+    code("""plan = json.loads((ROOT / "examples" / "projection" / "godda_plan.json").read_text())
+r = s.project(plan["works"], plan["settlements"], state=plan["state"], district=plan["district"], fetch=False)
+pd.DataFrame(works_rows(r))[["id", "type", "kind", "mws", "recharge_m3_first_year", "protect_ha_first_year",
+                            "income_inr_first_year", "carbon_tco2_over_horizon", "households", "flags"]]"""),
+    code("""print(json.dumps(r["village"]["first_year"], indent=1))
+print("runoff cap:", r["runoff_cap"])
+pd.DataFrame(r["village"]["by_year"]).set_index("year")"""),
+    code("""e = r["equity"]
+print("index on demands", e["index_demands"], "| on benefits", e["index_benefits"])
+print("landless:", e["landless"], "| landless + marginal share of benefits", e["landless_marginal_benefit_share"])
+print("women:", r["women"]["share"], "of individual demands")
+pd.DataFrame(e["groups"]).set_index("label")[["household_share", "demand_share", "benefit_share", "demand_representation", "benefit_representation"]]"""),
+    code("""# priority weights change the index, not the shares
+for w in ({}, {"sc": 2, "st": 2}):
+    q = s.project(plan["works"], plan["settlements"], state=plan["state"], district=plan["district"], weights=w, fetch=False)
+    print(w or "default weights", "->", q["equity"]["index_demands"], q["equity"]["index_benefits"])
+# settlement matching: name, similar name, nearest within 2 km, or unmatched (then spread equally)
+pd.DataFrame(e["matches"]).how.value_counts()"""),
+    md("## 10. When structures capture too much runoff\n\nA small micro-watershed with many existing water bodies and new tanks crosses the cap: the projection warns, and does not scale the results."),
+    code("""small = dict(uid="tiny", precip_mean=700, runoff_ratio=0.1, ctx_aquifer="hard_rock", ctx_terrain="undulating", area_ha=60, swb_frac=0.03)
+works = [dict(id=f"t{i}", work_type="Percolation tank") for i in range(6)]
+q = project(works, contexts={w["id"]: small for w in works})
+q["runoff_cap"]"""),
+    md("## 11. Save the results\n\n`python -m seft.cli project --works plan.json --csv works.csv` does the same from the command line."),
+    code("""out = ROOT / "examples" / "projection"
+pd.DataFrame(works_rows(r)).to_csv(out / "godda_projection_notebook.csv", index=False)
+print("wrote", out / "godda_projection_notebook.csv")"""),
+])

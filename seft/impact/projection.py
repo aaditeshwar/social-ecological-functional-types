@@ -58,7 +58,17 @@ class Projector:
         name = w.get('work_type') or w.get('type') or ''
         if _norm(name) in ('plantation', 'agrohorticulture', 'plantations'): return 'plantation'
         if w.get('species') or w.get('saplings'): return 'plantation'
+        if _norm(name) in ('forest', 'forestpatch', 'forestplanning') or w.get('activities'): return 'forest'
+        if self.forest_activity(name): return 'forest'
+        if _norm(name) in ('livestock', 'kitchengarden', 'kitchengardens', 'didibadi', 'poshanvatika', 'fisheries', 'fishery'): return 'livelihood'
         return self.by_name.get(_norm(name))
+
+    def forest_activity(self, name):
+        A = self.K['forest']['activities']; n = _norm(name)
+        if not n: return None
+        for k, a in A.items():
+            if n in (_norm(k), _norm(a['label'])) or (len(n) > 3 and n in _norm(a['label'])): return k
+        return None
 
     def context_env(self, ctx):
         """The MWS context as expression variables, with the knowledge's defaults where missing."""
@@ -91,6 +101,10 @@ class Projector:
         out['context'] = {k: env[k] for k in ('precip', 'runoff_mm', 'aquifer', 'terrain', 'fillings', 'wet_days', 'bed_slope')}
         if t == 'plantation':
             return self._plantation(w, out, horizon)
+        if t == 'forest':
+            return self._forest(w, out, horizon)
+        if t == 'livelihood':
+            return self._livelihood(w, out, horizon)
         out.update(type=t['id'], type_label=t['label'], family=t['family'])
         F = self.fam[t['family']]
         # dimensions, metres; defaults where the form has none
@@ -224,6 +238,53 @@ class Projector:
         out['flags'].append('no fruit or timber income projected yet')
         return out
 
+    # ------------------------------------------------------------------ forests and livelihoods
+    def _forest(self, w, out, horizon):
+        F = self.K['forest']; C = self.C
+        out.update(type='forest', type_label='Forest patch', family='forest', kind='new')
+        acts = w.get('activities')
+        if not acts:      # one activity given as the work type
+            acts = [dict(activity=w.get('work_type') or w.get('type'), area_ha=w.get('area_ha'))]
+        if isinstance(acts, dict): acts = [dict(activity=k, **(v if isinstance(v, dict) else {'area_ha': v})) for k, v in acts.items()]
+        rows, kinds = [], set()
+        for a in acts:
+            key = self.forest_activity(a.get('activity') or a.get('name'))
+            if key is None:
+                out['flags'].append(f"unknown forest activity {a.get('activity')!r}"); continue
+            area = _num(a.get('area_ha')) or 0.0
+            rows.append(dict(activity=key, label=F['activities'][key]['label'], area_ha=area))
+            if area > 0: kinds.add(F['activities'][key]['kind'])
+            if not area: out['flags'].append(f"{F['activities'][key]['label']}: no area" + (f" ({F['activities'][key]['extra']})" if F['activities'][key].get('extra') else ''))
+        area = max([r['area_ha'] for r in rows] or [0.0])
+        grassland = kinds == {'grazing'}
+        rate = C['grassland_tco2_ha'] if grassland else C['forest_tco2_ha']
+        ntfp = min(max([r['area_ha'] for r in rows if r['activity'] == 'ntfp'] or [0.0]), area)
+        income = area * C['grazing_income_ha'] if grassland else ntfp * C['ntfp_income_ha'] + (area - ntfp) * C['forest_income_ha']
+        row = dict(carbon_tco2=round(area * rate, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=round(income, 2))
+        out['inputs'] = dict(activities=rows)
+        out['forest_ha'] = round(area, 3); out['grassland'] = grassland
+        out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
+        hh = _num(w.get('beneficiary_hh'))
+        out['households'] = hh if hh is not None else round(area * C['hh_per_forest_ha'], 1)
+        out['capture_m3'] = 0.0
+        if len(rows) > 1: out['flags'].append('activities on one patch overlap: the largest area is counted')
+        return out
+
+    def _livelihood(self, w, out, horizon):
+        L = self.K['livelihood']; name = _norm(w.get('work_type') or w.get('type'))
+        kind = 'kitchen_garden' if ('kitchen' in name or 'didi' in name or 'poshan' in name) else ('fisheries' if 'fish' in name else 'livestock')
+        out.update(type=kind, type_label=L['types'][kind], family='livelihood', kind='new')
+        ac = _num(w.get('area_acres'))
+        out['kitchen_garden_ha'] = round(ac * self.C['acre_ha'], 3) if (kind == 'kitchen_garden' and ac) else 0.0
+        members = _num(w.get('total_cluster') or w.get('members'))
+        hh = _num(w.get('beneficiary_hh'))
+        out['households'] = hh if hh is not None else (members if members else (1.0 if _norm(w.get('demand_type')).startswith('individual') else 0.0))
+        zero = dict(carbon_tco2=0.0, recharge_m3=0.0, protect_ha=0.0, income_inr=0.0)
+        out['first_year'] = dict(zero); out['series'] = [dict(zero) for _ in range(horizon)]
+        out['capture_m3'] = 0.0; out['inputs'] = dict(support=w.get('support') or w.get('demands'))
+        out['flags'].append('counted as an activity: the form records no quantities for water, carbon or income')
+        return out
+
     # ------------------------------------------------------------------ village, runoff cap, equity
     def project(self, works, settlements=None, contexts=None, horizon=None, weights=None):
         horizon = int(horizon or self.C['horizon_years'])
@@ -247,6 +308,8 @@ class Projector:
             households=round(sum(r.get('households') or 0 for r in res), 1),
             trees_alive=round(sum(r.get('trees_alive') or 0 for r in res), 1),
             plantation_ha=round(sum(r.get('plantation_ha') or 0 for r in res), 3),
+            forest_ha=round(sum(r.get('forest_ha') or 0 for r in res), 3),
+            kitchen_garden_ha=round(sum(r.get('kitchen_garden_ha') or 0 for r in res), 3),
             works=len(res), projected=sum(1 for r in res if r.get('series')),
             demand_reduction_m3=None,
         )
@@ -332,7 +395,7 @@ class Projector:
             i, how = self.match_settlement(w, S)
             alloc = [(i, 1.0)] if i is not None else [(j, 1.0 / len(S)) for j in range(len(S))]
             individual = _norm(w.get('demand_type')).startswith('individual')
-            fam_kind = self.fam[r['family']]['kind'] if r['family'] in self.fam else 'land'
+            fam_kind = self.fam[r['family']]['kind'] if r['family'] in self.fam else ('common' if r['family'] == 'forest' else 'land')
             kind = 'land' if individual or (fam_kind == 'land' and r.get('type') not in common_types) else 'common'
             matches.append(dict(id=r['id'], settlement=S[i]['name'] if i is not None else None, how=how, benefit_kind=kind))
             for j, f in alloc:
@@ -391,7 +454,7 @@ def works_rows(r):
                          recharge_m3_first_year=fy.get('recharge_m3'), protect_ha_first_year=fy.get('protect_ha'),
                          income_inr_first_year=fy.get('income_inr'), carbon_tco2_first_year=fy.get('carbon_tco2'),
                          **{f'{m}_over_horizon': v for m, v in tot.items()},
-                         households=x.get('households'), trees_alive=x.get('trees_alive'), flags='; '.join(x.get('flags') or [])))
+                         households=x.get('households'), trees_alive=x.get('trees_alive'), forest_ha=x.get('forest_ha'), flags='; '.join(x.get('flags') or [])))
     return rows
 
 def summary_lines(r):
@@ -400,7 +463,7 @@ def summary_lines(r):
          f"Increased recharge: {fy['recharge_m3']:,.0f} m3 in the first year, {oh['recharge_m3']:,.0f} m3 over the horizon",
          f"Drought-protected area: {fy['protect_ha']:,.1f} ha in the first year; households {v['households']:,.0f}",
          f"Income gain: Rs {fy['income_inr']:,.0f} in the first year, Rs {oh['income_inr']:,.0f} over the horizon",
-         f"Carbon: {oh['carbon_tco2']:,.1f} t CO2 over the horizon; trees alive {v['trees_alive']:,.0f}"]
+         f"Carbon: {oh['carbon_tco2']:,.1f} t CO2 over the horizon; trees alive {v['trees_alive']:,.0f}; forest and commons {v.get('forest_ha', 0):,.1f} ha"]
     for x in r.get('runoff_cap') or []:
         if x.get('warning'): L.append(f"WARNING MWS {x['mws']}: {x['message']}")
     e = r.get('equity')

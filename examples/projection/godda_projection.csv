@@ -13,3 +13,7 @@ M-3,Check dam,check_dam,wcs,maintenance,12_318701,2359.7,0.25,353.96,0.25,3760.8
 P-1,Plantation,plantation,plantation,new,12_318701,,,0.0,0.0,0.0,0.64,0,0,0,24.47,1.0,72.0,no fruit or timber income projected yet
 P-2,Plantation,plantation,plantation,new,12_318701,,,0.0,0.0,0.0,2.519,0,0,0,60.67,0.0,360.0,no fruit or timber income projected yet
 X-1,Diversion drains,diversion_drain,none,new,12_318701,0.0,,0.0,0.0,0.0,,0,0,0,0,0.0,,not quantified: No length on the form (request F1).
+F-1,Forest,forest,forest,new,12_318701,,,0.0,0.0,337500.0,100.0,0,0,3375000.0,1000.0,70.0,,activities on one patch overlap: the largest area is counted
+F-2,Grazing management,forest,forest,new,12_318701,,,0.0,0.0,80000.0,12.0,0,0,800000.0,120.0,40.0,,
+L-1,Kitchen garden,kitchen_garden,livelihood,new,12_318701,,,0.0,0.0,0.0,0.0,0,0,0,0,15.0,,"counted as an activity: the form records no quantities for water, carbon or income"
+L-2,Fisheries,fisheries,livelihood,new,12_318701,,,0.0,0.0,0.0,0.0,0,0,0,0,1.0,,"counted as an activity: the form records no quantities for water, carbon or income"

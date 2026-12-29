@@ -1290,98 +1290,502 @@
     }
    ],
    "capture_m3": 0.0
+  },
+  {
+   "id": "F-1",
+   "work_type": "Forest",
+   "flags": [
+    "activities on one patch overlap: the largest area is counted"
+   ],
+   "inputs": {
+    "activities": [
+     {
+      "activity": "anr",
+      "label": "Assisted Natural Regeneration (ANR)",
+      "area_ha": 18.0
+     },
+     {
+      "activity": "fire",
+      "label": "Forest fire prevention / management",
+      "area_ha": 25.0
+     },
+     {
+      "activity": "ntfp",
+      "label": "Sustainable NTFP management",
+      "area_ha": 10.0
+     }
+    ]
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "forest",
+   "type_label": "Forest patch",
+   "family": "forest",
+   "kind": "new",
+   "forest_ha": 25.0,
+   "grassland": false,
+   "first_year": {
+    "carbon_tco2": 100.0,
+    "recharge_m3": 0.0,
+    "protect_ha": 0.0,
+    "income_inr": 337500.0
+   },
+   "series": [
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    },
+    {
+     "carbon_tco2": 100.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 337500.0
+    }
+   ],
+   "households": 70.0,
+   "capture_m3": 0.0
+  },
+  {
+   "id": "F-2",
+   "work_type": "Grazing management",
+   "flags": [],
+   "inputs": {
+    "activities": [
+     {
+      "activity": "grazing",
+      "label": "Grazing management",
+      "area_ha": 8.0
+     }
+    ]
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "forest",
+   "type_label": "Forest patch",
+   "family": "forest",
+   "kind": "new",
+   "forest_ha": 8.0,
+   "grassland": true,
+   "first_year": {
+    "carbon_tco2": 12.0,
+    "recharge_m3": 0.0,
+    "protect_ha": 0.0,
+    "income_inr": 80000.0
+   },
+   "series": [
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    },
+    {
+     "carbon_tco2": 12.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 80000.0
+    }
+   ],
+   "households": 40.0,
+   "capture_m3": 0.0
+  },
+  {
+   "id": "L-1",
+   "work_type": "Kitchen garden",
+   "flags": [
+    "counted as an activity: the form records no quantities for water, carbon or income"
+   ],
+   "inputs": {
+    "support": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "kitchen_garden",
+   "type_label": "Kitchen garden",
+   "family": "livelihood",
+   "kind": "new",
+   "kitchen_garden_ha": 0.202,
+   "households": 15.0,
+   "first_year": {
+    "carbon_tco2": 0.0,
+    "recharge_m3": 0.0,
+    "protect_ha": 0.0,
+    "income_inr": 0.0
+   },
+   "series": [
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    }
+   ],
+   "capture_m3": 0.0
+  },
+  {
+   "id": "L-2",
+   "work_type": "Fisheries",
+   "flags": [
+    "counted as an activity: the form records no quantities for water, carbon or income"
+   ],
+   "inputs": {
+    "support": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "fisheries",
+   "type_label": "Fisheries",
+   "family": "livelihood",
+   "kind": "new",
+   "kitchen_garden_ha": 0.0,
+   "households": 1.0,
+   "first_year": {
+    "carbon_tco2": 0.0,
+    "recharge_m3": 0.0,
+    "protect_ha": 0.0,
+    "income_inr": 0.0
+   },
+   "series": [
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 0.0,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    }
+   ],
+   "capture_m3": 0.0
   }
  ],
  "village": {
   "first_year": {
    "recharge_m3": 5637.14,
    "protect_ha": 13.7,
-   "income_inr": 120852.35,
-   "carbon_tco2": 0.64
+   "income_inr": 458352.35,
+   "carbon_tco2": 100.64
   },
   "over_horizon": {
    "recharge_m3": 39431.87,
    "protect_ha": 112.6,
-   "income_inr": 950342.46,
-   "carbon_tco2": 82.66
+   "income_inr": 5045342.46,
+   "carbon_tco2": 1190.65
   },
   "by_year": [
    {
     "year": 2026,
     "recharge_m3": 5637.14,
     "protect_ha": 13.7,
-    "income_inr": 120852.35,
-    "carbon_tco2": 0.64
+    "income_inr": 458352.35,
+    "carbon_tco2": 100.64
    },
    {
     "year": 2027,
     "recharge_m3": 5487.17,
     "protect_ha": 14.65,
-    "income_inr": 125821.26,
-    "carbon_tco2": 5.03
+    "income_inr": 543321.26,
+    "carbon_tco2": 117.03
    },
    {
     "year": 2028,
     "recharge_m3": 4932.78,
     "protect_ha": 13.54,
-    "income_inr": 115494.74,
-    "carbon_tco2": 11.91
+    "income_inr": 532994.74,
+    "carbon_tco2": 123.91
    },
    {
     "year": 2029,
     "recharge_m3": 4440.23,
     "protect_ha": 12.53,
-    "income_inr": 106120.12,
-    "carbon_tco2": 14.09
+    "income_inr": 523620.12,
+    "carbon_tco2": 126.09
    },
    {
     "year": 2030,
     "recharge_m3": 4002.13,
     "protect_ha": 11.6,
-    "income_inr": 97598.92,
-    "carbon_tco2": 13.2
+    "income_inr": 515098.92,
+    "carbon_tco2": 125.2
    },
    {
     "year": 2031,
     "recharge_m3": 3611.97,
     "protect_ha": 10.76,
-    "income_inr": 89843.83,
-    "carbon_tco2": 11.25
+    "income_inr": 507343.83,
+    "carbon_tco2": 123.25
    },
    {
     "year": 2032,
     "recharge_m3": 3264.05,
     "protect_ha": 9.99,
-    "income_inr": 82777.43,
-    "carbon_tco2": 9.16
+    "income_inr": 500277.43,
+    "carbon_tco2": 121.16
    },
    {
     "year": 2033,
     "recharge_m3": 2953.43,
     "protect_ha": 9.27,
-    "income_inr": 76330.94,
-    "carbon_tco2": 7.27
+    "income_inr": 493830.94,
+    "carbon_tco2": 119.27
    },
    {
     "year": 2034,
     "recharge_m3": 2675.76,
     "protect_ha": 8.59,
-    "income_inr": 70443.21,
-    "carbon_tco2": 5.69
+    "income_inr": 487943.21,
+    "carbon_tco2": 117.69
    },
    {
     "year": 2035,
     "recharge_m3": 2427.21,
     "protect_ha": 7.97,
-    "income_inr": 65059.66,
-    "carbon_tco2": 4.41
+    "income_inr": 482559.66,
+    "carbon_tco2": 116.41
    }
   ],
-  "households": 19.2,
+  "households": 145.2,
   "trees_alive": 432.0,
   "plantation_ha": 1.587,
-  "works": 14,
-  "projected": 14,
+  "forest_ha": 33.0,
+  "kitchen_garden_ha": 0.202,
+  "works": 18,
+  "projected": 18,
   "demand_reduction_m3": null
  },
  "horizon": 10,
@@ -1405,7 +1809,7 @@
    "existing_m3": 141468.0,
    "cap": 0.7,
    "new_m3": 35022.0,
-   "works": 14,
+   "works": 18,
    "share_existing": 0.08,
    "share_total": 0.1,
    "warning": false
@@ -1425,10 +1829,10 @@
     "label": "SC",
     "households": 55.0,
     "household_share": 0.162,
-    "demand_share": 0.142,
-    "benefit_share": 0.184,
-    "demand_representation": 0.875,
-    "benefit_representation": 1.138,
+    "demand_share": 0.147,
+    "benefit_share": 0.099,
+    "demand_representation": 0.91,
+    "benefit_representation": 0.613,
     "weight": 1
    },
    {
@@ -1436,10 +1840,10 @@
     "label": "ST",
     "households": 140.0,
     "household_share": 0.412,
-    "demand_share": 0.538,
-    "benefit_share": 0.462,
-    "demand_representation": 1.308,
-    "benefit_representation": 1.122,
+    "demand_share": 0.514,
+    "benefit_share": 0.648,
+    "demand_representation": 1.248,
+    "benefit_representation": 1.574,
     "weight": 1
    },
    {
@@ -1447,10 +1851,10 @@
     "label": "OBC",
     "households": 108.0,
     "household_share": 0.318,
-    "demand_share": 0.247,
-    "benefit_share": 0.286,
-    "demand_representation": 0.778,
-    "benefit_representation": 0.899,
+    "demand_share": 0.261,
+    "benefit_share": 0.19,
+    "demand_representation": 0.821,
+    "benefit_representation": 0.597,
     "weight": 1
    },
    {
@@ -1458,15 +1862,15 @@
     "label": "General",
     "households": 37.0,
     "household_share": 0.109,
-    "demand_share": 0.073,
-    "benefit_share": 0.068,
-    "demand_representation": 0.667,
-    "benefit_representation": 0.628,
+    "demand_share": 0.078,
+    "benefit_share": 0.063,
+    "demand_representation": 0.719,
+    "benefit_representation": 0.577,
     "weight": 1
    }
   ],
-  "index_demands": 0.83,
-  "index_benefits": 0.882,
+  "index_demands": 0.863,
+  "index_benefits": 0.697,
   "weights": {
    "sc": 1,
    "st": 1,
@@ -1476,10 +1880,10 @@
   "landless": {
    "households": 80.0,
    "household_share": 0.235,
-   "benefit_share": 0.166,
-   "representation": 0.704
+   "benefit_share": 0.271,
+   "representation": 1.153
   },
-  "landless_marginal_benefit_share": 0.652,
+  "landless_marginal_benefit_share": 0.718,
   "matches": [
    {
     "id": "NR-1",
@@ -1564,16 +1968,40 @@
     "settlement": "Pahartola",
     "how": "name",
     "benefit_kind": "common"
+   },
+   {
+    "id": "F-1",
+    "settlement": "Pahartola",
+    "how": "name",
+    "benefit_kind": "common"
+   },
+   {
+    "id": "F-2",
+    "settlement": "Bhalsumbha",
+    "how": "name",
+    "benefit_kind": "common"
+   },
+   {
+    "id": "L-1",
+    "settlement": "Dumaria",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "L-2",
+    "settlement": "Dumaria",
+    "how": "name",
+    "benefit_kind": "land"
    }
   ],
   "unmatched": 0
  },
  "women": {
-  "individual_demands": 5,
-  "female": 3,
-  "share": 0.6,
+  "individual_demands": 6,
+  "female": 4,
+  "share": 0.667,
   "about": "Reported only: the share of individual demands whose beneficiary's gender is female. Community demands do not record gender. There is no equity index on this dimension."
  },
- "library_version": "0.5.9",
- "knowledge_version_pack": "0.5.7"
+ "library_version": "0.5.11",
+ "knowledge_version_pack": "0.5.8"
 }

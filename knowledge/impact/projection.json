@@ -1,6 +1,6 @@
 {
- "_about": "Impact projection of Commons Connect works: crude per-site estimates of recharge, drought-protected area, households, income and plantation carbon, summed by village, with a runoff-cap check per micro-watershed and a caste-based equity index. Read by seft/impact/projection.py (seft.cli project, core_seft Session.project). Every constant gives its value, unit, basis (norm, literature, empirical, programme choice, definition or SEFT assumption) and sources (knowledge/impact/references.json, knowledge/sources.json). Expressions use the syntax of the other knowledge files. The atlas's Commons Connect view shows all of it on the Impact projection tab; docs/report/SEFT-impact-projection.md is the addendum report.",
- "version": "0.1.0",
+ "_about": "Impact projection of Commons Connect works: crude per-site estimates of recharge, drought-protected area, households, income and carbon (plantations, forests and commons), summed by village, with a runoff-cap check per micro-watershed and a caste-based equity index. Read by seft/impact/projection.py (seft.cli project, core_seft Session.project). Every constant gives its value, unit, basis (norm, literature, empirical, programme choice, definition or SEFT assumption) and sources (knowledge/impact/references.json, knowledge/sources.json). Expressions use the syntax of the other knowledge files. The atlas's Commons Connect view shows all of it on the Impact projection tab; docs/report/SEFT-impact-projection.md is the addendum report.",
+ "version": "0.2.0",
  "layer": "Ex-ante, outcome layer: projections of what the works should deliver, not measured changes. Additionality (comparison with untreated places) and ex-post assessment are separate modules.",
  "metrics": [
   {
@@ -50,6 +50,18 @@
    "label": "Area under plantation",
    "unit": "ha",
    "about": "The form's area, or surviving trees ÷ density."
+  },
+  {
+   "id": "forest_ha",
+   "label": "Forest and commons protected or restored",
+   "unit": "ha",
+   "about": "Forest patches: the largest area among the activities planned for the patch."
+  },
+  {
+   "id": "kitchen_garden_ha",
+   "label": "Kitchen gardens",
+   "unit": "ha",
+   "about": "Livelihood form: area of kitchen gardens (acres, converted)."
   }
  ],
  "constants": {
@@ -637,6 +649,72 @@
    "basis": "assumption",
    "sources": [],
    "group": "plantation"
+  },
+  "forest_tco2_ha": {
+   "value": 4.0,
+   "unit": "t CO₂ per ha per year",
+   "label": "Carbon in protected or restored forest",
+   "about": "KPI calculator: tropical forests sequester 4-5 t CO₂ per hectare per year; the calculator takes 4, over 20 years of protection.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "forest"
+  },
+  "grassland_tco2_ha": {
+   "value": 1.5,
+   "unit": "t CO₂ per ha per year",
+   "label": "Carbon in restored grassland",
+   "about": "KPI calculator: grasslands sequester 1.5-2 t CO₂ per hectare per year; the calculator takes 1.5.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "forest"
+  },
+  "forest_income_ha": {
+   "value": 12500,
+   "unit": "₹ per ha per year",
+   "label": "Income from protected forest or commons",
+   "about": "KPI calculator: NTFP and livestock benefits from better protection, the mean of ₹15,000 (NTFP, Odisha) and ₹10,000 (grazing land, Rajasthan). Used for forest activities other than NTFP and grazing management.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "forest"
+  },
+  "ntfp_income_ha": {
+   "value": 15000,
+   "unit": "₹ per ha per year",
+   "label": "Income from NTFP management",
+   "about": "KPI calculator: NTFP in Odisha, ₹15,000 per hectare per year.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "forest"
+  },
+  "grazing_income_ha": {
+   "value": 10000,
+   "unit": "₹ per ha per year",
+   "label": "Income from grazing land",
+   "about": "KPI calculator: grazing lands in Rajasthan, ₹10,000 per hectare per year.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "forest"
+  },
+  "hh_per_forest_ha": {
+   "value": 5,
+   "unit": "households per ha",
+   "label": "Households per hectare of forest",
+   "about": "KPI calculator: 5 households benefit per hectare of forest or commons restored. Used when the form gives no estimated number of beneficiary households.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "forest"
   }
  },
  "variables": {
@@ -1645,6 +1723,87 @@
    }
   },
   "growth": "Carbon held by a surviving tree t years after planting: stock(t) = S_max × f(t), f(t) = (1 − e^(−k t))^c (Chapman-Richards), with k = −ln(1 − 0.9^(1/c)) / t_mature so that the stock reaches 90% of S_max at t_mature, and S_max = rate × t_mature / 0.9, where rate is the species' mean sequestration per tree over its first t_mature years (the per-hectare rates of field studies are such means). Sequestration in year t is stock(t + 1) − stock(t): slow at first, fastest at about a third of t_mature, slowing towards maturity."
+ },
+ "forest": {
+  "about": "Forest Patch – Planning Form (Word draft, not yet an ODK form): for one forest patch, the activities the community plans, each with its own area. The activities of one patch overlap on the same land, so the patch counts the largest area among them, not their sum. Protected or restored forest sequesters forest_tco2_ha and earns forest_income_ha, except the area under NTFP management, which earns ntfp_income_ha; a patch whose only area-based activity is grazing management is taken as grassland or commons (grassland_tco2_ha, grazing_income_ha). The benefits hold for the horizon as long as protection continues; they do not decay. Households: the form's estimated number of beneficiary households, otherwise hh_per_forest_ha per hectare. Forest works are common-pool benefits.",
+  "activities": {
+   "anr": {
+    "label": "Assisted Natural Regeneration (ANR)",
+    "area": "Area proposed for ANR (ha)",
+    "kind": "restoration"
+   },
+   "fire": {
+    "label": "Forest fire prevention / management",
+    "area": "Fire-prone area proposed to be protected (ha)",
+    "kind": "protection",
+    "extra": "New fire line and fire line requiring maintenance (m): recorded, not quantified"
+   },
+   "cutting": {
+    "label": "Protection from illegal tree cutting",
+    "area": "Area proposed for protection (ha)",
+    "kind": "protection"
+   },
+   "grazing": {
+    "label": "Grazing management",
+    "area": "Area proposed for grazing management (ha)",
+    "kind": "grazing"
+   },
+   "fencing": {
+    "label": "Boundary protection / fencing",
+    "area": null,
+    "kind": "protection",
+    "extra": "Length requiring protection or fencing (m): no area, so not quantified on its own"
+   },
+   "habitat": {
+    "label": "Wildlife habitat improvement",
+    "area": "Area proposed for habitat improvement (ha)",
+    "kind": "restoration"
+   },
+   "invasive": {
+    "label": "Removal / management of invasive species",
+    "area": "Area proposed for treatment / removal (ha)",
+    "kind": "restoration"
+   },
+   "sacred_grove": {
+    "label": "Protection of sacred groves",
+    "area": "Area proposed for protection / restoration (ha)",
+    "kind": "protection"
+   },
+   "restoration": {
+    "label": "Native species planting / forest restoration",
+    "area": "Area proposed for restoration / plantation (ha)",
+    "kind": "restoration"
+   },
+   "ntfp": {
+    "label": "Sustainable NTFP management",
+    "area": "Area proposed for intervention (ha)",
+    "kind": "ntfp"
+   },
+   "patrolling": {
+    "label": "Forest protection / patrolling",
+    "area": "Area proposed to be protected (ha)",
+    "kind": "protection"
+   },
+   "bamboo": {
+    "label": "Bamboo / cane management",
+    "area": "Area proposed for management / regeneration (ha)",
+    "kind": "restoration"
+   },
+   "other": {
+    "label": "Other",
+    "area": "Area proposed (ha)",
+    "kind": "protection"
+   }
+  },
+  "form": "Planning ForestQuestionnaire.docx (Forest Patch – Planning Form)"
+ },
+ "livelihood": {
+  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries. The form records the kind of support asked for, the beneficiary or cluster and, for kitchen gardens only, an area; it records no herd sizes, yields or pond areas. These works are counted as activities: households (the cluster's members, or 1 for an individual demand) and kitchen-garden area. No water, carbon or income is projected for them.",
+  "types": {
+   "livestock": "Livestock",
+   "kitchen_garden": "Kitchen garden",
+   "fisheries": "Fisheries"
+  }
  },
  "timing": {
   "about": "Each work is projected year by year from its completion year (structures) or planting year (plantations) over the horizon. Structures decay exponentially: value(t) = value(0) × 0.5^(t / half-life). Maintenance restores the lost part; its own gain decays the same way. Plantations grow (see plantations).",

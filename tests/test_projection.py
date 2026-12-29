@@ -86,3 +86,16 @@ def test_example_plan_rows():
     rows = works_rows(r)
     assert len(rows) == len(plan['works']) and summary_lines(r)
     assert r['women']['individual_demands'] >= 1
+
+def test_forest_patch_largest_area_and_ntfp_income():
+    w = {'id': 'f', 'work_type': 'Forest', 'activities': [{'activity': 'ANR', 'area_ha': 20}, {'activity': 'Forest fire prevention / management', 'area_ha': 35},
+                                                          {'activity': 'Sustainable NTFP management', 'area_ha': 15}]}
+    r = P().project_work(w, CTX, 3)
+    assert r['forest_ha'] == 35 and r['first_year']['carbon_tco2'] == 140
+    assert r['first_year']['income_inr'] == 15 * 15000 + 20 * 12500 and r['households'] == 175
+    g = P().project_work({'id': 'g', 'work_type': 'Grazing management', 'area_ha': 10, 'beneficiary_hh': 30}, CTX, 2)
+    assert g['grassland'] and g['first_year']['carbon_tco2'] == 15 and g['households'] == 30
+
+def test_livelihood_counted_as_activity():
+    r = P().project_work({'id': 'k', 'work_type': 'Kitchen garden', 'area_acres': 1, 'total_cluster': 12}, CTX, 2)
+    assert r['households'] == 12 and r['first_year']['income_inr'] == 0 and r['kitchen_garden_ha'] > 0.4

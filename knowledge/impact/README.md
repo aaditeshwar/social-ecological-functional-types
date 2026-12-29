@@ -27,7 +27,8 @@ the lined/unlined class in waterbody notes). The atlas's Impact assessment tab d
   definition or assumption, and sources), `variables` (work inputs, MWS context, derived), `families` (the recharge and
   drought-protected-area rules, benefit kind, half-life), `work_types` (Commons Connect names and forms, default
   dimensions in feet, storage, footprint and treated-area expressions), `maintenance`, `plantations` (species, models,
-  growth), `timing`, `runoff_cap`, `aggregation`, `equity`, `context_defaults`, `statements`. Shown on the Commons
+  growth), `forest` (forest-patch activities, area kinds, carbon and income per hectare), `livelihood` (livestock,
+  kitchen gardens, fisheries: counted, not quantified), `timing`, `runoff_cap`, `aggregation`, `equity`, `context_defaults`, `statements`. Shown on the Commons
   Connect view's Impact projection tab; `impact-validate` checks its expressions and sources. Not part of the
   knowledge hash: editing it recomputes nothing.
 * `references.json` — the references cited (id, short, citation, url to a public copy where one exists, doi,
