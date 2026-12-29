@@ -113,6 +113,7 @@ def write_web(records, villages, clusters, meta, K, cfg, outdir, geom_path=None)
             for uid, e in g['mws'].items():
                 mwsgeom.setdefault(uid, e)
             for v in g['vill']:
+                if v[0] is None: continue      # a village outline with no census id (some tehsils' layers have them)
                 vill_xy[int(v[0])] = (v[2], v[3])
         dshape = unary_union([s.buffer(0.002) for s in shapes]).buffer(-0.002) if shapes else None
         outline = encode_geom(dshape, 0.003) if dshape is not None else ''
