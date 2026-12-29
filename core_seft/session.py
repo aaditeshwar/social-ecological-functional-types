@@ -70,6 +70,13 @@ def fieldsheet(kind, *, state, district, tehsil=None, uid=None, out=None, answer
                                atlas_url=atlas_url, extra=extra)
 
 
+def project(works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True):
+    if _DEFAULT is None:
+        configure()
+    return _DEFAULT.project(works, settlements, state=state, district=district, horizon=horizon, weights=weights,
+                            fetch=fetch)
+
+
 def data(kind, *, state, district, tehsil=None, id=None, uid=None, answers=None, fetch=True, recompute=False,
          detail=False):
     if _DEFAULT is None:
@@ -878,6 +885,56 @@ class Session:
         if as_ not in FORMATS:
             raise ValueError(f'as_ must be one of {FORMATS}, not {as_!r}')
         return as_
+
+    def project(self, works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True):
+        """Impact projection of Commons Connect works (ex-ante): recharge, drought-protected area, households,
+        income and plantation carbon per work and year, village totals, the runoff-cap check per micro-watershed
+        and the caste-based equity index. See seft/impact/projection.py for the work and settlement fields and
+        knowledge/impact/projection.json for every rule and constant.
+
+        works: list of dicts, one per form submission (work_type, dimensions in feet, lat, lon, year, ...).
+        settlements: list of dicts from the settlement form (name, lat, lon, household counts by caste, landless).
+        state=, district= apply to works that do not carry their own. Each work's location is placed in the MWS of
+        the cache that holds it (its landscape context); a maintenance work also takes the area of the CoRE Stack
+        waterbody whose bounds hold it, unless wb_area_ha is given. horizon: years (default from the knowledge);
+        weights: equity priority weights, e.g. {'sc': 1.5, 'st': 1.5}."""
+        from seft.impact.projection import Projector, knowledge, _num
+        from .predict import Predictor
+        self._activate()
+        P = Projector(knowledge())
+        contexts, mws_cache, wb_cache, out_works = {}, {}, {}, []
+        keep = ('precip_mean', 'runoff_ratio', 'ctx_aquifer', 'ctx_terrain', 'area_ha', 'swb_frac')
+        for i, w in enumerate(works):
+            w = dict(w); w.setdefault('id', str(i + 1))
+            st, di = w.get('state') or state, w.get('district') or district
+            lat, lon = _num(w.get('lat')), _num(w.get('lon'))
+            if st and di and lat is not None and lon is not None:
+                try:
+                    uid, teh = Predictor(self)._mws_at(st, di, lat, lon)
+                    if uid not in mws_cache:
+                        d = self.data('mws', state=st, district=di, uid=uid, fetch=fetch)
+                        mws_cache[uid] = dict({k: d.get(k) for k in keep}, uid=uid, tehsil=teh)
+                    contexts[str(w['id'])] = mws_cache[uid]
+                    if (w.get('repairs') or w.get('maintenance')) and _num(w.get('wb_area_ha')) is None:
+                        key = (st, di, teh)
+                        if key not in wb_cache:
+                            from seft.util import gs_slug
+                            ts = [t for t in self._tehsils(st, di) if gs_slug(t) == teh or t.lower().replace(' ', '_') == teh] \
+                                or (self._cached_tehsils(st, di, 'waterbody') or [])
+                            wb_cache[key] = [(b.get('bbox'), b) for b in self._score_wb(st, di, ts, fetch=fetch) if b.get('bbox')]
+                        hits = [b for bb, b in wb_cache[key] if bb[0] <= lon <= bb[2] and bb[1] <= lat <= bb[3]]
+                        if hits:
+                            b = min(hits, key=lambda b: b.get('area_ha') or 0)
+                            w['wb_area_ha'] = float(b.get('area_ha') or 0); w['wb_uid'] = str(b.get('wb_id'))
+                except Exception as e:
+                    w.setdefault('_context_error', str(e))
+            out_works.append(w)
+        res = P.project(out_works, settlements, contexts, horizon, weights)
+        for w, r in zip(out_works, res['works']):
+            if w.get('wb_uid'): r['wb_uid'] = w['wb_uid']
+            if w.get('_context_error'): r['flags'].append('location not resolved: ' + w['_context_error'])
+        res['library_version'] = self.library_version; res['knowledge_version_pack'] = self.knowledge_version
+        return res
 
     def fieldsheet(self, kind, *, state, district, tehsil=None, uid=None, out=None, answers=None, fetch=True,
                    optional=False, community=True, atlas_url=None, extra=None):

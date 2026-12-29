@@ -1,0 +1,88 @@
+"""Impact projection (seft/impact/projection.py, knowledge/impact/projection.json)."""
+import json, math
+from seft.impact.projection import Projector, project, works_rows, summary_lines
+from seft.util import ROOT, load_json
+
+CTX = {'uid': 'm1', 'precip_mean': 961, 'runoff_ratio': 0.14, 'ctx_aquifer': 'alluvium', 'ctx_terrain': 'plain',
+       'area_ha': 1300, 'swb_frac': 0.005}
+
+def P():
+    return Projector()
+
+def test_knowledge_complete():
+    K = P().K
+    refs = {r['id'] for r in load_json(ROOT / 'knowledge' / 'impact' / 'references.json')['references']}
+    for cid, c in K['constants'].items():
+        assert {'value', 'unit', 'label', 'about', 'basis', 'sources'} <= set(c), cid
+        assert c['basis'] in ('norm', 'literature', 'empirical', 'programme', 'definition', 'assumption'), cid
+        assert set(c['sources']) <= refs, cid
+    fams = {f['id'] for f in K['families']}
+    for t in K['work_types']:
+        assert t['family'] in fams, t['id']
+    for s in K['plantations']['species'].values():
+        assert set(s['sources']) <= refs
+
+def test_every_type_projects():
+    p = P()
+    for t in p.types:
+        r = p.project_work({'id': t['id'], 'work_type': t['cc_names'][0], 'year': 2026}, CTX, 5)
+        assert r['type'] == t['id'] and len(r['series']) == 5
+        assert all(v >= 0 for v in r['first_year'].values())
+
+def test_gec_check_dam():
+    p = P()
+    r = p.project_work({'id': 'cd', 'work_type': 'Check dam', 'length_ft': 50, 'height_ft': 5, 'width_ft': 3}, CTX, 3)
+    L, H = 50 * 0.3048, 5 * 0.3048
+    S = L * H * (H / 0.005) / 3
+    assert math.isclose(r['first_year']['recharge_m3'], S * 1.5 * 0.4, rel_tol=1e-3)
+
+def test_decay_and_maintenance():
+    p = P()
+    new = p.project_work({'id': 'a', 'work_type': 'Percolation tank'}, CTX, 11)
+    assert math.isclose(new['series'][10]['recharge_m3'], new['series'][0]['recharge_m3'] / 2, rel_tol=1e-2)
+    rep = p.project_work({'id': 'b', 'work_type': 'Percolation tank', 'repairs': ['Breach_in_embankments']}, CTX, 2)
+    assert rep['kind'] == 'maintenance' and math.isclose(rep['first_year']['recharge_m3'], new['first_year']['recharge_m3'] * 0.25, rel_tol=1e-2)
+    des = p.project_work({'id': 'c', 'work_type': 'Community Pond', 'repairs': ['De_sitling'], 'silt': 'High', 'wb_area_ha': 1}, CTX, 2)
+    assert des['restored_m3'] == 7000.0
+
+def test_plantation_growth_matches_mango_stock():
+    p = P()
+    inc = p.growth_increments(12, 12)
+    assert math.isclose(sum(inc), 0.9, rel_tol=1e-6)
+    r = p.project_work({'id': 'p', 'work_type': 'Plantation', 'species': ['Mango'], 'saplings': 100}, CTX, 12)
+    stock_c = sum(x['carbon_tco2'] for x in r['series']) / (44 / 12)
+    assert math.isclose(stock_c / r['trees_alive'] * 1000, 11 * 12, rel_tol=0.02)     # ~130 kg C per tree at 12 years
+
+def test_wells_have_no_water_and_carry_statement():
+    r = project([{'id': 'w', 'work_type': 'Well', 'demand_type': 'Individual_demand'}], contexts={'w': CTX})
+    assert r['works'][0]['first_year']['recharge_m3'] == 0 and 'wells_canals' in r['statements']
+    assert r['works'][0]['households'] == 1
+
+def test_runoff_cap_warns_not_scales():
+    ctx = dict(CTX, area_ha=10, swb_frac=0.2)
+    works = [{'id': str(i), 'work_type': 'Percolation tank'} for i in range(5)]
+    r = project(works, contexts={str(i): ctx for i in range(5)})
+    cap = r['runoff_cap'][0]
+    assert cap['warning'] and 'not scaled' in cap['message']
+    one = project(works[:1], contexts={'0': ctx})
+    assert math.isclose(r['village']['first_year']['recharge_m3'], 5 * one['village']['first_year']['recharge_m3'], rel_tol=1e-6)
+
+def test_equity_and_unmatched():
+    S = [dict(name='A', lat=24.0, lon=86.0, number_households=100, count_sc=50, count_st=0, count_obc=50, count_general=0, landless_farmers=20),
+         dict(name='B', lat=24.1, lon=86.1, number_households=100, count_sc=0, count_st=100, count_obc=0, count_general=0, landless_farmers=0)]
+    works = [{'id': '1', 'work_type': 'Check dam', 'settlement': 'a '}, {'id': '2', 'work_type': 'Check dam', 'settlement': 'nowhere'}]
+    r = project(works, S, contexts={'1': CTX, '2': CTX})
+    e = r['equity']
+    assert [m['how'] for m in e['matches']] == ['name', 'unmatched']
+    st = next(g for g in e['groups'] if g['id'] == 'st')
+    assert math.isclose(st['demand_share'], 0.25, rel_tol=1e-6)        # half of the unmatched work, all of B
+    assert e['index_demands'] < 1 and e['landless']['benefit_share'] == 0.0   # check dams are land-based
+    r2 = project(works, S, contexts={'1': CTX, '2': CTX}, weights={'st': 3})
+    assert r2['equity']['weights']['st'] == 3
+
+def test_example_plan_rows():
+    plan = load_json(ROOT / 'examples' / 'projection' / 'godda_plan.json')
+    r = project(plan['works'], plan['settlements'])
+    rows = works_rows(r)
+    assert len(rows) == len(plan['works']) and summary_lines(r)
+    assert r['women']['individual_demands'] >= 1

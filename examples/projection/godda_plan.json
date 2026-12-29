@@ -1,0 +1,229 @@
+{
+ "_about": "Example plan for the impact projection (seft.cli project --works examples/projection/godda_plan.json): Commons Connect works and settlements around MWS 12_318701, Basantrai, Godda (Jharkhand). Locations are real; the works and settlements are illustrative. Field names follow the Commons Connect forms; dimensions in feet, areas in acres.",
+ "state": "Jharkhand",
+ "district": "Godda",
+ "works": [
+  {
+   "id": "NR-1",
+   "work_type": "Check dam",
+   "length_ft": 40,
+   "width_ft": 3,
+   "height_ft": 5,
+   "lat": 24.9452,
+   "lon": 87.184,
+   "year": 2026,
+   "demand_type": "Community_demand",
+   "settlement": "Dumaria"
+  },
+  {
+   "id": "NR-2",
+   "work_type": "Continuous contour trenches (CCT)",
+   "length_ft": 1500,
+   "width_ft": 2,
+   "depth_ft": 2,
+   "lat": 24.953,
+   "lon": 87.17,
+   "year": 2026,
+   "demand_type": "Community_demand",
+   "settlement": "Pahartola"
+  },
+  {
+   "id": "NR-3",
+   "work_type": "Bunding:Contour bunds/ graded bunds",
+   "length_ft": 2500,
+   "width_ft": 4,
+   "height_ft": 2,
+   "lat": 24.944,
+   "lon": 87.188,
+   "year": 2026,
+   "demand_type": "Community_demand",
+   "settlement": "Dumaria"
+  },
+  {
+   "id": "NR-4",
+   "work_type": "Recharge pits",
+   "length_ft": 6,
+   "width_ft": 6,
+   "depth_ft": 6,
+   "count": 10,
+   "lat": 24.949,
+   "lon": 87.179,
+   "year": 2027,
+   "demand_type": "Community_demand",
+   "settlement": ""
+  },
+  {
+   "id": "NI-1",
+   "work_type": "Farm pond",
+   "length_ft": 30,
+   "width_ft": 30,
+   "depth_ft": 10,
+   "lat": 24.941,
+   "lon": 87.186,
+   "year": 2026,
+   "demand_type": "Individual_demand",
+   "gender": "Female",
+   "settlement": "Dumaria tola"
+  },
+  {
+   "id": "NI-2",
+   "work_type": "Farm pond",
+   "length_ft": 40,
+   "width_ft": 40,
+   "depth_ft": 10,
+   "lat": 24.96,
+   "lon": 87.181,
+   "year": 2027,
+   "demand_type": "Individual_demand",
+   "gender": "Male",
+   "settlement": "Bhalsumbha"
+  },
+  {
+   "id": "NI-3",
+   "work_type": "Well",
+   "diameter_ft": 15,
+   "depth_ft": 40,
+   "lat": 24.9475,
+   "lon": 87.1775,
+   "year": 2026,
+   "demand_type": "Individual_demand",
+   "gender": "Male",
+   "settlement": "Pahartola"
+  },
+  {
+   "id": "NI-4",
+   "work_type": "5% model structure",
+   "length_ft": 15,
+   "width_ft": 15,
+   "height_ft": 5,
+   "count": 6,
+   "lat": 24.942,
+   "lon": 87.19,
+   "year": 2026,
+   "demand_type": "Individual_demand",
+   "gender": "Female",
+   "settlement": "Dumaria"
+  },
+  {
+   "id": "M-1",
+   "work_type": "Community Pond",
+   "repairs": [
+    "De_sitling"
+   ],
+   "silt": "High",
+   "lat": 24.947563,
+   "lon": 87.192278,
+   "year": 2026,
+   "demand_type": "Community_demand",
+   "settlement": "Dumaria"
+  },
+  {
+   "id": "M-2",
+   "work_type": "Community Pond",
+   "repairs": [
+    "De_sitling",
+    "Repairing_cracks_or_damage_in_embankments"
+   ],
+   "silt": "Moderate",
+   "lat": 24.948686,
+   "lon": 87.179881,
+   "year": 2027,
+   "demand_type": "Community_demand",
+   "settlement": "Pahartola"
+  },
+  {
+   "id": "M-3",
+   "work_type": "Check dam",
+   "repairs": [
+    "Damage_to_spillway_or_outlet_structure"
+   ],
+   "lat": 24.958,
+   "lon": 87.185,
+   "year": 2026,
+   "demand_type": "Community_demand",
+   "settlement": "Bhalsumbha"
+  },
+  {
+   "id": "P-1",
+   "work_type": "Plantation",
+   "species": [
+    "Mango",
+    "Guava"
+   ],
+   "saplings": 120,
+   "area_acres": 1,
+   "model": "Orchard_development",
+   "lat": 24.945,
+   "lon": 87.182,
+   "year": 2026,
+   "demand_type": "Individual_demand",
+   "gender": "Female",
+   "settlement": "Dumaria"
+  },
+  {
+   "id": "P-2",
+   "work_type": "Plantation",
+   "species": [
+    "Teak",
+    "Bamboo",
+    "Neem"
+   ],
+   "saplings": 600,
+   "model": "Block_plantation",
+   "lat": 24.9545,
+   "lon": 87.1705,
+   "year": 2027,
+   "demand_type": "Community_demand",
+   "settlement": "Pahartola"
+  },
+  {
+   "id": "X-1",
+   "work_type": "Diversion drains",
+   "width_ft": 3,
+   "depth_ft": 2,
+   "lat": 24.95,
+   "lon": 87.175,
+   "year": 2026,
+   "demand_type": "Community_demand",
+   "settlement": "Pahartola"
+  }
+ ],
+ "settlements": [
+  {
+   "name": "Dumaria",
+   "lat": 24.9445,
+   "lon": 87.187,
+   "number_households": 140,
+   "count_sc": 30,
+   "count_st": 55,
+   "count_obc": 45,
+   "count_general": 10,
+   "landless_farmers": 35,
+   "marginal_farmers": 60
+  },
+  {
+   "name": "Pahartola",
+   "lat": 24.952,
+   "lon": 87.173,
+   "number_households": 90,
+   "count_sc": 5,
+   "count_st": 75,
+   "count_obc": 8,
+   "count_general": 2,
+   "landless_farmers": 30,
+   "marginal_farmers": 40
+  },
+  {
+   "name": "Bhalsumbha",
+   "lat": 24.9605,
+   "lon": 87.183,
+   "number_households": 110,
+   "count_sc": 20,
+   "count_st": 10,
+   "count_obc": 55,
+   "count_general": 25,
+   "landless_farmers": 15,
+   "marginal_farmers": 45
+  }
+ ]
+}

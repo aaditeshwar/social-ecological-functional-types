@@ -1,6 +1,6 @@
 {
  "_about": "References cited by the impact assessment (knowledge/impact/settings.json, farmponds.json and the atlas's Impact assessment tab). Each entry: id, short (how it is cited in text), citation, url (a public copy where one exists), doi where known, and what it is used for.",
- "version": "0.1.0",
+ "version": "0.2.0",
  "references": [
   {
    "id": "singh2026desilting",
@@ -104,6 +104,190 @@
    "public": true,
    "used_for": "All data: seasonal water extent of each waterbody per hydrological year, the zone of influence and its cropping, MWS cropping and kharif drought weeks.",
    "short": "CoRE Stack"
+  },
+  {
+   "id": "cgwb_gec2015_guidelines",
+   "short": "CGWB GEC-2015 guidelines",
+   "citation": "Central Ground Water Board. Detailed Guidelines for Implementing the Ground Water Resource Estimation Methodology 2015. Ministry of Water Resources, Government of India (chapters 7, Recharge from tanks and ponds, and 8, Recharge from water conservation structures).",
+   "url": "https://cgwb.gov.in/cgwbpnm/public/uploads/documents/16871635141564318654file.pdf",
+   "public": true,
+   "used_for": "Impact projection: recharge factor 0.4 of gross storage for water conservation structures, split equally between seasons; 1.4 mm/day seepage over 0.6 of the design water spread for tanks and ponds; number of fillings and days to be obtained locally."
+  },
+  {
+   "id": "cgwb_gec2015",
+   "short": "GEC-2015",
+   "citation": "Central Ground Water Board (2017). Report of the Ground Water Resource Estimation Committee (GEC-2015). Ministry of Water Resources, River Development and Ganga Rejuvenation, Government of India.",
+   "url": "https://www.cgwb.gov.in/cgwbpnm/download/340",
+   "public": true,
+   "used_for": "Impact projection: the norms behind the recharge of water conservation structures and of tanks and ponds."
+  },
+  {
+   "id": "cgwb_manual2007",
+   "short": "CGWB 2007",
+   "citation": "Central Ground Water Board (2007). Manual on Artificial Recharge of Ground Water. Ministry of Water Resources, New Delhi.",
+   "url": "https://www.cgwb.gov.in/old_website/documents/Manual%20on%20Artificial%20Recharge%20of%20Ground%20Water.pdf",
+   "public": true,
+   "used_for": "Impact projection: design of recharge pits, shafts, injection wells and sub-surface dykes; specific yield of stream-bed sediments."
+  },
+  {
+   "id": "cgwb_recharge2020",
+   "short": "CGWB 2020",
+   "citation": "Central Ground Water Board (2020). Master Plan for Artificial Recharge to Groundwater in India.",
+   "url": "https://cgwb.gov.in",
+   "public": true,
+   "used_for": "Impact projection: recharge planned on surplus runoff only, the idea behind the runoff cap."
+  },
+  {
+   "id": "gswma_manual2011",
+   "short": "GSWMA 2011",
+   "citation": "Gujarat State Watershed Management Agency (2011). Technical manual for the Integrated Watershed Management Programme (Annexure II).",
+   "url": "https://www.svnit.ac.in",
+   "public": true,
+   "used_for": "Impact projection: layout of contour bunds and trenches (spacing from slope and rainfall)."
+  },
+  {
+   "id": "pradan_inrm",
+   "short": "PRADAN INRM",
+   "citation": "PRADAN. Integrated Natural Resource Management: a handbook for land and water based livelihoods.",
+   "url": "https://www.pradan.net",
+   "public": true,
+   "used_for": "Impact projection: the 5% model (a pit taking about 5% of the field) and the 30x40 model (one pit per 30 × 40 ft upland plot)."
+  },
+  {
+   "id": "dashora2018",
+   "short": "Dashora et al. 2018",
+   "citation": "Dashora Y, Dillon P, Maheshwari B, et al. (2018). A simple method using farmers' measurements applied to estimate check dam recharge in Rajasthan, India. Sustainable Water Resources Management 4: 301-316.",
+   "url": "https://recharge.iah.org/files/2018/09/2018-p301-316-AM-Dashora-et-al-check-dams-India.pdf",
+   "doi": "10.1007/s40899-017-0185-5",
+   "public": true,
+   "used_for": "Impact projection: check dams recharged 2.0 times their combined capacity in an average year and 1.0 times in a dry year (fillings per year)."
+  },
+  {
+   "id": "dashora2019",
+   "short": "Dashora et al. 2019",
+   "citation": "Dashora Y, Dillon P, Maheshwari B, et al. (2019). Hydrologic and cost benefit analysis at local scale of streambed recharge structures in Rajasthan (India) and their value for securing irrigation water supplies. Hydrogeology Journal 27: 1889-1909.",
+   "url": "https://link.springer.com/article/10.1007/s10040-019-01951-y",
+   "doi": "10.1007/s10040-019-01951-y",
+   "public": true,
+   "used_for": "Impact projection: manual desilting raised a check dam's recharge by 84% over the year before (13% at untreated ones); maintenance costs about 2.9% of capital a year."
+  },
+  {
+   "id": "glendenning2012",
+   "short": "Glendenning et al. 2012",
+   "citation": "Glendenning CJ, van Ogtrop FF, Mishra AK, Vervoort RW (2012). Balancing watershed and local scale impacts of rain water harvesting in India: a review. Agricultural Water Management 107: 1-13.",
+   "url": "https://ideas.repec.org/a/eee/agiwat/v107y2012icp1-13.html",
+   "public": true,
+   "used_for": "Impact projection: local recharge gains can come at the expense of downstream users (runoff cap); structures silt up and lose function without maintenance (decay)."
+  },
+  {
+   "id": "alam2022",
+   "short": "Alam et al. 2022",
+   "citation": "Alam MF, McClain ME, Sikka A, Daniel D, Pande S (2022). Benefits, equity, and sustainability of community rainwater harvesting structures: an assessment based on farm scale social survey. Frontiers in Environmental Science 10: 1043896.",
+   "doi": "10.3389/fenvs.2022.1043896",
+   "url": "https://www.frontiersin.org/articles/10.3389/fenvs.2022.1043896",
+   "public": true,
+   "used_for": "Impact projection: benefits of check dams are uneven across farmers, and structures are not sustained without maintenance and clear ownership (equity, decay)."
+  },
+  {
+   "id": "grafton2018",
+   "short": "Grafton et al. 2018",
+   "citation": "Grafton RQ, Williams J, Perry CJ, et al. (2018). The paradox of irrigation efficiency. Science 361(6404): 748-750.",
+   "doi": "10.1126/science.aat9314",
+   "url": "https://doi.org/10.1126/science.aat9314",
+   "public": false,
+   "used_for": "Impact projection: higher irrigation efficiency and access rarely reduce water consumption; the statement on new wells and canals."
+  },
+  {
+   "id": "oweis2006",
+   "short": "Oweis and Hachum 2006",
+   "citation": "Oweis T, Hachum A (2006). Water harvesting and supplemental irrigation for improved water productivity of dry farming systems in West Asia and North Africa. Agricultural Water Management 80(1-3): 57-73.",
+   "doi": "10.1016/j.agwat.2005.07.004",
+   "url": "https://repo.mel.cgiar.org/handle/20.500.11766/7937",
+   "public": true,
+   "used_for": "Impact projection: small supplemental irrigations at critical stages (protective irrigation depth)."
+  },
+  {
+   "id": "crida_farmpond",
+   "short": "Rao et al. 2010",
+   "citation": "Rao KV, Venkateswarlu B, Sahrawat KL, Wani SP, Mishra PK, Dixit S, Reddy KS, Kumar M, Saikia US (eds.) (2010). Rainwater Harvesting and Reuse through Farm Ponds: Experiences, Issues and Strategies. CRIDA and ICRISAT, Hyderabad.",
+   "url": "https://core.ac.uk/download/288308398.pdf",
+   "public": true,
+   "used_for": "Impact projection: farm ponds store runoff for one or two protective irrigations; losses to seepage and evaporation (usable share of storage)."
+  },
+  {
+   "id": "richards1959",
+   "short": "Richards 1959",
+   "citation": "Richards FJ (1959). A flexible growth function for empirical use. Journal of Experimental Botany 10(2): 290-300.",
+   "doi": "10.1093/jxb/10.2.290",
+   "url": "https://doi.org/10.1093/jxb/10.2.290",
+   "public": false,
+   "used_for": "Impact projection: the growth curve of plantations."
+  },
+  {
+   "id": "pienaar1973",
+   "short": "Pienaar and Turnbull 1973",
+   "citation": "Pienaar LV, Turnbull KJ (1973). The Chapman-Richards generalization of Von Bertalanffy's growth model for basal area growth and yield in even-aged stands. Forest Science 19(1): 2-22.",
+   "url": null,
+   "public": false,
+   "used_for": "Impact projection: the Chapman-Richards form (1 − e^(−kt))^c used for tree growth."
+  },
+  {
+   "id": "ipcc2006",
+   "short": "IPCC 2006",
+   "citation": "IPCC (2006). 2006 IPCC Guidelines for National Greenhouse Gas Inventories, Volume 4: Agriculture, Forestry and Other Land Use (2019 Refinement).",
+   "url": "https://www.ipcc-nggip.iges.or.jp/public/2019rf/vol4.html",
+   "public": true,
+   "used_for": "Impact projection: carbon to CO₂ (44/12)."
+  },
+  {
+   "id": "coleman2021",
+   "short": "Coleman et al. 2021",
+   "citation": "Coleman EA, Schultz B, Ramprasad V, et al. (2021). Limited effects of tree planting on forest canopy cover and rural livelihoods in Northern India. Nature Sustainability 4(11).",
+   "doi": "10.1038/s41893-021-00761-z",
+   "url": "https://doi.org/10.1038/s41893-021-00761-z",
+   "public": true,
+   "used_for": "Impact projection: plantation programmes often fail to establish trees (sapling survival)."
+  },
+  {
+   "id": "singh2024carbon",
+   "short": "Singh et al. 2024",
+   "citation": "Singh MK, Yadav SK, Rajput BS, Sharma P (2024). Carbon storage and economic efficiency of fruit-based systems in semi-arid region: a symbiotic approach for sustainable agriculture and climate resilience. Carbon Research 3: 33.",
+   "doi": "10.1007/s44246-024-00114-3",
+   "url": "https://doi.org/10.1007/s44246-024-00114-3",
+   "public": true,
+   "used_for": "Impact projection: guava orchard (6 × 6 m, about seven years) sequestering 2.11 t C/ha/yr; mango agri-horticulture (10 × 10 m, about twelve years) holding 13.0 t C/ha in vegetation; per-tree rates of fruit species."
+  },
+  {
+   "id": "dhyani2016",
+   "short": "Dhyani et al. 2016",
+   "citation": "Dhyani SK, Ram A, Dev I (2016). Potential of agroforestry systems in carbon sequestration in India. Indian Journal of Agricultural Sciences 86(9): 1103-1112.",
+   "url": "https://krishi.icar.gov.in/ohs-2.3.1/index.php/record/view/766309",
+   "public": true,
+   "used_for": "Impact projection: range of tree-component sequestration in Indian agroforestry (0.25-19 t C/ha/yr) for timber, fast-growing and other species."
+  },
+  {
+   "id": "baif_wadi",
+   "short": "BAIF wadi",
+   "citation": "BAIF Development Research Foundation. Wadi (agri-horti-forestry) model: about 0.4 ha (1 acre) of 50-60 grafted fruit trees of 2-3 species with forestry trees on the boundary; mango at 10 × 10 m, cashew and amla at 7 × 7 m. Described in LEISA India and the MoEFCC SLEM best-practice flyer on the wadi system.",
+   "url": "https://www.leisaindia.org/?p=4985",
+   "public": true,
+   "used_for": "Impact projection: spacing of mango and cashew; typical mixed plantation of a few species split evenly."
+  },
+  {
+   "id": "nabard_cashew",
+   "short": "NABARD cashew model",
+   "citation": "NABARD. Model profile for 1.0 ha cashew cultivation (spacing 7.5 × 7.5 m, 175 plants/ha).",
+   "url": "https://agritech.tnau.ac.in/banking/nabard_pdf/Plantation%20and%20Horticulture/2.%20Cashewnut_Cultivation.pdf",
+   "public": true,
+   "used_for": "Impact projection: cashew planting density."
+  },
+  {
+   "id": "kpi_calculator",
+   "short": "KPI calculator",
+   "citation": "CoRE Stack / ACT4D (2026). Stewardship Sustainability: KPIs and Milestones (KPI calculator), worksheet \"KPI calculator\". Internal.",
+   "url": null,
+   "public": false,
+   "used_for": "Impact projection: 400 mm of water per hectare for rabi; base income ₹10,000 per acre; 25% income gain from drought protection; 2.5 acres per hectare and per household."
   }
  ]
 }

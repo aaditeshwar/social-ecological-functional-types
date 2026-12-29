@@ -64,6 +64,27 @@ def farmpond_errors(N, warns):
     errs += panel_errors(N, key='fp_panel', fn='fpT')
     return errs
 
+def projection_errors():
+    """knowledge/impact/projection.json: sources cited, families and expressions that compile."""
+    errs = []
+    pp = knowledge_dir() / 'impact' / 'projection.json'
+    if not pp.exists(): return ['knowledge/impact/projection.json is missing']
+    P = load_json(pp)
+    refs = {r['id'] for r in load_json(knowledge_dir() / 'impact' / 'references.json')['references']}
+    cited = [x for c in P['constants'].values() for x in c.get('sources', [])] + [x for f in P['families'] for x in f.get('sources', [])] + \
+            [x for s in P['plantations']['species'].values() for x in s.get('sources', [])] + [x for v in P.get('statement_sources', {}).values() for x in v]
+    for c in sorted(set(cited) - refs): errs.append(f'projection.json cites "{c}", not in references.json')
+    fams = {f['id'] for f in P['families']}
+    exprs = [r for f in P['families'] for r in f['rules'].values()] + [v['expr'] for v in P['variables'].values() if v.get('expr')] + \
+            [t[k] for t in P['work_types'] for k in ('storage', 'area', 'treated') if t.get(k)] + list(P['maintenance']['restore'].values()) + \
+            [P['runoff_cap'][k] for k in ('existing', 'runoff', 'cap')]
+    for e in exprs:
+        try: compile_expr(e)
+        except Exception as x: errs.append(f'projection.json: {x}')
+    for t in P['work_types']:
+        if t['family'] not in fams: errs.append(f'projection.json work type {t["id"]}: unknown family {t["family"]}')
+    return errs
+
 def main(log=print):
     errs, warns = [], []
     S = load_json(knowledge_dir() / 'impact' / 'settings.json')
@@ -83,6 +104,7 @@ def main(log=print):
             warns.append(f'notes.json {kind}.main: the last rule should be `true` so every result gets a note')
     errs += panel_errors(N)
     errs += farmpond_errors(N, warns)
+    errs += projection_errors()
     p = REG.IMPACT_CFG / 'locations.json'
     if p.exists():
         for d in load_json(p)['districts']:

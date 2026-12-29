@@ -439,6 +439,18 @@ python -m seft.cli impact-model      # desilting.json.gz from the atlas's desilt
 
 The forest settings (trees, leaf size, folds) are `heterogeneity` in `knowledge/impact/farmponds.json`.
 
+## Impact projection of planned works
+
+`project(works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True)` (0.5.10+) projects Commons Connect works ex-ante: increased recharge, drought-protected area, households, income and plantation carbon, per work and year, with village totals, a runoff-cap warning per micro-watershed and a caste-based equity index on demands and benefits. Each work's location is placed in its micro-watershed (landscape context); a maintenance work also takes the area of the CoRE Stack waterbody whose bounds hold it.
+
+```python
+r = core_seft.project([{"work_type": "Check dam", "length_ft": 40, "height_ft": 5, "lat": 24.945, "lon": 87.184, "year": 2026}],
+                      state="Jharkhand", district="Godda")
+r["works"][0]["first_year"]      # {'recharge_m3': ..., 'protect_ha': ..., 'income_inr': ...}
+```
+
+Fields of works and settlements, and the result: [impact_projection.md](impact_projection.md). Rules and constants: `knowledge/impact/projection.json`; method and citations: [report/SEFT-impact-projection.md](report/SEFT-impact-projection.md).
+
 ## Knowledge packs
 
 Tehsils fetched on demand are listed in `data_dir/index.json` under their district with the role `coverage`: they are scored with the published pools in the knowledge pack (`pools.json`, whose `provenance` names the districts and tehsils the pools were computed over and when their data were fetched) and never change them. The atlas's own location roles (`pools`, `groundtruth`, `coverage`), the example tehsils kept in git and the `fetch` / `run` commands and their options are described in one place in the README, "Data and commands".

@@ -2841,7 +2841,7 @@ function ccEnvWs(m,d,R,ask){
 /* ---------- Commons Connect: the field visit, emulated (knowledge/commons_connect.json) ---------- */
 const CC={tab:"visit"};
 try{const t=localStorage.getItem("cc_tab"); if(t) CC.tab=t;}catch(e){}
-const CCTABS=[["visit","Field visit"],["forms","Forms"],["method","Methodology"]];
+const CCTABS=[["visit","Field visit"],["forms","Forms"],["projection","Impact projection"],["method","Methodology"]];
 let CCANS={}; try{CCANS=JSON.parse(localStorage.getItem("cc_answers")||"{}")||{}}catch(e){CCANS={}}
 function ccSave(){try{localStorage.setItem("cc_answers",JSON.stringify(CCANS))}catch(e){}}
 const ccForm=id=>CCD.forms.find(f=>f.id===id);
@@ -2909,6 +2909,7 @@ async function renderCC(){
   $("#asub").textContent=atlasSub();
   if(CC.tab==="forms") return ccRenderForms(m);
   if(CC.tab==="method") return ccRenderMethod(m);
+  if(CC.tab==="projection") return ccRenderProjection(m);
   return ccRenderVisit(m);}
 function ccRenderVisit(m){
   /* the watershed map and pickers (same selection as the Watersheds atlas); the visit runs below them */
@@ -3086,6 +3087,97 @@ function ccRenderMethod(m){
       <li><b>Conditions.</b> ${esc(P.env)}</li></ul>
     <h3>Answers</h3><p>Answers are kept in this browser. Answers that match an atlas question are applied at once, so the system mix, the stresses, the scores and the suggested work types change as the visit goes on. The same answers appear in the Watersheds and Waterbodies atlases. Save them as JSON to use with <code>python -m seft.cli assess</code> or <code>wb-assess</code>.</p>
     <p class="note">The scores are also written by <code>python -m seft.cli priority</code> (seft/priority.py), from the data alone, to <code>data/computed/priority/&lt;district&gt;.csv</code>.</p></div></div>`;}
+
+/* ---------- impact projection of Commons Connect works (knowledge/impact/projection.json, seft/impact/projection.py) ---------- */
+let PRJ=null, PRJREF=null;
+async function prjLoad(){
+  if(PRJ) return;
+  const get=async names=>{for(const n of names){try{const r=await fetch(new URL(n,location.href).href); if(r.ok) return await r.json();}catch(e){}} return null;};
+  PRJ=await get(["../knowledge/impact/projection.json","projection.json","knowledge/impact/projection.json"]);
+  PRJREF=await get(["../knowledge/impact/references.json","impact_references.json","knowledge/impact/references.json"]);}
+const PRJ_BASIS={norm:"Official norm",literature:"Literature",empirical:"From data",programme:"Programme choice",definition:"Definition",assumption:"SEFT assumption"};
+const PRJ_FORMS={"NRM_form_propose_new_recharge_structure_V1.0.0.xlsx":"New recharge","NRM_form_Agri_Screen_V1.0.0.xlsx":"New irrigation","PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx":"Surface-water maintenance","Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx":"Recharge maintenance","Propose_Maintenance_on_Existing_Irrigation_Structures_V1.1.1.xlsx":"Irrigation maintenance"};
+function prjForm(f){const k=PRJ_FORMS[f]; return k?`<span title="${esc(f)}">${esc(k)}</span>`:esc(f.replace(/\.docx.*/," spec (not in the XLSForm)"));}
+function prjExact(v){return typeof v==="number"?String(+v.toPrecision(4)):esc(String(v));}
+function prjNum(v){if(typeof v!=="number") return esc(String(v)); const a=Math.abs(v); return a!==0&&(a<0.01)?v.toPrecision(2):(+v.toFixed(a<1?3:a<100?2:0)).toLocaleString("en-IN");}
+function prjExpr(src){
+  if(src==null) return "";
+  const C=PRJ.constants, V=PRJ.variables;
+  return String(src).split(/([A-Za-z_][A-Za-z0-9_]*)/).map((p,i)=>{
+    if(i%2===0) return esc(p);
+    if(C[p]) return `<a href="#pc_${p}" data-jump="pc_${p}" class="mono" title="${esc(C[p].label)}: ${prjNum(C[p].value)} ${esc(C[p].unit)}">${esc(p)}</a>`;
+    if(V[p]) return `<a href="#pv_${p}" data-jump="pv_${p}" class="mono" title="${esc(V[p].label)} (${esc(V[p].unit)})">${esc(p)}</a>`;
+    return `<span class="mono">${esc(p)}</span>`;}).join("");}
+function prjRefs(ids){
+  const R=Object.fromEntries((PRJREF&&PRJREF.references||[]).map(r=>[r.id,r]));
+  return (ids||[]).map(id=>{const r=R[id]; if(!r) return esc(id); return r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(r.citation)}">${esc(r.short||id)}</a>`:`<span title="${esc(r.citation)}">${esc(r.short||id)}</span>`;}).join("; ");}
+async function ccRenderProjection(m){
+  if(!PRJ){m.innerHTML=`<div class="loading">Loading the impact projection knowledge…</div>`; await prjLoad();}
+  if(!PRJ){m.innerHTML=`<div class="loading"><p><b>knowledge/impact/projection.json did not load.</b></p><p>The page reads it from the repository (<code>../knowledge/impact/projection.json</code>).</p></div>`; return;}
+  const P=PRJ, C=P.constants, V=P.variables, fam=Object.fromEntries(P.families.map(f=>[f.id,f]));
+  const cv=id=>`<a href="#pc_${id}" data-jump="pc_${id}">${prjNum(C[id].value)} ${esc(C[id].unit)}</a>`;
+  const famBlock=f=>{const types=P.work_types.filter(t=>t.family===f.id);
+    return `<div class="block" id="pf_${f.id}"><div class="eyebrow">Family · benefit ${f.kind==="land"?"land-based (landed households)":"common-pool (all households)"}${f.half_life?` · half-life ${cv(f.half_life)}`:""}</div><h3>${esc(f.label)}</h3>
+      <p>${esc(f.about)}</p>
+      <div class="tbl"><table><thead><tr><th>Output</th><th>Rule</th></tr></thead><tbody>
+        <tr><td>Increased recharge (m³/yr)</td><td>${prjExpr(f.rules.recharge)}</td></tr>
+        <tr><td>Drought-protected area (ha)</td><td>${prjExpr(f.rules.protect_ha)}</td></tr></tbody></table></div>
+      ${types.length?`<div class="tbl"><table><thead><tr><th>Work type (Commons Connect)</th><th>Default dimensions (ft)</th><th>Storage S (m³)</th><th>Footprint A / treated T (m²)</th><th>Forms</th></tr></thead><tbody>
+        ${types.map(t=>`<tr id="pt_${t.id}"><td><b>${esc(t.label)}</b>${t.cc_names.filter(n=>n.trim()!==t.label).length?`<br><span class="note">Form: ${t.cc_names.filter(n=>n.trim()!==t.label).map(esc).join(" · ")}</span>`:""}${t.note?`<br><span class="note">${esc(t.note)}</span>`:""}</td>
+          <td>${Object.entries(t.defaults_ft).map(([k,v])=>`${k} ${v}`).join(", ")}</td><td>${t.storage?prjExpr(t.storage):"–"}</td>
+          <td>${t.area?"A = "+prjExpr(t.area):""}${t.area&&t.treated?"<br>":""}${t.treated?"T = "+prjExpr(t.treated):""}${!t.area&&!t.treated?"–":""}</td><td class="note">${t.forms.map(prjForm).join("<br>")}</td></tr>`).join("")}</tbody></table></div>`:""}
+      ${f.sources.length?`<p class="note">Sources: ${prjRefs(f.sources)}</p>`:""}</div>`;};
+  const groups=[["units","Units"],["water","Recharge"],["geometry","Geometry"],["use","Use of water"],["maintenance","Maintenance"],["timing","Timing"],["caps","Runoff cap"],["income","Income and households"],["plantation","Plantations"]];
+  const constTable=g=>{const rows=Object.entries(C).filter(([k,c])=>c.group===g[0]); if(!rows.length) return "";
+    return `<h4>${g[1]}</h4><div class="tbl"><table><thead><tr><th>Constant</th><th>Value</th><th>Basis</th><th>About</th><th>Sources</th></tr></thead><tbody>
+      ${rows.map(([k,c])=>`<tr id="pc_${k}"><td><b>${esc(c.label)}</b><br><span class="mono note">${esc(k)}</span></td><td>${prjExact(c.value)} <span class="note">${esc(c.unit)}</span></td>
+        <td><span class="chip">${esc(PRJ_BASIS[c.basis]||c.basis)}</span></td><td class="note">${esc(c.about)}</td><td class="note">${prjRefs(c.sources)}</td></tr>`).join("")}</tbody></table></div>`;};
+  const varRows=Object.entries(V).map(([k,v])=>`<tr id="pv_${k}"><td><span class="mono">${esc(k)}</span></td><td>${esc(v.label)}</td><td>${esc(v.unit)}</td><td>${esc(v.source)}</td><td class="note">${v.expr?prjExpr(v.expr)+"<br>":""}${v.var?`MWS variable <span class="mono">${esc(v.var)}</span>. `:""}${esc(v.about)}</td></tr>`).join("");
+  const M=P.maintenance, PL=P.plantations, RC=P.runoff_cap, E=P.equity;
+  const sp=Object.entries(PL.species).map(([k,s])=>`<tr><td><b>${esc(k)}</b></td><td>${s.density}</td><td>${s.kgc}</td><td>${s.t_mature}</td><td class="note">${esc(s.note)} ${prjRefs(s.sources)}</td></tr>`).join("");
+  const refs=(PRJREF&&PRJREF.references||[]).filter(r=>JSON.stringify(P).includes('"'+r.id+'"'));
+  m.innerHTML=`<div class="ccwrap"><div class="doc">
+    <h2>Impact projection of Commons Connect works</h2>
+    <p>${esc(P._about.split(" Read by")[0].replace(/^Impact projection of Commons Connect works: c/,"C"))}</p>
+    <div class="block"><h3>Where this sits</h3>
+      <p>${esc(P.layer)} Stewardship reporting tracks three layers: the <b>activities</b> carried out, the <b>outcomes</b> they should deliver (groundwater recharged, area protected, biomass), and <b>additionality</b> against what would have happened anyway. This projection is the outcome layer, before the works are built. SEFT's impact assessment of desilting and new farm ponds (the waterbody atlas's Impact assessment tab) measures additionality after the fact.</p>
+      <ul>${Object.entries(P.statements).map(([k,v])=>`<li>${esc(v)}${P.statement_sources&&P.statement_sources[k]?` (${prjRefs(P.statement_sources[k])})`:""}</li>`).join("")}</ul></div>
+    <div class="block"><h3>Methodology</h3><ol>
+      <li><b>Work type and dimensions.</b> Each Commons Connect submission is matched to a work type by the form's name for it. Dimensions are in feet on the forms and converted to metres; a missing dimension takes the type's default and the work is flagged. Each type belongs to a family whose rules give the outputs.</li>
+      <li><b>Landscape context.</b> The work's location is placed in the micro-watershed (MWS) of the SEFT cache that holds it. Its mean rainfall sets the fillings per year and the days a pond holds water; its runoff (runoff coefficient × rainfall), aquifer and terrain feed the rules. With no MWS, ${esc(P.context_defaults.about.toLowerCase())}</li>
+      <li><b>First-year outputs.</b> Storage S, footprint A and treated area T from the type's geometry; then the family rules give <b>increased recharge</b> and <b>drought-protected area</b>. Recharge is kept separate from <b>reduced withdrawal</b>, which is not projected yet.</li>
+      <li><b>Maintenance.</b> ${esc(M.about)}</li>
+      <li><b>Over time.</b> ${esc(P.timing.about)}</li>
+      <li><b>Plantations.</b> ${esc(PL.about)}</li>
+      <li><b>Households and income.</b> ${esc(P.households_rule)} Income follows the stewardship KPI calculator: recharge ÷ ${cv("rabi_water_m")} gives hectares under a rabi crop at ${cv("income_per_acre")} (${cv("acres_per_ha")}); drought-protected area earns ${cv("drought_income_gain")} of the base income.</li>
+      <li><b>Village totals.</b> ${esc(P.aggregation.about)}</li>
+      <li><b>Runoff cap.</b> ${esc(RC.about)}</li>
+      <li><b>Equity.</b> ${esc(E.about)}</li></ol>
+      <p class="note">Run it with <code>python -m seft.cli project --works plan.json [--settlements settlements.json] [--weights sc=1.5,st=1.5] --csv works.csv</code>, <code>python tools/project_impact.py</code>, or <code>core_seft.project(works, settlements)</code>. The input fields and an example plan are in <span class="mono">docs/impact_projection.md</span> and <span class="mono">examples/projection/</span>; the addendum report with every citation is <span class="mono">docs/report/SEFT-impact-projection.md</span>.</p></div>
+    <h3>Rules by family</h3>${P.families.map(famBlock).join("")}
+    <div class="block" id="pmaint"><h3>Maintenance works</h3><p>${esc(M.about)}</p>
+      <div class="tbl"><table><thead><tr><th>Case</th><th>Restored (S or T)</th></tr></thead><tbody>
+        <tr><td>Desilting a stream barrier or pond (${M.area_families.map(f=>esc(fam[f].label)).join("; ")})</td><td>${prjExpr(M.restore.desilting_area)}</td></tr>
+        <tr><td>Desilting a trench, pit or bund</td><td>${prjExpr(M.restore.desilting_volume)}</td></tr>
+        <tr><td>Any other repair</td><td>${prjExpr(M.restore.repair)} (bunds: ${prjExpr(M.restore.repair_treated)})</td></tr></tbody></table></div>
+      <p class="note">Silt class on the form → depth over the water spread: ${Object.entries(M.silt_depth).map(([k,v])=>`${k} ${cv(v)}`).join(", ")}; share of a trench or pit restored: ${Object.entries(M.silt_fill).map(([k,v])=>`${k} ${cv(v)}`).join(", ")}. Desilting is any repair named ${M.desilting_names.map(x=>`<span class="mono">${esc(x)}</span>`).join(", ")}; when no silt class is given, ${esc(M.default_silt)} is used. The CoRE Stack waterbody whose bounds hold the work's location gives the water-spread area.</p></div>
+    <div class="block" id="pplant"><h3>Plantations</h3><p>${esc(PL.about)}</p><p>${esc(PL.growth)}</p>
+      <div class="tbl"><table><thead><tr><th>Species</th><th>Trees per ha</th><th>Mean kg C per tree per year to maturity</th><th>Years to 90% of stock</th><th>Basis</th></tr></thead><tbody>${sp}</tbody></table></div>
+      <p class="note">Models: ${Object.values(PL.models).map(x=>`<b>${esc(x.label)}</b>: ${esc(x.note)}`).join(" ")} Survival ${cv("sapling_survival")}; carbon to CO₂ ${cv("c_to_co2")}.</p></div>
+    <div class="block" id="pcap"><h3>Runoff cap (warning)</h3><p>${esc(RC.about)}</p>
+      <ul><li>Existing structures: ${prjExpr(RC.existing)}</li><li>Annual runoff: ${prjExpr(RC.runoff)}</li><li>Cap: ${prjExpr(RC.cap)}</li></ul></div>
+    <div class="block" id="pequity"><h3>Equity index</h3><p>${esc(E.about)}</p>
+      <ul><li><b>Representation</b> of group g: R<sub>g</sub> = (share of benefits to g) ÷ (share of households in g). <b>Index</b> = Σ w<sub>g</sub> · min(R<sub>g</sub>, 1) ÷ Σ w<sub>g</sub>, from 0 to 1. ${esc(E.weights_about)} Groups: ${E.groups.map(g=>`${esc(g.label)} (<span class="mono">${esc(g.field)}</span>)`).join(", ")}.</li>
+      <li><b>Demands and benefits.</b> On demands each work counts once; on benefits each work counts by its projected income over the horizon.</li>
+      <li><b>Landless.</b> ${esc(E.landless_about)} ${esc(E.land_kind_about)} The landless representation and the landless-plus-marginal share of benefits are reported beside the index.</li>
+      <li><b>Matching works to settlements.</b> ${esc(E.match.about.replace("max_km",E.match.max_km+" km"))} Unmatched works are split equally across all settlements of the plan.</li>
+      <li><b>Women.</b> ${esc(E.women_about)}</li></ul></div>
+    <div class="block" id="pvars"><h3>Variables</h3><div class="tbl"><table><thead><tr><th>Name</th><th>Variable</th><th>Unit</th><th>From</th><th>About</th></tr></thead><tbody>${varRows}</tbody></table></div></div>
+    <div class="block" id="pconst"><h3>Constants</h3><p class="note">Every number the rules use, with its basis: an official norm, the literature, SEFT's own data, a programme choice made with the CoRE Stack team, a definition, or a SEFT assumption to be replaced as field evidence comes in. Edit them in <span class="mono">knowledge/impact/projection.json</span>.</p>${groups.map(constTable).join("")}</div>
+    <div class="block"><h3>References</h3><ol class="note">${refs.map(r=>`<li>${esc(r.citation)}${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener">link</a>`:""}</li>`).join("")}</ol></div>
+  </div></div>`;
+  m.querySelectorAll("[data-jump]").forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById(a.dataset.jump)?.scrollIntoView({block:"center"});});
+}
 
 /* ---------- must-ask scores explained, for the Community questions and Methodology tabs of both atlases ---------- */
 function prMethodBlock(kind){

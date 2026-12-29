@@ -1,0 +1,1730 @@
+{
+ "_about": "Impact projection of Commons Connect works: crude per-site estimates of recharge, drought-protected area, households, income and plantation carbon, summed by village, with a runoff-cap check per micro-watershed and a caste-based equity index. Read by seft/impact/projection.py (seft.cli project, core_seft Session.project). Every constant gives its value, unit, basis (norm, literature, empirical, programme choice, definition or SEFT assumption) and sources (knowledge/impact/references.json, knowledge/sources.json). Expressions use the syntax of the other knowledge files. The atlas's Commons Connect view shows all of it on the Impact projection tab; docs/report/SEFT-impact-projection.md is the addendum report.",
+ "version": "0.1.0",
+ "layer": "Ex-ante, outcome layer: projections of what the works should deliver, not measured changes. Additionality (comparison with untreated places) and ex-post assessment are separate modules.",
+ "metrics": [
+  {
+   "id": "recharge_m3",
+   "label": "Increased recharge",
+   "unit": "m³/yr",
+   "about": "Extra groundwater recharge in a year. The VWBA line \"increased recharge\"."
+  },
+  {
+   "id": "demand_reduction_m3",
+   "label": "Reduced withdrawal",
+   "unit": "m³/yr",
+   "about": "Water saved by demand-side changes. Not projected yet: Commons Connect does not record demand-side works (request Q4). Reported apart from recharge, never summed into it."
+  },
+  {
+   "id": "protect_ha",
+   "label": "Drought-protected area",
+   "unit": "ha",
+   "about": "Area that gets protective irrigation or in-field moisture in a kharif dry spell. Summed across works (no union: new structures have no zone of influence yet)."
+  },
+  {
+   "id": "households",
+   "label": "Households benefiting",
+   "unit": "households",
+   "about": "The form's number of beneficiary households where given (request Q2), otherwise drought-protected hectares × hh_per_protected_ha. Summed across works."
+  },
+  {
+   "id": "income_inr",
+   "label": "Income gain",
+   "unit": "₹/yr",
+   "about": "KPI calculator: recharge brings area under a rabi crop (recharge ÷ rabi_water_m) at the base income, and drought-protected area earns drought_income_gain of the base income. Summed across works."
+  },
+  {
+   "id": "carbon_tco2",
+   "label": "Carbon sequestered",
+   "unit": "t CO₂/yr",
+   "about": "Plantations: surviving trees × species rate × growth curve × 44/12."
+  },
+  {
+   "id": "trees_alive",
+   "label": "Trees alive",
+   "unit": "trees",
+   "about": "Saplings × survival."
+  },
+  {
+   "id": "plantation_ha",
+   "label": "Area under plantation",
+   "unit": "ha",
+   "about": "The form's area, or surviving trees ÷ density."
+  }
+ ],
+ "constants": {
+  "ft_m": {
+   "value": 0.3048,
+   "unit": "m per ft",
+   "label": "Feet to metres",
+   "about": "Commons Connect asks dimensions in feet; every rule works in metres.",
+   "basis": "definition",
+   "sources": [],
+   "group": "units"
+  },
+  "acre_ha": {
+   "value": 0.404686,
+   "unit": "ha per acre",
+   "label": "Acres to hectares",
+   "about": "Areas on the forms (acres) are converted with the exact factor.",
+   "basis": "definition",
+   "sources": [],
+   "group": "units"
+  },
+  "acres_per_ha": {
+   "value": 2.5,
+   "unit": "acres per ha",
+   "label": "Acres in a hectare (KPI calculator)",
+   "about": "The stewardship KPI calculator rounds 1 ha to 2.5 acres (exactly 2.471). Kept so that income figures match the calculator.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "units"
+  },
+  "wcs_recharge_factor": {
+   "value": 0.4,
+   "unit": "share of gross storage",
+   "label": "Recharge factor of water conservation structures",
+   "about": "GEC-2015: annual recharge from percolation tanks, check dams and nala bunds is gross storage (capacity × number of fillings) × 0.4, split equally between the monsoon and non-monsoon seasons.",
+   "basis": "norm",
+   "sources": [
+    "cgwb_gec2015",
+    "cgwb_gec2015_guidelines"
+   ],
+   "group": "water"
+  },
+  "tank_seepage_m_day": {
+   "value": 0.0014,
+   "unit": "m per day",
+   "label": "Seepage from tanks and ponds",
+   "about": "GEC-2015: recharge from tanks and ponds is 0.0014 m (1.4 mm) per day over the average water-spread area, for the days the water stands, where field studies are not available.",
+   "basis": "norm",
+   "sources": [
+    "cgwb_gec2015",
+    "cgwb_gec2015_guidelines"
+   ],
+   "group": "water"
+  },
+  "tank_spread_factor": {
+   "value": 0.6,
+   "unit": "share of design water spread",
+   "label": "Average water spread of a tank",
+   "about": "GEC-2015: the average water-spread area can be taken as 0.6 times the designed water-spread area.",
+   "basis": "norm",
+   "sources": [
+    "cgwb_gec2015_guidelines"
+   ],
+   "group": "water"
+  },
+  "wet_days_arid": {
+   "value": 90,
+   "unit": "days",
+   "label": "Days with water in a pond: under 750 mm rainfall",
+   "about": "Days a pond or tank holds water in a year, used with the GEC-2015 seepage rate. GEC-2015 says the days are to be obtained locally; these bands are a SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_gec2015_guidelines"
+   ],
+   "group": "water"
+  },
+  "wet_days_semiarid": {
+   "value": 120,
+   "unit": "days",
+   "label": "Days with water in a pond: 750-1200 mm rainfall",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_gec2015_guidelines"
+   ],
+   "group": "water"
+  },
+  "wet_days_humid": {
+   "value": 150,
+   "unit": "days",
+   "label": "Days with water in a pond: over 1200 mm rainfall",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_gec2015_guidelines"
+   ],
+   "group": "water"
+  },
+  "fillings_arid": {
+   "value": 1.0,
+   "unit": "fillings per year",
+   "label": "Fillings per year: under 750 mm rainfall",
+   "about": "How many times a structure fills in a year. GEC-2015 leaves the number to local data (it can be a fraction, or more than one). Farmer measurements at four check dams in hard-rock Rajasthan put recharge at 1.0 times their capacity in a dry year and 2.0 times in an average year; the bands are a SEFT assumption informed by that study.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_gec2015_guidelines",
+    "dashora2018"
+   ],
+   "group": "water"
+  },
+  "fillings_semiarid": {
+   "value": 1.5,
+   "unit": "fillings per year",
+   "label": "Fillings per year: 750-1200 mm rainfall",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [
+    "dashora2018"
+   ],
+   "group": "water"
+  },
+  "fillings_humid": {
+   "value": 2.0,
+   "unit": "fillings per year",
+   "label": "Fillings per year: over 1200 mm rainfall",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [
+    "dashora2018"
+   ],
+   "group": "water"
+  },
+  "subsurface_recharge_factor": {
+   "value": 0.8,
+   "unit": "share of volume per event",
+   "label": "Recharge per filling of pits, shafts and injection wells",
+   "about": "Pits, soakage pits, recharge shafts and injection wells pass water straight to the sub-soil with little evaporation, so a higher share of each filling recharges than the 0.4 of open structures. SEFT assumption; the CGWB manual describes these structures but gives no factor.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_manual2007"
+   ],
+   "group": "water"
+  },
+  "runoff_events": {
+   "value": 4,
+   "unit": "events per year",
+   "label": "Runoff events that fill a trench or pit",
+   "about": "Number of runoff events in a year that fill in-situ structures (trenches, pits, 5% and 30x40 pits). SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "water"
+  },
+  "trench_infiltration": {
+   "value": 0.9,
+   "unit": "share",
+   "label": "Share of trench water that infiltrates",
+   "about": "Trenches lose little to evaporation between events. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "water"
+  },
+  "bund_runoff_capture": {
+   "value": 0.5,
+   "unit": "share of runoff",
+   "label": "Share of field runoff that bunds hold back",
+   "about": "Contour, graded, stone and farm bunds hold back part of the runoff from the treated field so that it soaks in. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "water"
+  },
+  "dyke_reach_m": {
+   "value": 200,
+   "unit": "m",
+   "label": "Stream reach held by a sub-surface dyke",
+   "about": "Length of stream bed upstream of a sub-surface dyke whose sand and gravel hold the extra groundwater. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_manual2007"
+   ],
+   "group": "water"
+  },
+  "dyke_specific_yield": {
+   "value": 0.15,
+   "unit": "share",
+   "label": "Specific yield of stream-bed sand and gravel",
+   "about": "Drainable porosity of the stream-bed sediments behind a dyke. SEFT assumption within the range the CGWB manual gives for sands and gravels.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_manual2007"
+   ],
+   "group": "water"
+  },
+  "wedge_factor": {
+   "value": 0.3333333333333333,
+   "unit": "share",
+   "label": "Water held behind a stream barrier",
+   "about": "A barrier of height H on a bed of slope s holds a wedge about H/s long; the water is taken as length × H × (H/s) / 3. Geometry.",
+   "basis": "definition",
+   "sources": [],
+   "group": "geometry"
+  },
+  "porous_factor": {
+   "value": 0.5,
+   "unit": "share",
+   "label": "Storage of porous barriers",
+   "about": "Loose boulder, rock-fill and gabion structures leak through; they are taken to hold half of a solid barrier of the same size. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "geometry"
+  },
+  "pond_shape_factor": {
+   "value": 0.6,
+   "unit": "share of L × W × D",
+   "label": "Volume of a dug pond or tank",
+   "about": "Side slopes reduce the volume of a dug pond below length × width × depth. SEFT assumption (a pond with 1.5:1 side slopes and these proportions holds about 0.6 of the box).",
+   "basis": "assumption",
+   "sources": [],
+   "group": "geometry"
+  },
+  "bed_slope_plain": {
+   "value": 0.005,
+   "unit": "m per m",
+   "label": "Stream-bed slope: plains",
+   "about": "Used for the backwater of check dams, gully plugs and boulder structures, from the MWS terrain class. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "geometry"
+  },
+  "bed_slope_undulating": {
+   "value": 0.015,
+   "unit": "m per m",
+   "label": "Stream-bed slope: undulating",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "geometry"
+  },
+  "bed_slope_hilly": {
+   "value": 0.03,
+   "unit": "m per m",
+   "label": "Stream-bed slope: hilly",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "geometry"
+  },
+  "bund_spacing_m": {
+   "value": 30,
+   "unit": "m",
+   "label": "Spacing of field bunds",
+   "about": "Distance between contour, graded, stone and farm bunds where the form gives no spacing or area treated. SEFT assumption; manuals set the vertical interval from slope and rainfall.",
+   "basis": "assumption",
+   "sources": [
+    "gswma_manual2011"
+   ],
+   "group": "geometry"
+  },
+  "trench_spacing_m": {
+   "value": 10,
+   "unit": "m",
+   "label": "Spacing of trench lines",
+   "about": "Distance between lines of CCT, SCT, WAT and trench-cum-bund where the form gives none. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "gswma_manual2011"
+   ],
+   "group": "geometry"
+  },
+  "plot_30_40_ha": {
+   "value": 0.011148,
+   "unit": "ha",
+   "label": "Area of a 30x40 plot",
+   "about": "A 30 × 40 ft plot (111.5 m²), each with its own pit.",
+   "basis": "definition",
+   "sources": [
+    "pradan_inrm"
+   ],
+   "group": "geometry"
+  },
+  "five_pct_field_factor": {
+   "value": 20,
+   "unit": "field area per pit area",
+   "label": "Field served by a 5% pit",
+   "about": "The 5% model pit takes about 5% of the field it serves, so the field is 20 times the pit area.",
+   "basis": "definition",
+   "sources": [
+    "pradan_inrm"
+   ],
+   "group": "geometry"
+  },
+  "protective_depth_m": {
+   "value": 0.1,
+   "unit": "m",
+   "label": "Water for protective irrigation",
+   "about": "Two protective irrigations of 50 mm each in a kharif dry spell. Supplemental irrigation of 30-50 mm per application at critical stages is the usual practice for rainfed crops.",
+   "basis": "literature",
+   "sources": [
+    "oweis2006",
+    "crida_farmpond"
+   ],
+   "group": "use"
+  },
+  "pond_usable_fraction": {
+   "value": 0.6,
+   "unit": "share of storage",
+   "label": "Pond water left for irrigation",
+   "about": "Share of a pond's storage still there for irrigation after evaporation and seepage. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "crida_farmpond"
+   ],
+   "group": "use"
+  },
+  "gw_use_fraction": {
+   "value": 0.7,
+   "unit": "share of recharge",
+   "label": "Recharge pumped for protective irrigation",
+   "about": "Share of the extra recharge that downstream wells pump back for protective irrigation. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "use"
+  },
+  "well_protect_ha": {
+   "value": 1.0,
+   "unit": "ha",
+   "label": "Area a new well protects",
+   "about": "Area a new dug well gives protective irrigation to. SEFT assumption; the well's water benefit itself is not counted (see the statement on new wells and canals).",
+   "basis": "assumption",
+   "sources": [],
+   "group": "use"
+  },
+  "silt_depth_low": {
+   "value": 0.05,
+   "unit": "m",
+   "label": "Silt removed: Low",
+   "about": "Depth of silt removed over the water-spread area when the form says the silt is Low. 25th percentile of desilted volume ÷ water-spread area in the ATECF desilting registry (1,093 records over 0.05 ha).",
+   "basis": "empirical",
+   "sources": [
+    "singh2026desilting"
+   ],
+   "group": "maintenance"
+  },
+  "silt_depth_moderate": {
+   "value": 0.2,
+   "unit": "m",
+   "label": "Silt removed: Moderate",
+   "about": "Median of the same ratio (0.18 m), rounded.",
+   "basis": "empirical",
+   "sources": [
+    "singh2026desilting"
+   ],
+   "group": "maintenance"
+  },
+  "silt_depth_high": {
+   "value": 0.7,
+   "unit": "m",
+   "label": "Silt removed: High",
+   "about": "75th percentile of the same ratio (0.72 m), rounded.",
+   "basis": "empirical",
+   "sources": [
+    "singh2026desilting"
+   ],
+   "group": "maintenance"
+  },
+  "silt_fill_low": {
+   "value": 0.25,
+   "unit": "share of design volume",
+   "label": "Trench or pit volume restored: Low silt",
+   "about": "Share of the design volume of a trench, pit or bund that desilting restores, by the silt class on the form. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "maintenance"
+  },
+  "silt_fill_moderate": {
+   "value": 0.5,
+   "unit": "share of design volume",
+   "label": "Trench or pit volume restored: Moderate silt",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "maintenance"
+  },
+  "silt_fill_high": {
+   "value": 0.75,
+   "unit": "share of design volume",
+   "label": "Trench or pit volume restored: High silt",
+   "about": "As above.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "maintenance"
+  },
+  "repair_fraction": {
+   "value": 0.25,
+   "unit": "share of design function",
+   "label": "Function restored by a repair",
+   "about": "A repair other than desilting (breach, cracks, spillway, inlet or outlet, lining, erosion) restores this share of the structure's design storage or treated area. SEFT assumption; manual desilting of a Rajasthan check dam raised its recharge by 84% over the year before, against 13% at untreated ones.",
+   "basis": "assumption",
+   "sources": [
+    "dashora2019"
+   ],
+   "group": "maintenance"
+  },
+  "half_life_storage": {
+   "value": 10,
+   "unit": "years",
+   "label": "Half-life: storage structures",
+   "about": "Years for a check dam, tank, pond or boulder structure to lose half its function to silting and wear without maintenance. SEFT assumption; field studies report rapid silting and neglect of maintenance once projects end.",
+   "basis": "assumption",
+   "sources": [
+    "glendenning2012",
+    "alam2022",
+    "dashora2019"
+   ],
+   "group": "timing"
+  },
+  "half_life_insitu": {
+   "value": 5,
+   "unit": "years",
+   "label": "Half-life: trenches and bunds",
+   "about": "Trenches fill and bunds erode faster. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "glendenning2012"
+   ],
+   "group": "timing"
+  },
+  "half_life_subsurface": {
+   "value": 4,
+   "unit": "years",
+   "label": "Half-life: pits, shafts and injection wells",
+   "about": "Filters and pits clog with fine silt. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "cgwb_manual2007"
+   ],
+   "group": "timing"
+  },
+  "half_life_dyke": {
+   "value": 20,
+   "unit": "years",
+   "label": "Half-life: sub-surface dykes",
+   "about": "A buried wall changes slowly. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "timing"
+  },
+  "half_life_access": {
+   "value": 15,
+   "unit": "years",
+   "label": "Half-life: wells",
+   "about": "Wells keep giving access to water unless they dry or collapse. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "timing"
+  },
+  "horizon_years": {
+   "value": 10,
+   "unit": "years",
+   "label": "Projection horizon",
+   "about": "Years projected from the completion year when the call does not give one.",
+   "basis": "programme",
+   "sources": [],
+   "group": "timing"
+  },
+  "growth_shape": {
+   "value": 3,
+   "unit": "—",
+   "label": "Shape of the growth curve",
+   "about": "Exponent c of the Chapman-Richards curve (1 − e^(−k t))^c; c = 3 gives the usual sigmoid of tree growth.",
+   "basis": "literature",
+   "sources": [
+    "richards1959",
+    "pienaar1973"
+   ],
+   "group": "timing"
+  },
+  "runoff_cap_hard_rock": {
+   "value": 0.5,
+   "unit": "share of MWS runoff",
+   "label": "Runoff that structures may capture: hard rock",
+   "about": "Above this share of a micro-watershed's annual runoff, the structures in it (existing and new) are flagged: downstream users and streams depend on the rest, and hard-rock aquifers have little room. Programme choice, set with the CoRE Stack team; reported as a warning, never used to scale results.",
+   "basis": "programme",
+   "sources": [
+    "glendenning2012",
+    "cgwb_recharge2020"
+   ],
+   "group": "caps"
+  },
+  "runoff_cap_alluvium": {
+   "value": 0.7,
+   "unit": "share of MWS runoff",
+   "label": "Runoff that structures may capture: alluvium",
+   "about": "As above, for alluvial aquifers.",
+   "basis": "programme",
+   "sources": [
+    "glendenning2012",
+    "cgwb_recharge2020"
+   ],
+   "group": "caps"
+  },
+  "existing_depth_m": {
+   "value": 1.0,
+   "unit": "m",
+   "label": "Depth of existing water bodies",
+   "about": "Mean depth used to turn the surface-water share of an MWS (CoRE Stack) into the storage of existing structures for the runoff cap. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "core_stack"
+   ],
+   "group": "caps"
+  },
+  "rabi_water_m": {
+   "value": 0.4,
+   "unit": "m",
+   "label": "Water for a rabi crop",
+   "about": "KPI calculator: 400 mm of water per hectare for rabi cultivation; water saved or recharged brings this much area under a second crop.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "income"
+  },
+  "income_per_acre": {
+   "value": 10000,
+   "unit": "₹ per acre per year",
+   "label": "Base farm income",
+   "about": "KPI calculator: base income of ₹10,000 per acre.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "income"
+  },
+  "drought_income_gain": {
+   "value": 0.25,
+   "unit": "share of base income",
+   "label": "Income gain from drought protection",
+   "about": "KPI calculator: drought protection raises beneficiary income by 25%.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "income"
+  },
+  "hh_per_protected_ha": {
+   "value": 1.0,
+   "unit": "households per ha",
+   "label": "Households per protected hectare",
+   "about": "KPI calculator: 2.5 acres (1 ha) per household. Used when the form gives no number of beneficiary households.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "income"
+  },
+  "c_to_co2": {
+   "value": 3.6666666666666665,
+   "unit": "t CO₂ per t C",
+   "label": "Carbon to CO₂",
+   "about": "Ratio of molecular weights.",
+   "basis": "definition",
+   "sources": [
+    "ipcc2006"
+   ],
+   "group": "plantation"
+  },
+  "sapling_survival": {
+   "value": 0.6,
+   "unit": "share",
+   "label": "Sapling survival",
+   "about": "Share of planted saplings alive at maturity. SEFT assumption; large planting programmes in India often report far lower survival.",
+   "basis": "assumption",
+   "sources": [
+    "coleman2021"
+   ],
+   "group": "plantation"
+  },
+  "boundary_spacing_m": {
+   "value": 3,
+   "unit": "m",
+   "label": "Spacing of boundary trees",
+   "about": "One row of trees 3 m apart along a field boundary, used only to turn saplings into an area when the form gives none. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "plantation"
+  }
+ },
+ "variables": {
+  "L": {
+   "label": "Length",
+   "unit": "m",
+   "source": "work",
+   "about": "Length on the form (feet) × ft_m; the type default when missing."
+  },
+  "W": {
+   "label": "Width",
+   "unit": "m",
+   "source": "work",
+   "about": "Width on the form (feet) × ft_m; the type default when missing."
+  },
+  "H": {
+   "label": "Height",
+   "unit": "m",
+   "source": "work",
+   "about": "Height on the form (feet) × ft_m; the type default when missing."
+  },
+  "D": {
+   "label": "Depth",
+   "unit": "m",
+   "source": "work",
+   "about": "Depth on the form (feet) × ft_m; the type default when missing."
+  },
+  "DIA": {
+   "label": "Diameter",
+   "unit": "m",
+   "source": "work",
+   "about": "Diameter on the form (feet) × ft_m; the type default when missing."
+  },
+  "spacing": {
+   "label": "Spacing between lines",
+   "unit": "m",
+   "source": "work",
+   "about": "Spacing of bunds or trench lines (feet on the requested form field); bund_spacing_m or trench_spacing_m when missing."
+  },
+  "treated_area": {
+   "label": "Area treated",
+   "unit": "ha",
+   "source": "work",
+   "about": "Area treated, when the form gives it (acres, converted); otherwise length × spacing."
+  },
+  "wb_area": {
+   "label": "Water-spread area of the waterbody",
+   "unit": "ha",
+   "source": "CoRE Stack",
+   "about": "Area of the CoRE Stack waterbody that holds the work's location (maintenance works), or as given in the call."
+  },
+  "silt_class": {
+   "label": "Amount of silt",
+   "unit": "Low / Moderate / High",
+   "source": "work",
+   "about": "The form's \"Amount of silt\" answer where desilting is chosen."
+  },
+  "silt_volume": {
+   "label": "Volume of silt to be removed",
+   "unit": "m³",
+   "source": "work",
+   "about": "Requested form field (Q3); when given it replaces the silt-class depth × area."
+  },
+  "precip": {
+   "label": "Rainfall (mean)",
+   "unit": "mm/yr",
+   "source": "MWS",
+   "var": "precip_mean",
+   "about": "Mean annual rainfall of the MWS that holds the work."
+  },
+  "runoff_mm": {
+   "label": "Runoff (mean)",
+   "unit": "mm/yr",
+   "source": "MWS",
+   "expr": "runoff_ratio * precip_mean",
+   "about": "Runoff coefficient × mean rainfall of the MWS."
+  },
+  "aquifer": {
+   "label": "Aquifer",
+   "unit": "hard_rock / alluvium",
+   "source": "MWS",
+   "var": "ctx_aquifer",
+   "about": "Aquifer context of the MWS (alluvium, or hard rock for the rest)."
+  },
+  "terrain": {
+   "label": "Terrain",
+   "unit": "plain / undulating / hilly",
+   "source": "MWS",
+   "var": "ctx_terrain",
+   "about": "Terrain context of the MWS."
+  },
+  "mws_area": {
+   "label": "MWS area",
+   "unit": "ha",
+   "source": "MWS",
+   "var": "area_ha",
+   "about": "Area of the MWS."
+  },
+  "swb_frac": {
+   "label": "Surface-water share of the MWS",
+   "unit": "share",
+   "source": "MWS",
+   "var": "swb_frac",
+   "about": "Mean share of the MWS under surface water (CoRE Stack), used for the storage of existing structures in the runoff cap."
+  },
+  "fillings": {
+   "label": "Fillings per year",
+   "unit": "per year",
+   "source": "derived",
+   "expr": "fillings_arid if precip < 750 else (fillings_semiarid if precip < 1200 else fillings_humid)",
+   "about": "From rainfall bands."
+  },
+  "wet_days": {
+   "label": "Days with water",
+   "unit": "days",
+   "source": "derived",
+   "expr": "wet_days_arid if precip < 750 else (wet_days_semiarid if precip < 1200 else wet_days_humid)",
+   "about": "From rainfall bands."
+  },
+  "bed_slope": {
+   "label": "Stream-bed slope",
+   "unit": "m per m",
+   "source": "derived",
+   "expr": "bed_slope_hilly if terrain == 'hilly' else (bed_slope_undulating if terrain == 'undulating' else bed_slope_plain)",
+   "about": "From the terrain class."
+  },
+  "S": {
+   "label": "Storage",
+   "unit": "m³",
+   "source": "derived",
+   "about": "Storage of the structure (new work: its type's storage rule; maintenance: the storage restored)."
+  },
+  "A": {
+   "label": "Water-spread or footprint area",
+   "unit": "m²",
+   "source": "derived",
+   "about": "Footprint of a pond or tank (L × W), or the CoRE Stack water-spread area for maintenance."
+  },
+  "T": {
+   "label": "Area treated",
+   "unit": "m²",
+   "source": "derived",
+   "about": "Area treated by bunds or trenches: the area given, or length × spacing."
+  }
+ },
+ "families": [
+  {
+   "id": "wcs",
+   "label": "Stream barriers (water conservation structures)",
+   "kind": "land",
+   "about": "Barriers across streams and gullies that hold runoff and let it recharge the aquifer: check dams, percolation tanks, rock-fill dams, loose boulder structures and earthen gully plugs. Recharge follows the GEC-2015 norm for water conservation structures; downstream wells pump part of it back for protective irrigation.",
+   "rules": {
+    "recharge": "S * fillings * wcs_recharge_factor",
+    "protect_ha": "S * fillings * wcs_recharge_factor * gw_use_fraction / protective_depth_m / 10000"
+   },
+   "half_life": "half_life_storage",
+   "sources": [
+    "cgwb_gec2015_guidelines",
+    "dashora2018"
+   ]
+  },
+  {
+   "id": "pond",
+   "label": "Ponds and tanks used for irrigation",
+   "kind": "land",
+   "about": "Dug ponds and tanks whose water is lifted for protective irrigation: farm ponds, community ponds, large waterbodies (maintenance), 5% and 30x40 model pits. The stored water gives protective irrigation; seepage from the bed recharges the aquifer at the GEC-2015 rate for tanks and ponds.",
+   "rules": {
+    "recharge": "A * tank_spread_factor * tank_seepage_m_day * wet_days",
+    "protect_ha": "S * pond_usable_fraction / protective_depth_m / 10000"
+   },
+   "half_life": "half_life_storage",
+   "sources": [
+    "cgwb_gec2015_guidelines",
+    "oweis2006"
+   ]
+  },
+  {
+   "id": "trench",
+   "label": "Trenches",
+   "kind": "common",
+   "about": "Contour trenches (CCT, SCT, WAT) and trench-cum-bund networks on slopes and commons. Each trench fills with every runoff event; the water infiltrates. Recharge cannot exceed the runoff of the area the trenches treat.",
+   "rules": {
+    "recharge": "min(S * runoff_events * trench_infiltration, runoff_mm / 1000 * T)",
+    "protect_ha": "0"
+   },
+   "half_life": "half_life_insitu",
+   "sources": [
+    "gswma_manual2011"
+   ]
+  },
+  {
+   "id": "bund",
+   "label": "Field bunds",
+   "kind": "land",
+   "about": "Contour, graded, stone and farm bunds on farmland. They hold back part of the field runoff so it soaks in, and keep moisture in the field: the treated field counts as drought-protected.",
+   "rules": {
+    "recharge": "T * runoff_mm / 1000 * bund_runoff_capture",
+    "protect_ha": "T / 10000"
+   },
+   "half_life": "half_life_insitu",
+   "sources": [
+    "gswma_manual2011"
+   ]
+  },
+  {
+   "id": "subsurface",
+   "label": "Pits, shafts and injection wells",
+   "kind": "common",
+   "about": "Recharge pits, soakage pits, recharge shafts and injection wells take runoff straight into the sub-soil or aquifer. Each fills with every runoff event.",
+   "rules": {
+    "recharge": "S * runoff_events * subsurface_recharge_factor",
+    "protect_ha": "0"
+   },
+   "half_life": "half_life_subsurface",
+   "sources": [
+    "cgwb_manual2007"
+   ]
+  },
+  {
+   "id": "infield",
+   "label": "In-field pits (5% and 30x40 models)",
+   "kind": "land",
+   "about": "Pits dug in each field (5% model) or each 30x40 ft upland plot. The pit fills with each runoff event and recharges; the field or plot it serves counts as drought-protected.",
+   "rules": {
+    "recharge": "S * runoff_events * subsurface_recharge_factor",
+    "protect_ha": "T / 10000"
+   },
+   "half_life": "half_life_insitu",
+   "sources": [
+    "pradan_inrm"
+   ]
+  },
+  {
+   "id": "dyke",
+   "label": "Sub-surface dykes",
+   "kind": "common",
+   "about": "A buried wall across a stream bed holds groundwater in the sand and gravel upstream. The extra water held is the reach × depth × width of the bed × specific yield, refilled each year.",
+   "rules": {
+    "recharge": "L * D * dyke_reach_m * dyke_specific_yield",
+    "protect_ha": "L * D * dyke_reach_m * dyke_specific_yield * gw_use_fraction / protective_depth_m / 10000"
+   },
+   "half_life": "half_life_dyke",
+   "sources": [
+    "cgwb_manual2007"
+   ]
+  },
+  {
+   "id": "access",
+   "label": "Wells (irrigation access)",
+   "kind": "land",
+   "about": "A new well gives access to groundwater but adds no water. It counts towards drought-protected area only; its water is not counted, because wells and canals can raise total withdrawal (see the statement on new wells and canals).",
+   "rules": {
+    "recharge": "0",
+    "protect_ha": "well_protect_ha"
+   },
+   "half_life": "half_life_access",
+   "sources": [
+    "grafton2018"
+   ]
+  },
+  {
+   "id": "none",
+   "label": "Not quantified",
+   "kind": "common",
+   "about": "Works the projection does not quantify: drainage and diversion channels (no length on the form; they move water rather than store it) and canals (no length).",
+   "rules": {
+    "recharge": "0",
+    "protect_ha": "0"
+   },
+   "half_life": null,
+   "sources": []
+  }
+ ],
+ "work_types": [
+  {
+   "id": "check_dam",
+   "label": "Check dam",
+   "family": "wcs",
+   "cc_names": [
+    "Check dam"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 50,
+    "W": 3,
+    "H": 5
+   },
+   "storage": "L * H * (H / bed_slope) * wedge_factor",
+   "area": null,
+   "treated": null,
+   "note": "Length is across the stream; the water backs up a wedge H / bed slope long."
+  },
+  {
+   "id": "percolation_tank",
+   "label": "Percolation tank",
+   "family": "wcs",
+   "cc_names": [
+    "Percolation tank"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 100,
+    "W": 100,
+    "D": 6
+   },
+   "storage": "L * W * D * pond_shape_factor",
+   "area": null,
+   "treated": null,
+   "note": ""
+  },
+  {
+   "id": "rock_fill_dam",
+   "label": "Rock fill dam",
+   "family": "wcs",
+   "cc_names": [
+    "Rock fill dam"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 30,
+    "W": 4,
+    "H": 4
+   },
+   "storage": "L * H * (H / bed_slope) * wedge_factor * porous_factor",
+   "area": null,
+   "treated": null,
+   "note": "The form asks no length (request F1); the default is used."
+  },
+  {
+   "id": "loose_boulder",
+   "label": "Loose boulder structure",
+   "family": "wcs",
+   "cc_names": [
+    "Loose boulder structure"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 20,
+    "W": 3,
+    "H": 3
+   },
+   "storage": "L * H * (H / bed_slope) * wedge_factor * porous_factor",
+   "area": null,
+   "treated": null,
+   "note": "The form asks no height; the default is used."
+  },
+  {
+   "id": "gully_plug",
+   "label": "Earthen gully plug",
+   "family": "wcs",
+   "cc_names": [
+    "Earthen gully plug"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 15,
+    "W": 3,
+    "H": 3
+   },
+   "storage": "L * H * (H / bed_slope) * wedge_factor",
+   "area": null,
+   "treated": null,
+   "note": ""
+  },
+  {
+   "id": "farm_pond",
+   "label": "Farm pond",
+   "family": "pond",
+   "cc_names": [
+    "Farm pond"
+   ],
+   "forms": [
+    "NRM_form_Agri_Screen_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Irrigation_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 33,
+    "W": 33,
+    "D": 10
+   },
+   "storage": "L * W * D * pond_shape_factor",
+   "area": "L * W",
+   "treated": null,
+   "note": "Taken as unlined; a lined pond adds no seepage recharge."
+  },
+  {
+   "id": "community_pond",
+   "label": "Community pond",
+   "family": "pond",
+   "cc_names": [
+    "Community Pond"
+   ],
+   "forms": [
+    "NRM_form_Agri_Screen_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Irrigation_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 100,
+    "W": 100,
+    "D": 8
+   },
+   "storage": "L * W * D * pond_shape_factor",
+   "area": "L * W",
+   "treated": null,
+   "note": "The XLSForm asks height, the Word spec depth (request F3); either is read as depth."
+  },
+  {
+   "id": "large_waterbody",
+   "label": "Large water body",
+   "family": "pond",
+   "cc_names": [
+    "Large water body"
+   ],
+   "forms": [
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 300,
+    "W": 200,
+    "D": 10
+   },
+   "storage": "L * W * D * pond_shape_factor",
+   "area": "L * W",
+   "treated": null,
+   "note": "Maintenance only; the CoRE Stack water-spread area is used where the work falls in a waterbody."
+  },
+  {
+   "id": "five_pct",
+   "label": "5% model structure",
+   "family": "infield",
+   "cc_names": [
+    "5% model structure",
+    "5% Model structure"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 15,
+    "W": 15,
+    "H": 5
+   },
+   "storage": "L * W * H",
+   "area": null,
+   "treated": "L * W * five_pct_field_factor",
+   "note": "The pit serves a field 20 times its area."
+  },
+  {
+   "id": "model_30_40",
+   "label": "30-40 model structure",
+   "family": "infield",
+   "cc_names": [
+    "30-40 model structure",
+    "30-40 Model structure"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 6,
+    "W": 6,
+    "H": 3
+   },
+   "storage": "L * W * H",
+   "area": null,
+   "treated": "plot_30_40_ha * 10000",
+   "note": "Each structure serves one 30 × 40 ft plot."
+  },
+  {
+   "id": "cct",
+   "label": "Continuous contour trenches (CCT)",
+   "family": "trench",
+   "cc_names": [
+    "Continuous contour trenches (CCT)"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 330,
+    "W": 2,
+    "D": 2
+   },
+   "storage": "L * W * D",
+   "area": null,
+   "treated": "L * spacing",
+   "note": "Length is the total length of trench."
+  },
+  {
+   "id": "sct",
+   "label": "Staggered contour trenches (SCT)",
+   "family": "trench",
+   "cc_names": [
+    "Staggered Contour trenches(SCT)"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 330,
+    "W": 2,
+    "D": 2
+   },
+   "storage": "L * W * D",
+   "area": null,
+   "treated": "L * spacing",
+   "note": ""
+  },
+  {
+   "id": "wat",
+   "label": "Water absorption trenches (WAT)",
+   "family": "trench",
+   "cc_names": [
+    "Water absorption trenches(WAT)"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 330,
+    "W": 3,
+    "D": 3
+   },
+   "storage": "L * W * D",
+   "area": null,
+   "treated": "L * spacing",
+   "note": ""
+  },
+  {
+   "id": "tcb",
+   "label": "Trench cum bund network",
+   "family": "trench",
+   "cc_names": [
+    "Trench cum bund network"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 330,
+    "W": 5,
+    "D": 1
+   },
+   "storage": "L * W * D",
+   "area": null,
+   "treated": "L * spacing",
+   "note": ""
+  },
+  {
+   "id": "contour_bund",
+   "label": "Contour / graded bunds",
+   "family": "bund",
+   "cc_names": [
+    "Bunding:Contour bunds/ graded bunds"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 330,
+    "W": 4,
+    "H": 2
+   },
+   "storage": null,
+   "area": null,
+   "treated": "L * spacing",
+   "note": "The form's field names are swapped (request F4); length and width are read by label."
+  },
+  {
+   "id": "stone_bund",
+   "label": "Stone bunding",
+   "family": "bund",
+   "cc_names": [
+    "Stone bunding"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 330,
+    "W": 2,
+    "H": 2
+   },
+   "storage": null,
+   "area": null,
+   "treated": "L * spacing",
+   "note": ""
+  },
+  {
+   "id": "farm_bund",
+   "label": "Farm bund",
+   "family": "bund",
+   "cc_names": [
+    "Farm bund"
+   ],
+   "forms": [
+    "NRM_form_Agri_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Irrigation_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 330,
+    "W": 4,
+    "H": 2
+   },
+   "storage": null,
+   "area": null,
+   "treated": "L * spacing",
+   "note": ""
+  },
+  {
+   "id": "recharge_pit",
+   "label": "Recharge pit",
+   "family": "subsurface",
+   "cc_names": [
+    "Recharge pits"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "L": 6,
+    "W": 6,
+    "D": 6
+   },
+   "storage": "L * W * D",
+   "area": null,
+   "treated": null,
+   "note": ""
+  },
+  {
+   "id": "soakage_pit",
+   "label": "Soakage pit",
+   "family": "subsurface",
+   "cc_names": [
+    "Sokage pits",
+    "Soakage pits"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "W": 4,
+    "D": 4
+   },
+   "storage": "W * W * D",
+   "area": null,
+   "treated": null,
+   "note": "The form asks width and depth; the pit is taken as square."
+  },
+  {
+   "id": "recharge_shaft",
+   "label": "Recharge shaft",
+   "family": "subsurface",
+   "cc_names": [
+    "Recharge Shaft",
+    "Recharge shaft"
+   ],
+   "forms": [
+    "Propose New Recharge Structure.docx (request F6)"
+   ],
+   "defaults_ft": {
+    "DIA": 4,
+    "D": 30
+   },
+   "storage": "3.14159 / 4 * DIA * DIA * D",
+   "area": null,
+   "treated": null,
+   "note": ""
+  },
+  {
+   "id": "injection_well",
+   "label": "Injection well",
+   "family": "subsurface",
+   "cc_names": [
+    "Injection Well",
+    "Injection well"
+   ],
+   "forms": [
+    "Propose New Recharge Structure.docx (request F6)"
+   ],
+   "defaults_ft": {
+    "DIA": 1,
+    "D": 100
+   },
+   "storage": "3.14159 / 4 * DIA * DIA * D",
+   "area": null,
+   "treated": null,
+   "note": ""
+  },
+  {
+   "id": "underground_dyke",
+   "label": "Underground dyke",
+   "family": "dyke",
+   "cc_names": [
+    "Underground Dyke",
+    "Underground dyke"
+   ],
+   "forms": [
+    "Propose New Recharge Structure.docx (request F6)"
+   ],
+   "defaults_ft": {
+    "L": 60,
+    "W": 2,
+    "D": 10
+   },
+   "storage": null,
+   "area": null,
+   "treated": null,
+   "note": ""
+  },
+  {
+   "id": "well",
+   "label": "Well",
+   "family": "access",
+   "cc_names": [
+    "Well"
+   ],
+   "forms": [
+    "NRM_form_Agri_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Irrigation_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "DIA": 15,
+    "D": 40
+   },
+   "storage": null,
+   "area": null,
+   "treated": null,
+   "note": ""
+  },
+  {
+   "id": "drainage_channel",
+   "label": "Drainage / soakage channels",
+   "family": "none",
+   "cc_names": [
+    "Drainage/soakage channels"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "W": 3,
+    "D": 2
+   },
+   "storage": null,
+   "area": null,
+   "treated": null,
+   "note": "No length on the form (request F1)."
+  },
+  {
+   "id": "diversion_drain",
+   "label": "Diversion drains",
+   "family": "none",
+   "cc_names": [
+    "Diversion drains"
+   ],
+   "forms": [
+    "NRM_form_propose_new_recharge_structure_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "W": 3,
+    "D": 2
+   },
+   "storage": null,
+   "area": null,
+   "treated": null,
+   "note": "No length on the form (request F1)."
+  },
+  {
+   "id": "canal",
+   "label": "Canal",
+   "family": "none",
+   "cc_names": [
+    "Canal"
+   ],
+   "forms": [
+    "NRM_form_Agri_Screen_V1.0.0.xlsx",
+    "PM_Remote_Sensed_Surface_Water_structure_V1.0.0.xlsx / NRM_form_NRM_form_Waterbody_Screen_V1.0.0.xlsx",
+    "Propose_Maintenance_on_Existing_Irrigation_Structures_V1.1.1.xlsx"
+   ],
+   "defaults_ft": {
+    "W": 5,
+    "D": 3
+   },
+   "storage": null,
+   "area": null,
+   "treated": null,
+   "note": "No length on the form (request F2)."
+  }
+ ],
+ "maintenance": {
+  "about": "A maintenance work restores storage or treated area that silting and wear have taken. Desilting restores silt depth × water-spread area (ponds, tanks, stream barriers) or a share of the design volume (trenches, pits, bunds); any other repair restores repair_fraction of the design storage or treated area. The restored part then follows the family rules and decays like a new work. Where the form (request Q3) gives the silt volume, it replaces the estimate.",
+  "desilting_names": [
+   "De_sitling",
+   "De-silting",
+   "Desilting",
+   "De_silting"
+  ],
+  "restore": {
+   "desilting_area": "silt_volume if silt_volume > 0 else silt_depth * (wb_area * 10000 if wb_area > 0 else A)",
+   "desilting_volume": "silt_fill * S",
+   "repair": "repair_fraction * S",
+   "repair_treated": "repair_fraction * T"
+  },
+  "area_families": [
+   "wcs",
+   "pond"
+  ],
+  "silt_depth": {
+   "Low": "silt_depth_low",
+   "Moderate": "silt_depth_moderate",
+   "High": "silt_depth_high"
+  },
+  "silt_fill": {
+   "Low": "silt_fill_low",
+   "Moderate": "silt_fill_moderate",
+   "High": "silt_fill_high"
+  },
+  "default_silt": "Moderate"
+ },
+ "plantations": {
+  "about": "Agrohorticulture form: species (multi-select), total saplings, area (acres) and model. Saplings are split evenly across the species chosen (the form gives no count per species). Each species has a spacing (trees per ha), a mean sequestration rate per tree over its first t_mature years (per-hectare rates of Indian agroforestry studies divided by the planting density) and t_mature. The stock of each tree follows a Chapman-Richards curve from the planting year. No fruit or timber income is projected yet.",
+  "species": {
+   "Mango": {
+    "group": "fruit",
+    "density": 100,
+    "kgc": 11,
+    "t_mature": 12,
+    "note": "10 × 10 m (BAIF wadi spacing). A twelve-year-old mango agri-horticulture system at 10 × 10 m in the Vindhyan region held 13.0 t C/ha in vegetation, about 130 kg C per tree: 11 kg C per tree per year over its first twelve years.",
+    "sources": [
+     "baif_wadi",
+     "singh2024carbon"
+    ]
+   },
+   "Guava": {
+    "group": "fruit",
+    "density": 278,
+    "kgc": 7.5,
+    "t_mature": 8,
+    "note": "6 × 6 m pure orchard (278 trees/ha); a seven-year-old guava orchard in the Vindhyan semi-arid region sequestered 2.11 t C/ha/yr, about 7.5 kg C per tree.",
+    "sources": [
+     "singh2024carbon"
+    ]
+   },
+   "Cashew": {
+    "group": "fruit",
+    "density": 175,
+    "kgc": 10,
+    "t_mature": 10,
+    "note": "7.5 × 7.5 m (175 plants/ha); 1.75 t C/ha/yr. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "nabard_cashew",
+     "baif_wadi",
+     "dhyani2016"
+    ]
+   },
+   "Tamarind": {
+    "group": "fruit",
+    "density": 100,
+    "kgc": 12,
+    "t_mature": 15,
+    "note": "10 × 10 m; slow-growing fruit tree. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016"
+    ]
+   },
+   "Mahua": {
+    "group": "fruit",
+    "density": 100,
+    "kgc": 12,
+    "t_mature": 15,
+    "note": "10 × 10 m; slow-growing tree valued for flowers and seed. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016"
+    ]
+   },
+   "Teak": {
+    "group": "timber",
+    "density": 1100,
+    "kgc": 2.7,
+    "t_mature": 12,
+    "note": "3 × 3 m block planting; 3 t C/ha/yr. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016",
+     "singh2024carbon"
+    ]
+   },
+   "Neem": {
+    "group": "timber",
+    "density": 400,
+    "kgc": 5,
+    "t_mature": 12,
+    "note": "5 × 5 m; 2 t C/ha/yr. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016"
+    ]
+   },
+   "Subabul": {
+    "group": "fast",
+    "density": 2500,
+    "kgc": 1.6,
+    "t_mature": 5,
+    "note": "2 × 2 m fodder and fuelwood rows; 4 t C/ha/yr, cut regularly. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016"
+    ]
+   },
+   "Bamboo": {
+    "group": "fast",
+    "density": 400,
+    "kgc": 8,
+    "t_mature": 6,
+    "note": "5 × 5 m clumps; 3.2 t C/ha/yr. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016"
+    ]
+   },
+   "Moringa": {
+    "group": "fast",
+    "density": 1100,
+    "kgc": 1.5,
+    "t_mature": 4,
+    "note": "3 × 3 m; 1.65 t C/ha/yr, pruned often. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016"
+    ]
+   },
+   "Banana": {
+    "group": "herb",
+    "density": 1600,
+    "kgc": 0,
+    "t_mature": 1,
+    "note": "Herbaceous: replanted every few years, so no lasting carbon is counted.",
+    "sources": []
+   },
+   "Other": {
+    "group": "other",
+    "density": 400,
+    "kgc": 5,
+    "t_mature": 12,
+    "note": "Any species not listed: 2 t C/ha/yr at 400 trees/ha. Rate per hectare: a SEFT pick within the 0.25-19 t C/ha/yr reported for the tree component of Indian agroforestry systems.",
+    "sources": [
+     "dhyani2016"
+    ]
+   }
+  },
+  "models": {
+   "Boundary_plantation": {
+    "label": "Boundary plantation",
+    "area": "line",
+    "note": "Trees in a row along field boundaries; the area is the row length × 3 m."
+   },
+   "Orchard_development": {
+    "label": "Orchard development",
+    "area": "species",
+    "note": "Fruit trees at their own spacing."
+   },
+   "Block_plantation": {
+    "label": "Block plantation",
+    "area": "species",
+    "note": "Trees at their own spacing."
+   },
+   "Silvi_pasture": {
+    "label": "Silvi-pasture",
+    "area": "species",
+    "density_factor": 0.5,
+    "note": "Trees at twice their own spacing, with grass between."
+   },
+   "Homestead_plantation": {
+    "label": "Homestead plantation",
+    "area": "species",
+    "note": "Trees around the homestead."
+   }
+  },
+  "growth": "Carbon held by a surviving tree t years after planting: stock(t) = S_max × f(t), f(t) = (1 − e^(−k t))^c (Chapman-Richards), with k = −ln(1 − 0.9^(1/c)) / t_mature so that the stock reaches 90% of S_max at t_mature, and S_max = rate × t_mature / 0.9, where rate is the species' mean sequestration per tree over its first t_mature years (the per-hectare rates of field studies are such means). Sequestration in year t is stock(t + 1) − stock(t): slow at first, fastest at about a third of t_mature, slowing towards maturity."
+ },
+ "timing": {
+  "about": "Each work is projected year by year from its completion year (structures) or planting year (plantations) over the horizon. Structures decay exponentially: value(t) = value(0) × 0.5^(t / half-life). Maintenance restores the lost part; its own gain decays the same way. Plantations grow (see plantations).",
+  "decay": "value(t) = value(0) * 0.5 ** (t / half_life)"
+ },
+ "runoff_cap": {
+  "about": "For each micro-watershed, the storage of existing structures (surface-water share × MWS area × existing_depth_m × fillings) plus what the new and maintenance works capture (storage × fillings for stream barriers, ponds and pits; recharge for trenches, bunds and dykes) is compared with the MWS annual runoff (runoff_mm × area). Above runoff_cap_hard_rock (hard rock) or runoff_cap_alluvium (alluvium) a warning is reported. Results are never scaled down.",
+  "existing": "swb_frac * mws_area * 10000 * existing_depth_m * fillings",
+  "runoff": "runoff_mm / 1000 * mws_area * 10000",
+  "cap": "runoff_cap_alluvium if aquifer == 'alluvium' else runoff_cap_hard_rock"
+ },
+ "aggregation": {
+  "about": "Village totals are the sums of the works' metrics (no union of areas, households or income; bundled works add up). Each metric is given for the first year and summed over the horizon. Recharge and reduced withdrawal stay separate lines."
+ },
+ "equity": {
+  "about": "Caste-based equity from the settlement form: households by SC, ST, OBC and General in each settlement. A work's benefits are split across groups by its settlement's household shares; a work matched to no settlement has its benefits split equally across all settlements of the plan. Representation of a group = its share of benefits ÷ its share of households (all settlements of the plan). The equity index is the weighted mean of min(representation, 1), so a group that gets more than its share cannot hide one that gets less. It is computed twice: on demands (each work counts once) and on benefits (projected income).",
+  "groups": [
+   {
+    "id": "sc",
+    "label": "SC",
+    "field": "count_sc"
+   },
+   {
+    "id": "st",
+    "label": "ST",
+    "field": "count_st"
+   },
+   {
+    "id": "obc",
+    "label": "OBC",
+    "field": "count_obc"
+   },
+   {
+    "id": "general",
+    "label": "General",
+    "field": "count_general"
+   }
+  ],
+  "weights": {
+   "sc": 1,
+   "st": 1,
+   "obc": 1,
+   "general": 1
+  },
+  "weights_about": "Priority weights of the groups in the index; adjustable in the call. Default 1 for all.",
+  "benefit": "income_inr",
+  "land_kind_about": "Land-based benefits (stream barriers, ponds, bunds, in-field pits, wells, and every individual demand) go to landed households only; common-pool benefits (trenches, pits and shafts, dykes, community and large waterbodies) go to all households including the landless. Landless households are taken to be spread across castes like the settlement, so the caste split is the same for both kinds; the landless share differs.",
+  "common_types": [
+   "community_pond",
+   "large_waterbody"
+  ],
+  "landless_field": "landless_farmers",
+  "landless_about": "The settlement form's \"number of farmers with no land\" is taken as the number of landless households.",
+  "marginal_field": "marginal_farmers",
+  "households_field": "number_households",
+  "match": {
+   "about": "The typed beneficiary settlement is matched to the plan's settlements by name (case, spaces and punctuation ignored, then the closest name with similarity 0.8 or more); a work whose name does not match or is empty takes the nearest settlement within max_km of its location; otherwise it is unmatched.",
+   "min_similarity": 0.8,
+   "max_km": 2.0
+  },
+  "women_about": "Reported only: the share of individual demands whose beneficiary's gender is female. Community demands do not record gender. There is no equity index on this dimension."
+ },
+ "context_defaults": {
+  "about": "Used for a work whose micro-watershed is not known (no location, or no cached MWS holds it); the work is flagged.",
+  "precip_mean": 900,
+  "runoff_ratio": 0.15,
+  "ctx_aquifer": "hard_rock",
+  "ctx_terrain": "undulating",
+  "area_ha": null,
+  "swb_frac": null
+ },
+ "households_rule": "The form's number of beneficiary households where given; else 1 for an individual demand; else drought-protected hectares × hh_per_protected_ha.",
+ "statements": {
+  "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is.",
+  "demand": "Reduced withdrawal (demand-side changes) is not projected: Commons Connect does not yet record demand-side works.",
+  "ex_ante": "These are ex-ante projections from work dimensions and landscape context, not measured outcomes. Finance should not be pegged to them."
+ },
+ "statement_sources": {
+  "wells_canals": [
+   "grafton2018"
+  ]
+ }
+}

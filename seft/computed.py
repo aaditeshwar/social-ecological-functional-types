@@ -153,7 +153,7 @@ def load(p):
 # ------------------------------------------------------------------ stamps
 _HASH = {}
 
-_UNSCORED = {'validation.json'}   # knowledge files no computed result reads: editing them recomputes nothing
+_UNSCORED = {'validation.json', 'projection.json', 'references.json', 'projection.py'}   # files no computed result reads: editing them recomputes nothing
 
 def _tree_hash(folder, pattern):
     """sha1 over the files under folder matching pattern (paths and contents); cached per process by mtimes."""

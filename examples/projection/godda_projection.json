@@ -1,0 +1,1579 @@
+{
+ "works": [
+  {
+   "id": "NR-1",
+   "work_type": "Check dam",
+   "flags": [],
+   "inputs": {
+    "length_ft": 40.0,
+    "width_ft": 3.0,
+    "height_ft": 5.0,
+    "depth_ft": null,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "check_dam",
+   "type_label": "Check dam",
+   "family": "wcs",
+   "storage_m3": 1887.8,
+   "treated_ha": 0.0,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 1132.67,
+    "protect_ha": 0.79,
+    "income_inr": 12034.66
+   },
+   "households": 0.79,
+   "half_life": 10,
+   "series": [
+    {
+     "recharge_m3": 1132.67,
+     "protect_ha": 0.79,
+     "income_inr": 12034.66
+    },
+    {
+     "recharge_m3": 1056.82,
+     "protect_ha": 0.74,
+     "income_inr": 11228.73
+    },
+    {
+     "recharge_m3": 986.05,
+     "protect_ha": 0.69,
+     "income_inr": 10476.78
+    },
+    {
+     "recharge_m3": 920.02,
+     "protect_ha": 0.64,
+     "income_inr": 9775.18
+    },
+    {
+     "recharge_m3": 858.41,
+     "protect_ha": 0.6,
+     "income_inr": 9120.57
+    },
+    {
+     "recharge_m3": 800.92,
+     "protect_ha": 0.56,
+     "income_inr": 8509.79
+    },
+    {
+     "recharge_m3": 747.29,
+     "protect_ha": 0.52,
+     "income_inr": 7939.91
+    },
+    {
+     "recharge_m3": 697.24,
+     "protect_ha": 0.49,
+     "income_inr": 7408.2
+    },
+    {
+     "recharge_m3": 650.55,
+     "protect_ha": 0.46,
+     "income_inr": 6912.1
+    },
+    {
+     "recharge_m3": 606.98,
+     "protect_ha": 0.42,
+     "income_inr": 6449.21
+    }
+   ],
+   "capture_m3": 2831.7
+  },
+  {
+   "id": "NR-2",
+   "work_type": "Continuous contour trenches (CCT)",
+   "flags": [],
+   "inputs": {
+    "length_ft": 1500.0,
+    "width_ft": 2.0,
+    "height_ft": null,
+    "depth_ft": 2.0,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "cct",
+   "type_label": "Continuous contour trenches (CCT)",
+   "family": "trench",
+   "storage_m3": 169.9,
+   "treated_ha": 0.457,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 611.64,
+    "protect_ha": 0.0,
+    "income_inr": 3822.77
+   },
+   "households": 0.0,
+   "half_life": 5,
+   "series": [
+    {
+     "recharge_m3": 611.64,
+     "protect_ha": 0.0,
+     "income_inr": 3822.77
+    },
+    {
+     "recharge_m3": 532.47,
+     "protect_ha": 0.0,
+     "income_inr": 3327.92
+    },
+    {
+     "recharge_m3": 463.54,
+     "protect_ha": 0.0,
+     "income_inr": 2897.12
+    },
+    {
+     "recharge_m3": 403.53,
+     "protect_ha": 0.0,
+     "income_inr": 2522.09
+    },
+    {
+     "recharge_m3": 351.3,
+     "protect_ha": 0.0,
+     "income_inr": 2195.61
+    },
+    {
+     "recharge_m3": 305.82,
+     "protect_ha": 0.0,
+     "income_inr": 1911.39
+    },
+    {
+     "recharge_m3": 266.23,
+     "protect_ha": 0.0,
+     "income_inr": 1663.96
+    },
+    {
+     "recharge_m3": 231.77,
+     "protect_ha": 0.0,
+     "income_inr": 1448.56
+    },
+    {
+     "recharge_m3": 201.77,
+     "protect_ha": 0.0,
+     "income_inr": 1261.05
+    },
+    {
+     "recharge_m3": 175.65,
+     "protect_ha": 0.0,
+     "income_inr": 1097.8
+    }
+   ],
+   "capture_m3": 611.6
+  },
+  {
+   "id": "NR-3",
+   "work_type": "Bunding:Contour bunds/ graded bunds",
+   "flags": [],
+   "inputs": {
+    "length_ft": 2500.0,
+    "width_ft": 4.0,
+    "height_ft": 2.0,
+    "depth_ft": null,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "contour_bund",
+   "type_label": "Contour / graded bunds",
+   "family": "bund",
+   "storage_m3": 0.0,
+   "treated_ha": 2.286,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 1881.89,
+    "protect_ha": 2.29,
+    "income_inr": 26049.31
+   },
+   "households": 2.29,
+   "half_life": 5,
+   "series": [
+    {
+     "recharge_m3": 1881.89,
+     "protect_ha": 2.29,
+     "income_inr": 26049.31
+    },
+    {
+     "recharge_m3": 1638.28,
+     "protect_ha": 1.99,
+     "income_inr": 22677.25
+    },
+    {
+     "recharge_m3": 1426.21,
+     "protect_ha": 1.73,
+     "income_inr": 19741.69
+    },
+    {
+     "recharge_m3": 1241.58,
+     "protect_ha": 1.51,
+     "income_inr": 17186.14
+    },
+    {
+     "recharge_m3": 1080.86,
+     "protect_ha": 1.31,
+     "income_inr": 14961.4
+    },
+    {
+     "recharge_m3": 940.95,
+     "protect_ha": 1.14,
+     "income_inr": 13024.66
+    },
+    {
+     "recharge_m3": 819.14,
+     "protect_ha": 1.0,
+     "income_inr": 11338.62
+    },
+    {
+     "recharge_m3": 713.1,
+     "protect_ha": 0.87,
+     "income_inr": 9870.84
+    },
+    {
+     "recharge_m3": 620.79,
+     "protect_ha": 0.75,
+     "income_inr": 8593.07
+    },
+    {
+     "recharge_m3": 540.43,
+     "protect_ha": 0.66,
+     "income_inr": 7480.7
+    }
+   ],
+   "capture_m3": 1881.9
+  },
+  {
+   "id": "NR-4",
+   "work_type": "Recharge pits",
+   "flags": [],
+   "inputs": {
+    "length_ft": 6.0,
+    "width_ft": 6.0,
+    "height_ft": null,
+    "depth_ft": 6.0,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "recharge_pit",
+   "type_label": "Recharge pit",
+   "family": "subsurface",
+   "storage_m3": 61.2,
+   "treated_ha": 0.0,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 195.73,
+    "protect_ha": 0.0,
+    "income_inr": 1223.29
+   },
+   "households": 0.0,
+   "half_life": 4,
+   "series": [
+    {
+     "recharge_m3": 195.73,
+     "protect_ha": 0.0,
+     "income_inr": 1223.29
+    },
+    {
+     "recharge_m3": 164.59,
+     "protect_ha": 0.0,
+     "income_inr": 1028.66
+    },
+    {
+     "recharge_m3": 138.4,
+     "protect_ha": 0.0,
+     "income_inr": 865.0
+    },
+    {
+     "recharge_m3": 116.38,
+     "protect_ha": 0.0,
+     "income_inr": 727.37
+    },
+    {
+     "recharge_m3": 97.86,
+     "protect_ha": 0.0,
+     "income_inr": 611.64
+    },
+    {
+     "recharge_m3": 82.29,
+     "protect_ha": 0.0,
+     "income_inr": 514.33
+    },
+    {
+     "recharge_m3": 69.2,
+     "protect_ha": 0.0,
+     "income_inr": 432.5
+    },
+    {
+     "recharge_m3": 58.19,
+     "protect_ha": 0.0,
+     "income_inr": 363.69
+    },
+    {
+     "recharge_m3": 48.93,
+     "protect_ha": 0.0,
+     "income_inr": 305.82
+    },
+    {
+     "recharge_m3": 41.15,
+     "protect_ha": 0.0,
+     "income_inr": 257.16
+    }
+   ],
+   "capture_m3": 244.7
+  },
+  {
+   "id": "NI-1",
+   "work_type": "Farm pond",
+   "flags": [],
+   "inputs": {
+    "length_ft": 30.0,
+    "width_ft": 30.0,
+    "height_ft": null,
+    "depth_ft": 10.0,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "farm_pond",
+   "type_label": "Farm pond",
+   "family": "pond",
+   "storage_m3": 152.9,
+   "treated_ha": 0.0,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 8.43,
+    "protect_ha": 0.09,
+    "income_inr": 626.09
+   },
+   "households": 1.0,
+   "half_life": 10,
+   "series": [
+    {
+     "recharge_m3": 8.43,
+     "protect_ha": 0.09,
+     "income_inr": 626.09
+    },
+    {
+     "recharge_m3": 7.86,
+     "protect_ha": 0.09,
+     "income_inr": 584.16
+    },
+    {
+     "recharge_m3": 7.34,
+     "protect_ha": 0.08,
+     "income_inr": 545.04
+    },
+    {
+     "recharge_m3": 6.85,
+     "protect_ha": 0.07,
+     "income_inr": 508.54
+    },
+    {
+     "recharge_m3": 6.39,
+     "protect_ha": 0.07,
+     "income_inr": 474.49
+    },
+    {
+     "recharge_m3": 5.96,
+     "protect_ha": 0.06,
+     "income_inr": 442.71
+    },
+    {
+     "recharge_m3": 5.56,
+     "protect_ha": 0.06,
+     "income_inr": 413.07
+    },
+    {
+     "recharge_m3": 5.19,
+     "protect_ha": 0.06,
+     "income_inr": 385.4
+    },
+    {
+     "recharge_m3": 4.84,
+     "protect_ha": 0.05,
+     "income_inr": 359.6
+    },
+    {
+     "recharge_m3": 4.52,
+     "protect_ha": 0.05,
+     "income_inr": 335.51
+    }
+   ],
+   "capture_m3": 229.4
+  },
+  {
+   "id": "NI-2",
+   "work_type": "Farm pond",
+   "flags": [],
+   "inputs": {
+    "length_ft": 40.0,
+    "width_ft": 40.0,
+    "height_ft": null,
+    "depth_ft": 10.0,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "farm_pond",
+   "type_label": "Farm pond",
+   "family": "pond",
+   "storage_m3": 271.8,
+   "treated_ha": 0.0,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 14.98,
+    "protect_ha": 0.16,
+    "income_inr": 1113.05
+   },
+   "households": 1.0,
+   "half_life": 10,
+   "series": [
+    {
+     "recharge_m3": 14.98,
+     "protect_ha": 0.16,
+     "income_inr": 1113.05
+    },
+    {
+     "recharge_m3": 13.98,
+     "protect_ha": 0.15,
+     "income_inr": 1038.51
+    },
+    {
+     "recharge_m3": 13.04,
+     "protect_ha": 0.14,
+     "income_inr": 968.97
+    },
+    {
+     "recharge_m3": 12.17,
+     "protect_ha": 0.13,
+     "income_inr": 904.08
+    },
+    {
+     "recharge_m3": 11.36,
+     "protect_ha": 0.12,
+     "income_inr": 843.54
+    },
+    {
+     "recharge_m3": 10.59,
+     "protect_ha": 0.12,
+     "income_inr": 787.05
+    },
+    {
+     "recharge_m3": 9.89,
+     "protect_ha": 0.11,
+     "income_inr": 734.34
+    },
+    {
+     "recharge_m3": 9.22,
+     "protect_ha": 0.1,
+     "income_inr": 685.16
+    },
+    {
+     "recharge_m3": 8.61,
+     "protect_ha": 0.09,
+     "income_inr": 639.28
+    },
+    {
+     "recharge_m3": 8.03,
+     "protect_ha": 0.09,
+     "income_inr": 596.47
+    }
+   ],
+   "capture_m3": 407.8
+  },
+  {
+   "id": "NI-3",
+   "work_type": "Well",
+   "flags": [],
+   "inputs": {
+    "length_ft": null,
+    "width_ft": null,
+    "height_ft": null,
+    "depth_ft": 40.0,
+    "diameter_ft": 15.0
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "well",
+   "type_label": "Well",
+   "family": "access",
+   "storage_m3": 0.0,
+   "treated_ha": 0.0,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 0.0,
+    "protect_ha": 1.0,
+    "income_inr": 6250.0
+   },
+   "households": 1.0,
+   "half_life": 15,
+   "series": [
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 1.0,
+     "income_inr": 6250.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.95,
+     "income_inr": 5967.76
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.91,
+     "income_inr": 5698.27
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.87,
+     "income_inr": 5440.94
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.83,
+     "income_inr": 5195.24
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.79,
+     "income_inr": 4960.63
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.76,
+     "income_inr": 4736.61
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.72,
+     "income_inr": 4522.72
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.69,
+     "income_inr": 4318.48
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.66,
+     "income_inr": 4123.46
+    }
+   ],
+   "capture_m3": 0.0,
+   "statement": "wells_canals"
+  },
+  {
+   "id": "NI-4",
+   "work_type": "5% model structure",
+   "flags": [],
+   "inputs": {
+    "length_ft": 15.0,
+    "width_ft": 15.0,
+    "height_ft": 5.0,
+    "depth_ft": null,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "five_pct",
+   "type_label": "5% model structure",
+   "family": "infield",
+   "storage_m3": 191.1,
+   "treated_ha": 0.251,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 611.64,
+    "protect_ha": 0.25,
+    "income_inr": 5390.51
+   },
+   "households": 1.0,
+   "half_life": 5,
+   "series": [
+    {
+     "recharge_m3": 611.64,
+     "protect_ha": 0.25,
+     "income_inr": 5390.51
+    },
+    {
+     "recharge_m3": 532.47,
+     "protect_ha": 0.22,
+     "income_inr": 4692.71
+    },
+    {
+     "recharge_m3": 463.54,
+     "protect_ha": 0.19,
+     "income_inr": 4085.24
+    },
+    {
+     "recharge_m3": 403.53,
+     "protect_ha": 0.17,
+     "income_inr": 3556.41
+    },
+    {
+     "recharge_m3": 351.3,
+     "protect_ha": 0.14,
+     "income_inr": 3096.04
+    },
+    {
+     "recharge_m3": 305.82,
+     "protect_ha": 0.13,
+     "income_inr": 2695.26
+    },
+    {
+     "recharge_m3": 266.23,
+     "protect_ha": 0.11,
+     "income_inr": 2346.36
+    },
+    {
+     "recharge_m3": 231.77,
+     "protect_ha": 0.1,
+     "income_inr": 2042.62
+    },
+    {
+     "recharge_m3": 201.77,
+     "protect_ha": 0.08,
+     "income_inr": 1778.21
+    },
+    {
+     "recharge_m3": 175.65,
+     "protect_ha": 0.07,
+     "income_inr": 1548.02
+    }
+   ],
+   "capture_m3": 764.6
+  },
+  {
+   "id": "M-1",
+   "work_type": "Community Pond",
+   "flags": [
+    "desilting volume from the CoRE Stack water-spread area; the rules scale the type's default design by the restored share"
+   ],
+   "inputs": {
+    "length_ft": 100,
+    "width_ft": 100,
+    "height_ft": null,
+    "depth_ft": 8,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "community_pond",
+   "type_label": "Community pond",
+   "family": "pond",
+   "storage_m3": 1359.2,
+   "treated_ha": 0.0,
+   "kind": "maintenance",
+   "repair": "desilting (High silt)",
+   "restored_m3": 15050.0,
+   "restored_share": 11.073,
+   "first_year": {
+    "recharge_m3": 1036.91,
+    "protect_ha": 9.03,
+    "income_inr": 62918.18
+   },
+   "households": 9.03,
+   "half_life": 10,
+   "series": [
+    {
+     "recharge_m3": 1036.91,
+     "protect_ha": 9.03,
+     "income_inr": 62918.18
+    },
+    {
+     "recharge_m3": 967.47,
+     "protect_ha": 8.43,
+     "income_inr": 58704.74
+    },
+    {
+     "recharge_m3": 902.68,
+     "protect_ha": 7.86,
+     "income_inr": 54773.46
+    },
+    {
+     "recharge_m3": 842.23,
+     "protect_ha": 7.33,
+     "income_inr": 51105.45
+    },
+    {
+     "recharge_m3": 785.83,
+     "protect_ha": 6.84,
+     "income_inr": 47683.07
+    },
+    {
+     "recharge_m3": 733.21,
+     "protect_ha": 6.39,
+     "income_inr": 44489.87
+    },
+    {
+     "recharge_m3": 684.11,
+     "protect_ha": 5.96,
+     "income_inr": 41510.52
+    },
+    {
+     "recharge_m3": 638.29,
+     "protect_ha": 5.56,
+     "income_inr": 38730.69
+    },
+    {
+     "recharge_m3": 595.55,
+     "protect_ha": 5.19,
+     "income_inr": 36137.01
+    },
+    {
+     "recharge_m3": 555.67,
+     "protect_ha": 4.84,
+     "income_inr": 33717.02
+    }
+   ],
+   "capture_m3": 22575.8,
+   "wb_uid": "4265323"
+  },
+  {
+   "id": "M-2",
+   "work_type": "Community Pond",
+   "flags": [
+    "desilting volume from the CoRE Stack water-spread area; the rules scale the type's default design by the restored share"
+   ],
+   "inputs": {
+    "length_ft": 100,
+    "width_ft": 100,
+    "height_ft": null,
+    "depth_ft": 8,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "community_pond",
+   "type_label": "Community pond",
+   "family": "pond",
+   "storage_m3": 1359.2,
+   "treated_ha": 0.0,
+   "kind": "maintenance",
+   "repair": "desilting (Moderate silt)",
+   "restored_m3": 3060.0,
+   "restored_share": 2.251,
+   "first_year": {
+    "recharge_m3": 210.83,
+    "protect_ha": 1.84,
+    "income_inr": 12792.67
+   },
+   "households": 1.84,
+   "half_life": 10,
+   "series": [
+    {
+     "recharge_m3": 210.83,
+     "protect_ha": 1.84,
+     "income_inr": 12792.67
+    },
+    {
+     "recharge_m3": 196.71,
+     "protect_ha": 1.71,
+     "income_inr": 11935.98
+    },
+    {
+     "recharge_m3": 183.54,
+     "protect_ha": 1.6,
+     "income_inr": 11136.66
+    },
+    {
+     "recharge_m3": 171.24,
+     "protect_ha": 1.49,
+     "income_inr": 10390.87
+    },
+    {
+     "recharge_m3": 159.78,
+     "protect_ha": 1.39,
+     "income_inr": 9695.03
+    },
+    {
+     "recharge_m3": 149.08,
+     "protect_ha": 1.3,
+     "income_inr": 9045.78
+    },
+    {
+     "recharge_m3": 139.09,
+     "protect_ha": 1.21,
+     "income_inr": 8440.01
+    },
+    {
+     "recharge_m3": 129.78,
+     "protect_ha": 1.13,
+     "income_inr": 7874.81
+    },
+    {
+     "recharge_m3": 121.09,
+     "protect_ha": 1.05,
+     "income_inr": 7347.46
+    },
+    {
+     "recharge_m3": 112.98,
+     "protect_ha": 0.98,
+     "income_inr": 6855.42
+    }
+   ],
+   "capture_m3": 4589.4,
+   "wb_uid": "4265307"
+  },
+  {
+   "id": "M-3",
+   "work_type": "Check dam",
+   "flags": [
+    "length_ft not given: default 50 ft",
+    "width_ft not given: default 3 ft",
+    "height_ft not given: default 5 ft"
+   ],
+   "inputs": {
+    "length_ft": 50,
+    "width_ft": 3,
+    "height_ft": 5,
+    "depth_ft": null,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "check_dam",
+   "type_label": "Check dam",
+   "family": "wcs",
+   "storage_m3": 2359.7,
+   "treated_ha": 0.0,
+   "kind": "maintenance",
+   "repair": "repair",
+   "restored_share": 0.25,
+   "first_year": {
+    "recharge_m3": 353.96,
+    "protect_ha": 0.25,
+    "income_inr": 3760.83
+   },
+   "households": 0.25,
+   "half_life": 10,
+   "series": [
+    {
+     "recharge_m3": 353.96,
+     "protect_ha": 0.25,
+     "income_inr": 3760.83
+    },
+    {
+     "recharge_m3": 330.26,
+     "protect_ha": 0.23,
+     "income_inr": 3508.98
+    },
+    {
+     "recharge_m3": 308.14,
+     "protect_ha": 0.22,
+     "income_inr": 3273.99
+    },
+    {
+     "recharge_m3": 287.51,
+     "protect_ha": 0.2,
+     "income_inr": 3054.74
+    },
+    {
+     "recharge_m3": 268.25,
+     "protect_ha": 0.19,
+     "income_inr": 2850.18
+    },
+    {
+     "recharge_m3": 250.29,
+     "protect_ha": 0.18,
+     "income_inr": 2659.31
+    },
+    {
+     "recharge_m3": 233.53,
+     "protect_ha": 0.16,
+     "income_inr": 2481.22
+    },
+    {
+     "recharge_m3": 217.89,
+     "protect_ha": 0.15,
+     "income_inr": 2315.06
+    },
+    {
+     "recharge_m3": 203.3,
+     "protect_ha": 0.14,
+     "income_inr": 2160.03
+    },
+    {
+     "recharge_m3": 189.68,
+     "protect_ha": 0.13,
+     "income_inr": 2015.38
+    }
+   ],
+   "capture_m3": 884.9
+  },
+  {
+   "id": "P-1",
+   "work_type": "Plantation",
+   "flags": [
+    "no fruit or timber income projected yet"
+   ],
+   "inputs": {
+    "species": [
+     "Mango",
+     "Guava"
+    ],
+    "saplings": 120.0,
+    "area_acres": 1.0,
+    "model": "Orchard_development"
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "plantation",
+   "type_label": "Plantation (agrohorticulture)",
+   "family": "plantation",
+   "kind": "new",
+   "species_split": {
+    "Mango": 36.0,
+    "Guava": 36.0
+   },
+   "trees_alive": 72.0,
+   "plantation_ha": 0.405,
+   "first_year": {
+    "carbon_tco2": 0.64,
+    "recharge_m3": 0.0,
+    "protect_ha": 0.0,
+    "income_inr": 0.0
+   },
+   "series": [
+    {
+     "carbon_tco2": 0.64,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 2.514,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 3.657,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 3.879,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 3.569,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 3.044,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 2.482,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 1.969,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 1.534,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 1.181,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    }
+   ],
+   "households": 1.0,
+   "capture_m3": 0.0
+  },
+  {
+   "id": "P-2",
+   "work_type": "Plantation",
+   "flags": [
+    "no fruit or timber income projected yet"
+   ],
+   "inputs": {
+    "species": [
+     "Teak",
+     "Bamboo",
+     "Neem"
+    ],
+    "saplings": 600.0,
+    "area_acres": null,
+    "model": "Block_plantation"
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "plantation",
+   "type_label": "Plantation (agrohorticulture)",
+   "family": "plantation",
+   "kind": "new",
+   "species_split": {
+    "Teak": 120.0,
+    "Bamboo": 120.0,
+    "Neem": 120.0
+   },
+   "trees_alive": 360.0,
+   "plantation_ha": 1.182,
+   "first_year": {
+    "carbon_tco2": 2.519,
+    "recharge_m3": 0.0,
+    "protect_ha": 0.0,
+    "income_inr": 0.0
+   },
+   "series": [
+    {
+     "carbon_tco2": 2.519,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 8.256,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 10.213,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 9.636,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 8.206,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 6.675,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 5.303,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 4.154,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 3.224,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "carbon_tco2": 2.486,
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    }
+   ],
+   "households": 0.0,
+   "capture_m3": 0.0
+  },
+  {
+   "id": "X-1",
+   "work_type": "Diversion drains",
+   "flags": [
+    "not quantified: No length on the form (request F1)."
+   ],
+   "inputs": {
+    "length_ft": null,
+    "width_ft": 3.0,
+    "height_ft": null,
+    "depth_ft": 2.0,
+    "diameter_ft": null
+   },
+   "mws": "12_318701",
+   "context": {
+    "precip": 998.4525,
+    "runoff_mm": 164.64481725,
+    "aquifer": "alluvium",
+    "terrain": "plain",
+    "fillings": 1.5,
+    "wet_days": 120,
+    "bed_slope": 0.005
+   },
+   "type": "diversion_drain",
+   "type_label": "Diversion drains",
+   "family": "none",
+   "storage_m3": 0.0,
+   "treated_ha": 0.0,
+   "kind": "new",
+   "first_year": {
+    "recharge_m3": 0.0,
+    "protect_ha": 0.0,
+    "income_inr": 0.0
+   },
+   "households": 0.0,
+   "half_life": null,
+   "series": [
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    },
+    {
+     "recharge_m3": 0.0,
+     "protect_ha": 0.0,
+     "income_inr": 0.0
+    }
+   ],
+   "capture_m3": 0.0
+  }
+ ],
+ "village": {
+  "first_year": {
+   "recharge_m3": 5637.14,
+   "protect_ha": 13.7,
+   "income_inr": 120852.35,
+   "carbon_tco2": 0.64
+  },
+  "over_horizon": {
+   "recharge_m3": 39431.87,
+   "protect_ha": 112.6,
+   "income_inr": 950342.46,
+   "carbon_tco2": 82.66
+  },
+  "by_year": [
+   {
+    "year": 2026,
+    "recharge_m3": 5637.14,
+    "protect_ha": 13.7,
+    "income_inr": 120852.35,
+    "carbon_tco2": 0.64
+   },
+   {
+    "year": 2027,
+    "recharge_m3": 5487.17,
+    "protect_ha": 14.65,
+    "income_inr": 125821.26,
+    "carbon_tco2": 5.03
+   },
+   {
+    "year": 2028,
+    "recharge_m3": 4932.78,
+    "protect_ha": 13.54,
+    "income_inr": 115494.74,
+    "carbon_tco2": 11.91
+   },
+   {
+    "year": 2029,
+    "recharge_m3": 4440.23,
+    "protect_ha": 12.53,
+    "income_inr": 106120.12,
+    "carbon_tco2": 14.09
+   },
+   {
+    "year": 2030,
+    "recharge_m3": 4002.13,
+    "protect_ha": 11.6,
+    "income_inr": 97598.92,
+    "carbon_tco2": 13.2
+   },
+   {
+    "year": 2031,
+    "recharge_m3": 3611.97,
+    "protect_ha": 10.76,
+    "income_inr": 89843.83,
+    "carbon_tco2": 11.25
+   },
+   {
+    "year": 2032,
+    "recharge_m3": 3264.05,
+    "protect_ha": 9.99,
+    "income_inr": 82777.43,
+    "carbon_tco2": 9.16
+   },
+   {
+    "year": 2033,
+    "recharge_m3": 2953.43,
+    "protect_ha": 9.27,
+    "income_inr": 76330.94,
+    "carbon_tco2": 7.27
+   },
+   {
+    "year": 2034,
+    "recharge_m3": 2675.76,
+    "protect_ha": 8.59,
+    "income_inr": 70443.21,
+    "carbon_tco2": 5.69
+   },
+   {
+    "year": 2035,
+    "recharge_m3": 2427.21,
+    "protect_ha": 7.97,
+    "income_inr": 65059.66,
+    "carbon_tco2": 4.41
+   }
+  ],
+  "households": 19.2,
+  "trees_alive": 432.0,
+  "plantation_ha": 1.587,
+  "works": 14,
+  "projected": 14,
+  "demand_reduction_m3": null
+ },
+ "horizon": 10,
+ "years": [
+  2026,
+  2027,
+  2028,
+  2029,
+  2030,
+  2031,
+  2032,
+  2033,
+  2034,
+  2035
+ ],
+ "runoff_cap": [
+  {
+   "mws": "12_318701",
+   "aquifer": "alluvium",
+   "runoff_m3": 1764548.0,
+   "existing_m3": 141468.0,
+   "cap": 0.7,
+   "new_m3": 35022.0,
+   "works": 14,
+   "share_existing": 0.08,
+   "share_total": 0.1,
+   "warning": false
+  }
+ ],
+ "statements": {
+  "ex_ante": "These are ex-ante projections from work dimensions and landscape context, not measured outcomes. Finance should not be pegged to them.",
+  "demand": "Reduced withdrawal (demand-side changes) is not projected: Commons Connect does not yet record demand-side works.",
+  "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is."
+ },
+ "knowledge_version": "0.1.0",
+ "layer": "Ex-ante, outcome layer: projections of what the works should deliver, not measured changes. Additionality (comparison with untreated places) and ex-post assessment are separate modules.",
+ "equity": {
+  "groups": [
+   {
+    "id": "sc",
+    "label": "SC",
+    "households": 55.0,
+    "household_share": 0.162,
+    "demand_share": 0.142,
+    "benefit_share": 0.184,
+    "demand_representation": 0.875,
+    "benefit_representation": 1.138,
+    "weight": 1
+   },
+   {
+    "id": "st",
+    "label": "ST",
+    "households": 140.0,
+    "household_share": 0.412,
+    "demand_share": 0.538,
+    "benefit_share": 0.462,
+    "demand_representation": 1.308,
+    "benefit_representation": 1.122,
+    "weight": 1
+   },
+   {
+    "id": "obc",
+    "label": "OBC",
+    "households": 108.0,
+    "household_share": 0.318,
+    "demand_share": 0.247,
+    "benefit_share": 0.286,
+    "demand_representation": 0.778,
+    "benefit_representation": 0.899,
+    "weight": 1
+   },
+   {
+    "id": "general",
+    "label": "General",
+    "households": 37.0,
+    "household_share": 0.109,
+    "demand_share": 0.073,
+    "benefit_share": 0.068,
+    "demand_representation": 0.667,
+    "benefit_representation": 0.628,
+    "weight": 1
+   }
+  ],
+  "index_demands": 0.83,
+  "index_benefits": 0.882,
+  "weights": {
+   "sc": 1,
+   "st": 1,
+   "obc": 1,
+   "general": 1
+  },
+  "landless": {
+   "households": 80.0,
+   "household_share": 0.235,
+   "benefit_share": 0.166,
+   "representation": 0.704
+  },
+  "landless_marginal_benefit_share": 0.652,
+  "matches": [
+   {
+    "id": "NR-1",
+    "settlement": "Dumaria",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "NR-2",
+    "settlement": "Pahartola",
+    "how": "name",
+    "benefit_kind": "common"
+   },
+   {
+    "id": "NR-3",
+    "settlement": "Dumaria",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "NR-4",
+    "settlement": "Pahartola",
+    "how": "nearest",
+    "benefit_kind": "common"
+   },
+   {
+    "id": "NI-1",
+    "settlement": "Dumaria",
+    "how": "nearest",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "NI-2",
+    "settlement": "Bhalsumbha",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "NI-3",
+    "settlement": "Pahartola",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "NI-4",
+    "settlement": "Dumaria",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "M-1",
+    "settlement": "Dumaria",
+    "how": "name",
+    "benefit_kind": "common"
+   },
+   {
+    "id": "M-2",
+    "settlement": "Pahartola",
+    "how": "name",
+    "benefit_kind": "common"
+   },
+   {
+    "id": "M-3",
+    "settlement": "Bhalsumbha",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "P-1",
+    "settlement": "Dumaria",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "P-2",
+    "settlement": "Pahartola",
+    "how": "name",
+    "benefit_kind": "land"
+   },
+   {
+    "id": "X-1",
+    "settlement": "Pahartola",
+    "how": "name",
+    "benefit_kind": "common"
+   }
+  ],
+  "unmatched": 0
+ },
+ "women": {
+  "individual_demands": 5,
+  "female": 3,
+  "share": 0.6,
+  "about": "Reported only: the share of individual demands whose beneficiary's gender is female. Community demands do not record gender. There is no equity index on this dimension."
+ },
+ "library_version": "0.5.9",
+ "knowledge_version_pack": "0.5.7"
+}
