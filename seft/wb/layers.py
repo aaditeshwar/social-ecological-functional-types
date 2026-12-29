@@ -92,17 +92,64 @@ def compact_zoi(fc):
                     'centre': [round((b[0] + b[2]) / 2, 6), round((b[1] + b[3]) / 2, 6)] if b else None})
     return out
 
-def layers_document(state, district, tehsil):
-    """Compact document from the two WFS layers, without writing."""
+def _is_fc(x):
+    return isinstance(x, dict) and isinstance(x.get('features'), list)
+
+
+def download_layers(state, district, tehsil):
+    """The two waterbody layers as GeoPackage downloads, for tehsils CoRE Stack does not serve on GeoServer
+    (get_generated_layer_urls lists them with delivery "download"; typically tehsils not enabled in the app).
+    Returns (waterbodies FeatureCollection, ZoI FeatureCollection, [layer names])."""
+    import tempfile
+    from ..fetch import API_BASE, API_VERSION, _get, _key
+    from ..gpkg import read_gpkg
     ds, ts = gs_slug(district), gs_slug(tehsil)
-    wb = wfs(f'swb:surface_waterbodies_{ds}_{ts}')
-    zo = wfs(f'swb:waterbodies_zoi_{ds}_{ts}')
+    r = _get(f'{API_BASE}/api/{API_VERSION}/get_generated_layer_urls/',
+             {'state': state, 'district': district, 'tehsil': tehsil},
+             headers={'X-API-Key': _key()}, retries=3, timeout=120)
+    body = r.json()
+    layers = ((body.get('data') or {}).get('layers') if isinstance(body, dict) else None) or []
+    want = {'wb': f'surface_waterbodies_{ds}_{ts}', 'zoi': f'waterbodies_zoi_{ds}_{ts}'}
+    out, names = {}, []
+    for k, name in want.items():
+        hit = next((l for l in layers if l.get('layer_name') == name and l.get('layer_url')), None)
+        if not hit:
+            raise RuntimeError(f'{district}/{tehsil}: no {name} in get_generated_layer_urls')
+        fmt = (hit.get('format') or '').lower()
+        if fmt and fmt != 'gpkg':
+            raise RuntimeError(f'{district}/{tehsil}: {name} is served as {fmt}, not a GeoPackage')
+        resp = _get(hit['layer_url'], None, retries=3, timeout=600)
+        with tempfile.NamedTemporaryFile(suffix='.gpkg') as fh:
+            fh.write(resp.content); fh.flush()
+            out[k] = read_gpkg(fh.name)
+        names.append(f'download:{name}')
+    return out['wb'], out['zoi'], names
+
+
+def layers_document(state, district, tehsil):
+    """Compact document from the two waterbody layers, without writing: GeoServer WFS, or the GeoPackage
+    downloads that get_generated_layer_urls lists when the tehsil is not on GeoServer."""
+    ds, ts = gs_slug(district), gs_slug(tehsil)
+    names = [f'swb:surface_waterbodies_{ds}_{ts}', f'swb:waterbodies_zoi_{ds}_{ts}']
+    try:
+        wb = wfs(names[0])
+        zo = wfs(names[1])
+        if not (_is_fc(wb) and _is_fc(zo)):
+            raise RuntimeError('WFS did not return FeatureCollections')
+        source = 'layers'
+    except Exception as e:
+        try:
+            wb, zo, names = download_layers(state, district, tehsil)
+        except Exception as e2:
+            raise RuntimeError(f'{district}/{tehsil}: waterbody layers not on GeoServer ({e}) '
+                               f'and not downloadable ({e2})') from e2
+        source = 'layers-download'
     from .keep import prune_layers_document
     W, Z = compact_waterbodies(wb), compact_zoi(zo)
     return prune_layers_document(
         {'fetched': datetime.datetime.now().isoformat(timespec='seconds'),
-         'source': 'layers',
-         'layers': [f'swb:surface_waterbodies_{ds}_{ts}', f'swb:waterbodies_zoi_{ds}_{ts}'],
+         'source': source,
+         'layers': names,
          'zoi_has_wb_id': bool(Z) and all('wb_id' in z for z in Z),
          'waterbodies': W, 'zoi': Z})
 

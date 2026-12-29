@@ -1127,6 +1127,22 @@ In `soil_health`, available nitrogen is 0 kg/ha for most Udaipur MWS:
 This looks like a gap in the nitrogen layer stored as 0. Rules read it as severe nitrogen deficiency.
 **Fix:** return null where the nitrogen layer has no value, and check the Udaipur nitrogen layer.
 
+## Query 24
+
+**Request:** Waterbody field sheets for a survey list (DSC waterbodies), fetching 26 new districts with `wb-fetch --source api`, then GeoServer layers for the tehsil that failed.
+
+**Call sequence:** `get_waterbodies_data_by_admin` v2 per tehsil → GeoServer WFS `swb:surface_waterbodies_<district>_<tehsil>` and `swb:waterbodies_zoi_<district>_<tehsil>` → `get_generated_layer_urls` → `get_waterbodies_by_latlon`, `get_waterbody_geometries`.
+
+**Result:** Purbi Muzaffarpur (Muzaffarpur, Bihar) returned no waterbodies by either route, although `get_waterbodies_by_latlon` and `get_waterbody_geometries` find its waterbodies (e.g. UID 3887374, 0.30 ha).
+
+### CS-92 · `get_waterbodies_data_by_admin` returns HTTP 502 for Purbi Muzaffarpur
+Two calls on 29 Dec 2026 for state=Bihar, district=Muzaffarpur, tehsil=Purbi Muzaffarpur returned `HTTP 502: CoRE Stack request failed`. `list_tehsils` reports `waterbodies: true` for it.
+**Fix:** check the route for this tehsil (195 MWS); a timeout on a large tehsil would also explain it.
+
+### CS-93 · Waterbody layers of tehsils not enabled in the app are downloads only
+For Purbi Muzaffarpur (`app_enabled: false`), `get_generated_layer_urls` lists `surface_waterbodies_…` and `waterbodies_zoi_…` with `source: local, delivery: download, format: gpkg`, and the GeoServer WFS layers do not exist. Clients that read GeoServer need a second path for these tehsils (SEFT now downloads the GeoPackages). The same pattern applies to the MWS geometry layers (see `fetch_geometry`).
+**Fix:** publish these layers on GeoServer too, or document that `get_generated_layer_urls` is the way to find them.
+
 ## To verify, not confirmed as bugs
 
 - `antyodaya.availability_of_fpos_pacs` is blank in 7,493 of the 9,340 sample villages that answered the survey; the rest say FPO, PACS or Both. The atlas reads a blank as "neither". If a blank means "not asked", FPO access is understated.
@@ -1177,3 +1193,4 @@ This looks like a gap in the nitrogen layer stored as 0. Rules read it as severe
 - 21 Nov 2026: Query 21 added (refresh with one v2 request per tehsil, no v1). New ID CS-89. The v1 note under "To verify" now records only what v1 returns, since the atlas no longer calls it.
 - 21 Nov 2026 (evening): Query 22 added (mining, NREGA and FPO fields). New ID CS-90; FPO blanks added under "To verify".
 - 21 Nov 2026 (late evening): Query 23 added (ground-truth check). New ID CS-91; soil percentile coverage clarified in Query 18.
+- 29 Dec 2026: Query 24 added (waterbody field sheets for a survey list). New IDs CS-92 and CS-93.
