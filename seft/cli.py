@@ -369,8 +369,9 @@ def cmd_project(a):
     settlements = _load_json_arg(a.settlements) if a.settlements else (None if isinstance(doc, list) else doc.get('settlements'))
     state = a.state or (None if isinstance(doc, list) else doc.get('state'))
     district = a.district or (None if isinstance(doc, list) else doc.get('district'))
-    weights = {k: float(v) for k, v in (x.split('=') for x in a.weights.split(','))} if a.weights else None
-    r = core_seft.project(works, settlements, state=state, district=district, horizon=a.horizon, weights=weights,
+    weights = {k: float(v) for k, v in (x.split('=') for x in a.weights.split(','))} if a.weights else (None if isinstance(doc, list) else doc.get('weights') or None)
+    horizon = a.horizon or (None if isinstance(doc, list) else doc.get('horizon'))
+    r = core_seft.project(works, settlements, state=state, district=district, horizon=horizon, weights=weights,
                           fetch=not a.no_fetch)
     out = a.out or 'projection.json'
     with open(out, 'w', encoding='utf-8') as f: json.dump(r, f, indent=1, ensure_ascii=False)

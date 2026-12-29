@@ -11,6 +11,18 @@ details.ccsec{border:1px solid var(--line);border-radius:6px;padding:6px 10px;ba
 details.ccsec[open]>summary{margin-bottom:6px} details.cclow>summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin:4px 0}
 .ccinf{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0} .ccsub{border-top:1px dashed var(--line);padding-top:6px;margin-top:6px}
 fieldset.cc .opts input[type=number],fieldset.cc .opts input[type=text]{padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+
+.sctpl{display:flex;flex-wrap:wrap;gap:6px}.scrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.scf{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--muted);min-width:0}.scf input[type=number]{width:7em}.scf.wide{flex-basis:100%}.scf i{font-style:normal;font-size:.72rem}
+.scf input,.scf select,.scset input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:3px 5px;max-width:100%}
+.scset input[type=number]{width:5.5em}.scset input[type=text]{width:11em}
+.scws{display:flex;flex-direction:column;gap:8px}.scw{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface)}.scw.off{opacity:.55}
+.scwh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.scwh label{flex:1 1 auto;min-width:0}.scwb{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.scx{background:none;border:1px solid var(--line);border-radius:4px;width:26px;height:26px;cursor:pointer;color:var(--muted)}
+.scsp{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--ink)}.scacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 12px;color:var(--ink)}.scacts input{width:5em}
+.sctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.sctile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--sunk)}
+.scbig{font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums}.sccap{border-left:4px solid var(--ok);padding:6px 10px;background:var(--sunk);border-radius:4px}.sccap.warn{border-left-color:var(--bad)}
+.sccharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.scfig{margin:0}.scfig svg{width:100%;height:auto}tr.sctot td{border-top:2px solid var(--line)}
 </style></head><body>
 <meta charset="utf-8">
 <title>Watershed Systems Atlas</title>
@@ -541,7 +553,7 @@ async function go(level,arg){
 function refreshExplore(refit){
   renderCrumbs(); renderPickers(); renderMapCtl(); renderPane();
   MAP.setScene(); if(refit) MAP.fit(); else MAP.draw();
-  if(S.atlas==="cc") ccRenderSteps();
+  if(S.atlas==="cc"){if(CC.tab==="score") ccRenderScore(); else ccRenderSteps();}
   syncURL();
 }
 function renderCrumbs(){
@@ -2841,7 +2853,7 @@ function ccEnvWs(m,d,R,ask){
 /* ---------- Commons Connect: the field visit, emulated (knowledge/commons_connect.json) ---------- */
 const CC={tab:"visit"};
 try{const t=localStorage.getItem("cc_tab"); if(t) CC.tab=t;}catch(e){}
-const CCTABS=[["visit","Field visit"],["forms","Forms"],["projection","Impact projection"],["method","Methodology"]];
+const CCTABS=[["visit","Field visit"],["forms","Forms"],["score","Score a plan"],["projection","Impact projection"],["method","Methodology"]];
 let CCANS={}; try{CCANS=JSON.parse(localStorage.getItem("cc_answers")||"{}")||{}}catch(e){CCANS={}}
 function ccSave(){try{localStorage.setItem("cc_answers",JSON.stringify(CCANS))}catch(e){}}
 const ccForm=id=>CCD.forms.find(f=>f.id===id);
@@ -2910,6 +2922,7 @@ async function renderCC(){
   if(CC.tab==="forms") return ccRenderForms(m);
   if(CC.tab==="method") return ccRenderMethod(m);
   if(CC.tab==="projection") return ccRenderProjection(m);
+  if(CC.tab==="score") return ccRenderScoreTab(m);
   return ccRenderVisit(m);}
 function ccRenderVisit(m){
   /* the watershed map and pickers (same selection as the Watersheds atlas); the visit runs below them */
@@ -3090,6 +3103,249 @@ function ccRenderMethod(m){
 
 /* ---------- impact projection of Commons Connect works (knowledge/impact/projection.json, seft/impact/projection.py) ---------- */
 let PRJ=null, PRJREF=null;
+/* PRJ-ENGINE START: mirror of seft/impact/projection.py (impact projection of Commons Connect works).
+   Pure: needs only PyEval and the knowledge (projection.json). tests/test_projection_js.py checks it against Python. */
+const PrjEngine=(()=>{
+  const DIMS=[["L","length_ft"],["W","width_ft"],["H","height_ft"],["D","depth_ft"],["DIA","diameter_ft"]];
+  const num=v=>{if(v==null||typeof v==="boolean") return null; if(typeof v==="number") return isFinite(v)?v:null;
+    const m=String(v).match(/-?\d+(?:\.\d+)?/); return m?parseFloat(m[0]):null;};
+  const norm=s=>String(s==null?"":s).toLowerCase().replace(/[^a-z0-9%]+/g,"");
+  /* Python's round(x, n): the exact binary value rounded, an exact tie to even */
+  const rnd=(x,n)=>{if(x==null||!isFinite(x)) return x; const s=Math.abs(x).toFixed(Math.min(100,n+60)), dot=s.indexOf(".");
+    if(/^50*$/.test(s.slice(dot+1+n))){const base=s.slice(0,dot+1+n).replace(/\.$/,""), odd=+base.slice(-1)%2===1, f=Math.pow(10,n);
+      const v=Number((parseFloat(base)+(odd?1/f:0)).toFixed(n)); return x<0?-v:v;}
+    return Number(x.toFixed(n));};
+  /* Python's sum() of floats (compensated, as CPython 3.12+) */
+  const nsum=a=>{let t=0,c=0; for(const x of a){const y=t+x; c+=Math.abs(t)>=Math.abs(x)?(t-y)+x:(x-y)+t; t=y;} return c&&isFinite(c)?t+c:t;};
+  const g4=x=>String(+Number(x).toPrecision(6));
+  const ev=(src,env)=>PyEval.ev(src,env);
+  const title=s=>s.toLowerCase().replace(/(^|[^a-z])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+  function km(a,b,c,d){const p=Math.PI/180, h=Math.sin((c-a)*p/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin((d-b)*p/2)**2; return 12742*Math.asin(Math.sqrt(h));}
+  /* difflib.SequenceMatcher(None,a,b).ratio(), without junk (inputs are short) */
+  function ratio(a,b){
+    function lm(alo,ahi,blo,bhi){let bi=alo,bj=blo,bs=0,prev={};
+      for(let i=alo;i<ahi;i++){const cur={}; for(let j=blo;j<bhi;j++){if(a[i]!==b[j]) continue; const k=(prev[j-1]||0)+1; cur[j]=k; if(k>bs){bi=i-k+1;bj=j-k+1;bs=k;}} prev=cur;}
+      return [bi,bj,bs];}
+    let M=0; const q=[[0,a.length,0,b.length]];
+    while(q.length){const [alo,ahi,blo,bhi]=q.pop(); const [i,j,k]=lm(alo,ahi,blo,bhi); if(!k) continue; M+=k;
+      if(alo<i&&blo<j) q.push([alo,i,blo,j]); if(i+k<ahi&&j+k<bhi) q.push([i+k,ahi,j+k,bhi]);}
+    const T=a.length+b.length; return T?2*M/T:1;}
+
+  function make(K){
+    const C={}; Object.entries(K.constants).forEach(([k,v])=>C[k]=v.value);
+    const fam=Object.fromEntries(K.families.map(f=>[f.id,f]));
+    const byName={}; K.work_types.forEach(t=>{byName[norm(t.id)]=t; byName[norm(t.label)]=t; t.cc_names.forEach(n=>byName[norm(n)]=t);});
+    const isInd=w=>norm(w.demand_type).startsWith("individual");
+
+    function forestActivity(name){const A=K.forest.activities, n=norm(name); if(!n) return null;
+      for(const [k,a] of Object.entries(A)) if(n===norm(k)||n===norm(a.label)||(n.length>3&&norm(a.label).includes(n))) return k;
+      return null;}
+    function workType(w){const name=w.work_type||w.type||"", n=norm(name);
+      if(["plantation","agrohorticulture","plantations"].includes(n)) return "plantation";
+      if(w.species&&w.species.length||w.saplings) return "plantation";
+      if(["forest","forestpatch","forestplanning"].includes(n)||(w.activities&&(Array.isArray(w.activities)?w.activities.length:Object.keys(w.activities).length))) return "forest";
+      if(forestActivity(name)) return "forest";
+      if(["livestock","kitchengarden","kitchengardens","didibadi","poshanvatika","fisheries","fishery"].includes(n)) return "livelihood";
+      return byName[n]||null;}
+    function contextEnv(ctx){
+      const D=K.context_defaults; ctx=ctx||{}; const used=[];
+      const g=k=>{const v=ctx[k]; if(v==null||(typeof v==="number"&&isNaN(v))){used.push(k); return D[k];} return v;};
+      const precip=Number(g("precip_mean")), rr=Number(g("runoff_ratio"));
+      let aq=String(g("ctx_aquifer")||"hard_rock"); aq=aq.toLowerCase().includes("alluv")?"alluvium":"hard_rock";
+      const terr=String(g("ctx_terrain")||"undulating").toLowerCase();
+      const env={...C,precip,runoff_mm:rr*precip,aquifer:aq,terrain:terr,mws_area:ctx.area_ha==null?null:ctx.area_ha,swb_frac:ctx.swb_frac==null?null:ctx.swb_frac};
+      ["fillings","wet_days","bed_slope"].forEach(v=>env[v]=ev(K.variables[v].expr,env));
+      return [env,used];}
+    function income(recharge,protect){const rabi=recharge/(C.rabi_water_m*10000);
+      return rabi*C.acres_per_ha*C.income_per_acre+protect*C.acres_per_ha*C.income_per_acre*C.drought_income_gain;}
+    function households(w,protect){const hh=num(w.beneficiary_hh); if(hh!=null) return hh; if(isInd(w)) return 1.0; return rnd(protect*C.hh_per_protected_ha,2);}
+    function restoredShare(w,t,F,env,out){
+      const M=K.maintenance, names=new Set(M.desilting_names.map(norm)), repairs=w.repairs||[];
+      const desilt=repairs.some(x=>names.has(norm(x)));
+      let silt=(typeof (w.silt||M.default_silt)==="string")?title((w.silt||M.default_silt).trim()):M.default_silt;
+      if(!(silt in M.silt_depth)) silt=M.default_silt;
+      env.silt_depth=C[M.silt_depth[silt]]; env.silt_fill=C[M.silt_fill[silt]];
+      env.silt_volume=num(w.silt_volume_m3)||0; env.wb_area=num(w.wb_area_ha)||0;
+      if(desilt){out.repair=`desilting (${silt} silt)`;
+        if(M.area_families.includes(F.id)){
+          if(!env.A) env.A=env.S/Math.max(env.D||env.H||1.0,0.1);
+          const restored=ev(M.restore.desilting_area,env);
+          if(env.wb_area||env.silt_volume){out.flags=out.flags.filter(f=>!f.includes("not given: default"));
+            out.flags.push("desilting volume from "+(env.silt_volume?"the form":"the CoRE Stack water-spread area")+"; the rules scale the type's default design by the restored share");}
+          else out.flags.push("no CoRE Stack waterbody area: the type footprint is used");
+          out.restored_m3=rnd(restored,1); return env.S?restored/env.S:0;}
+        return env.silt_fill;}
+      out.repair="repair"; return C.repair_fraction;}
+    function capture(fid,env,out,first){
+      if(["wcs","pond","subsurface","infield"].includes(fid)){const r=out.restored_share==null?1.0:out.restored_share;
+        return rnd(env.S*r*(["wcs","pond"].includes(fid)?env.fillings:C.runoff_events),1);}
+      return rnd(first.recharge_m3,1);}
+    function growthIncrements(tm,h){const c=C.growth_shape, k=-Math.log(1-Math.pow(0.9,1/c))/Math.max(tm,1);
+      const f=t=>t>0?Math.pow(1-Math.exp(-k*t),c):0; return Array.from({length:h},(_,i)=>f(i+1)-f(i));}
+    function plantation(w,out,h){
+      const P=K.plantations; out.type="plantation"; out.type_label="Plantation (agrohorticulture)"; out.family="plantation"; out.kind="new";
+      let species=w.species||[]; if(typeof species==="string") species=species.split(/[,;]/).map(s=>s.trim()).filter(Boolean);
+      const known=Object.fromEntries(Object.keys(P.species).map(s=>[s.toLowerCase(),s]));
+      let sp=species.map(s=>known[String(s).toLowerCase()]||"Other"); if(!sp.length) sp=["Other"];
+      if(!species.length) out.flags.push('no species given: "Other" used');
+      let saplings=num(w.saplings); const model=w.model||"Orchard_development";
+      const M=P.models[model]||Object.entries(P.models).map(([k,m])=>(norm(k)===norm(model)||norm(m.label)===norm(model))?m:null).find(Boolean)||P.models.Orchard_development;
+      const ac=num(w.area_acres), df=M.density_factor==null?1:M.density_factor;
+      if(saplings==null){
+        if(ac){saplings=nsum(sp.map(s=>ac*C.acre_ha*P.species[s].density*df))/sp.length; out.flags.push("no sapling count: estimated from the area and spacing");}
+        else{saplings=0; out.flags.push("no sapling count or area: nothing projected");}}
+      const alive=saplings*C.sapling_survival, per=alive/sp.length;
+      const area=ac?ac*C.acre_ha:(M.area==="line"?saplings*C.boundary_spacing_m*3/10000:nsum(sp.map(s=>saplings/sp.length/(P.species[s].density*df))));
+      const incs={}; new Set(sp).forEach(s=>incs[s]=growthIncrements(P.species[s].t_mature,h));
+      const series=[]; for(let i=0;i<h;i++){const tc=nsum(sp.map(s=>per*P.species[s].kgc*P.species[s].t_mature/0.9/1000*incs[s][i]));
+        series.push({carbon_tco2:rnd(tc*C.c_to_co2,3),recharge_m3:0,protect_ha:0,income_inr:0});}
+      out.inputs={species:sp,saplings,area_acres:ac,model};
+      out.species_split=Object.fromEntries(sp.map(s=>[s,rnd(per,1)]));
+      out.trees_alive=rnd(alive,1); out.plantation_ha=rnd(area,3);
+      out.first_year=series.length?series[0]:{}; out.series=series; out.households=households(w,0); out.capture_m3=0;
+      out.flags.push("no fruit or timber income projected yet"); return out;}
+    function forest(w,out,h){
+      const F=K.forest; out.type="forest"; out.type_label="Forest patch"; out.family="forest"; out.kind="new";
+      let acts=w.activities;
+      if(!acts||(Array.isArray(acts)&&!acts.length)) acts=[{activity:w.work_type||w.type,area_ha:w.area_ha}];
+      if(!Array.isArray(acts)) acts=Object.entries(acts).map(([k,v])=>({activity:k,...(v&&typeof v==="object"?v:{area_ha:v})}));
+      const rows=[], kinds=new Set();
+      for(const a of acts){const key=forestActivity(a.activity||a.name);
+        if(key==null){out.flags.push(`unknown forest activity '${a.activity}'`); continue;}
+        const ar=num(a.area_ha)||0; rows.push({activity:key,label:F.activities[key].label,area_ha:ar});
+        if(ar>0) kinds.add(F.activities[key].kind);
+        if(!ar) out.flags.push(`${F.activities[key].label}: no area`+(F.activities[key].extra?` (${F.activities[key].extra})`:""));}
+      const area=Math.max(0,...rows.map(r=>r.area_ha)), grass=kinds.size===1&&kinds.has("grazing");
+      const rate=grass?C.grassland_tco2_ha:C.forest_tco2_ha;
+      const ntfp=Math.min(Math.max(0,...rows.filter(r=>r.activity==="ntfp").map(r=>r.area_ha)),area);
+      const inc=grass?area*C.grazing_income_ha:ntfp*C.ntfp_income_ha+(area-ntfp)*C.forest_income_ha;
+      const row={carbon_tco2:rnd(area*rate,3),recharge_m3:0,protect_ha:0,income_inr:rnd(inc,2)};
+      out.inputs={activities:rows}; out.forest_ha=rnd(area,3); out.grassland=grass;
+      out.first_year={...row}; out.series=Array.from({length:h},()=>({...row}));
+      const hh=num(w.beneficiary_hh); out.households=hh!=null?hh:rnd(area*C.hh_per_forest_ha,1); out.capture_m3=0;
+      if(rows.length>1) out.flags.push("activities on one patch overlap: the largest area is counted");
+      return out;}
+    function livelihood(w,out,h){
+      const L=K.livelihood, n=norm(w.work_type||w.type);
+      const kind=(n.includes("kitchen")||n.includes("didi")||n.includes("poshan"))?"kitchen_garden":(n.includes("fish")?"fisheries":"livestock");
+      out.type=kind; out.type_label=L.types[kind]; out.family="livelihood"; out.kind="new";
+      const ac=num(w.area_acres); out.kitchen_garden_ha=(kind==="kitchen_garden"&&ac)?rnd(ac*C.acre_ha,3):0;
+      const mem=num(w.total_cluster||w.members), hh=num(w.beneficiary_hh);
+      out.households=hh!=null?hh:(mem?mem:(isInd(w)?1.0:0.0));
+      const z={carbon_tco2:0,recharge_m3:0,protect_ha:0,income_inr:0};
+      out.first_year={...z}; out.series=Array.from({length:h},()=>({...z})); out.capture_m3=0; out.inputs={support:w.support||w.demands||null};
+      out.flags.push("counted as an activity: the form records no quantities for water, carbon or income"); return out;}
+    function projectWork(w,ctx,horizon){
+      const h=parseInt(horizon||C.horizon_years), t=workType(w);
+      const out={id:w.id==null?null:w.id,work_type:w.work_type||w.type||null,flags:[],inputs:{}};
+      if(t==null){Object.assign(out,{type:null,family:null,flags:["unknown work type: not projected"]}); return out;}
+      const [env,defd]=contextEnv(ctx); out.mws=(ctx||{}).uid||null;
+      if(!ctx||!ctx.uid) out.flags.push("no micro-watershed for this location: default landscape context used");
+      else if(defd.length) out.flags.push("context missing ("+defd.join(", ")+"): defaults used");
+      out.context=Object.fromEntries(["precip","runoff_mm","aquifer","terrain","fillings","wet_days","bed_slope"].map(k=>[k,env[k]]));
+      if(t==="plantation") return plantation(w,out,h);
+      if(t==="forest") return forest(w,out,h);
+      if(t==="livelihood") return livelihood(w,out,h);
+      Object.assign(out,{type:t.id,type_label:t.label,family:t.family}); const F=fam[t.family];
+      const n=num(w.count)||1.0;
+      DIMS.forEach(([v,f])=>{let x=num(w[f]);
+        if(v==="D"&&x==null&&t.id==="community_pond") x=num(w.height_ft);
+        if(x==null&&v in t.defaults_ft){x=t.defaults_ft[v]; out.flags.push(`${f} not given: default ${g4(x)} ft`);}
+        out.inputs[f]=x; env[v]=(x||0)*C.ft_m;});
+      const sp=num(w.spacing_ft);
+      env.spacing=sp?sp*C.ft_m:(t.family==="bund"?C.bund_spacing_m:C.trench_spacing_m);
+      env.S=t.storage?ev(t.storage,env)*n:0; env.A=t.area?ev(t.area,env)*n:0;
+      const ac=num(w.area_acres); env.T=(ac&&t.treated)?ac*C.acre_ha*10000:(t.treated?ev(t.treated,env)*n:0);
+      const design={recharge_m3:Number(ev(F.rules.recharge,env)||0),protect_ha:Number(ev(F.rules.protect_ha,env)||0)};
+      out.storage_m3=rnd(env.S,1); out.treated_ha=rnd(env.T/10000,3);
+      const maint=!!w.maintenance||!!(w.repairs&&w.repairs.length); out.kind=maint?"maintenance":"new";
+      let first;
+      if(maint){const r=restoredShare(w,t,F,env,out); first={recharge_m3:design.recharge_m3*r,protect_ha:design.protect_ha*r}; out.restored_share=rnd(r,3);}
+      else first={...design};
+      first.income_inr=income(first.recharge_m3,first.protect_ha);
+      out.first_year=Object.fromEntries(Object.entries(first).map(([k,v])=>[k,rnd(v,2)]));
+      out.households=households(w,first.protect_ha);
+      const hl=F.half_life?C[F.half_life]:null; out.half_life=hl;
+      out.series=Array.from({length:h},(_,i)=>Object.fromEntries(Object.entries(first).map(([k,v])=>[k,rnd(v*(hl?Math.pow(0.5,i/hl):1),2)])));
+      out.capture_m3=capture(F.id,env,out,first);
+      if(F.id==="none") out.flags.push("not quantified: "+(t.note||F.about));
+      if(F.id==="access"||t.id==="canal") out.statement="wells_canals";
+      return out;}
+    function runoffCap(res,contexts,works){
+      const R=K.runoff_cap, rows={};
+      works.forEach((w,i)=>{const r=res[i], uid=r.mws; if(!uid) return;
+        const ctx=contexts[String(w.id)]||{};
+        if(!rows[uid]){const [env]=contextEnv(ctx); if(env.mws_area==null) return; env.swb_frac=env.swb_frac||0;
+          rows[uid]={mws:uid,aquifer:env.aquifer,runoff_m3:ev(R.runoff,env),existing_m3:ev(R.existing,env),cap:ev(R.cap,env),new_m3:0,works:0};}
+        rows[uid].new_m3+=r.capture_m3||0; rows[uid].works+=1;});
+      return Object.values(rows).map(x=>{const ro=x.runoff_m3||0;
+        x.share_existing=ro?rnd(x.existing_m3/ro,3):null; x.share_total=ro?rnd((x.existing_m3+x.new_m3)/ro,3):null;
+        x.warning=!!ro&&x.share_total>x.cap; ["runoff_m3","existing_m3","new_m3"].forEach(k=>x[k]=rnd(x[k],0));
+        if(x.warning) x.message=`Existing and planned structures would capture ${Math.round(x.share_total*100)}% of this micro-watershed's annual runoff, above the ${Math.round(x.cap*100)}% limit for ${x.aquifer.replace(/_/g," ")} aquifers; downstream users and streams may lose water. Results are not scaled down.`;
+        return x;});}
+    function matchSettlement(w,S){
+      const E=K.equity.match, name=norm(w.settlement||w.beneficiary_settlement);
+      const names={}; S.forEach((s,i)=>names[norm(s.name)]=i);   /* as a Python dict: the last of equal names wins */
+      if(name&&name in names) return [names[name],"name"];
+      if(name){let best=[0,null]; Object.entries(names).forEach(([k,i])=>{if(!k) return; const r=ratio(name,k); if(r>best[0]||(r===best[0]&&best[1]!=null&&i>best[1])) best=[r,i];});
+        if(best[0]>=E.min_similarity) return [best[1],"similar name"];}
+      const lat=num(w.lat), lon=num(w.lon);
+      if(lat!=null&&lon!=null){const d=S.map((s,i)=>[num(s.lat),num(s.lon),i]).filter(x=>x[0]!=null&&x[1]!=null).map(x=>[km(lat,lon,x[0],x[1]),x[2]]).filter(x=>x[0]<=E.max_km);
+        if(d.length){d.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); return [d[0][1],"nearest"];}}
+      return [null,"unmatched"];}
+    function equity(works,res,settlements,weights){
+      const E=K.equity, groups=E.groups.map(g=>g.id), W={...E.weights,...(weights||{})};
+      const fields=Object.fromEntries(E.groups.map(g=>[g.id,g.field]));
+      const S=settlements.map(s=>{const cnt=Object.fromEntries(groups.map(g=>[g,num(s[fields[g]])||0])), tc=nsum(groups.map(g=>cnt[g]));
+        const hh=num(s[E.households_field])||tc, landless=hh?Math.min(num(s[E.landless_field])||0,hh):0, marginal=num(s[E.marginal_field])||0;
+        return {name:s.name,lat:s.lat,lon:s.lon,hh,share:Object.fromEntries(groups.map(g=>[g,tc?cnt[g]/tc:null])),cnt,landless,marginal};});
+      const pop=Object.fromEntries(groups.map(g=>[g,nsum(S.map(s=>s.cnt[g]))])), popT=nsum(groups.map(g=>pop[g]));
+      const hhT=nsum(S.map(s=>s.hh)), llT=nsum(S.map(s=>s.landless)), common=new Set(E.common_types);
+      const dem=Object.fromEntries(groups.map(g=>[g,0])), ben={...dem}; let benT=0, demT=0, benL=0, benLM=0; const matches=[];
+      works.forEach((w,wi)=>{const r=res[wi]; if(!r.series) return;
+        const b=nsum(r.series.map(row=>row.income_inr||0));
+        const [i,how]=matchSettlement(w,S), alloc=i!=null?[[i,1]]:S.map((_,j)=>[j,1/S.length]);
+        const fk=fam[r.family]?fam[r.family].kind:(r.family==="forest"?"common":"land");
+        const kind=(isInd(w)||(fk==="land"&&!common.has(r.type)))?"land":"common";
+        matches.push({id:r.id,settlement:i!=null?S[i].name:null,how,benefit_kind:kind});
+        alloc.forEach(([j,f])=>{const s=S[j], known=groups.filter(g=>s.share[g]!=null); if(!known.length) return;
+          known.forEach(g=>{dem[g]+=f*s.share[g]; ben[g]+=b*f*s.share[g];}); demT+=f; benT+=b*f;
+          if(s.hh){const ll=s.landless/s.hh, landed=Math.max(s.hh-s.landless,0);
+            if(kind==="common"){benL+=b*f*ll; benLM+=b*f*Math.min(1,(s.landless+s.marginal)/s.hh);}
+            else benLM+=b*f*(landed?Math.min(1,s.marginal/landed):0);}});});
+      const rep=(x,t)=>Object.fromEntries(groups.map(g=>[g,(t&&popT&&pop[g])?rnd((x[g]/t)/(pop[g]/popT),3):null]));
+      const idx=R=>{const k=groups.filter(g=>R[g]!=null), d=nsum(k.map(g=>W[g])); return d?rnd(nsum(k.map(g=>W[g]*Math.min(R[g],1)))/d,3):null;};
+      const Rd=rep(dem,demT), Rb=rep(ben,benT);
+      return {groups:groups.map(g=>({id:g,label:E.groups.find(x=>x.id===g).label,households:pop[g],household_share:popT?rnd(pop[g]/popT,3):null,
+          demand_share:demT?rnd(dem[g]/demT,3):null,benefit_share:benT?rnd(ben[g]/benT,3):null,demand_representation:Rd[g],benefit_representation:Rb[g],weight:W[g]})),
+        index_demands:idx(Rd),index_benefits:idx(Rb),weights:W,
+        landless:{households:llT,household_share:hhT?rnd(llT/hhT,3):null,benefit_share:benT?rnd(benL/benT,3):null,
+          representation:(benT&&llT&&hhT)?rnd((benL/benT)/(llT/hhT),3):null},
+        landless_marginal_benefit_share:benT?rnd(benLM/benT,3):null,matches,unmatched:matches.filter(m=>m.how==="unmatched").length};}
+    function women(works){const ind=works.filter(isInd), fem=ind.filter(w=>["female","f","woman"].includes(norm(w.gender)));
+      return {individual_demands:ind.length,female:fem.length,share:ind.length?rnd(fem.length/ind.length,3):null,about:K.equity.women_about};}
+    function project(works,settlements,contexts,horizon,weights){
+      const h=parseInt(horizon||C.horizon_years); contexts=contexts||{};
+      const res=works.map(w=>projectWork(w,contexts[String(w.id)],h));
+      const ys=works.map(w=>num(w.year)).filter(x=>x!=null).map(x=>Math.trunc(x)), start=ys.length?Math.min(...ys):null;
+      const years=start!=null?Array.from({length:h},(_,i)=>start+i):Array.from({length:h},(_,i)=>i);
+      const M=["recharge_m3","protect_ha","income_inr","carbon_tco2"], tot=Object.fromEntries(M.map(m=>[m,Array(h).fill(0)]));
+      works.forEach((w,wi)=>{const r=res[wi]; if(!r.series) return; const y=num(w.year), off=(start!=null&&y!=null)?Math.trunc(y)-start:0;
+        for(let i=0;i<r.series.length;i++){const j=i+off; if(j>=h) break; M.forEach(m=>tot[m][j]+=r.series[i][m]||0);}});
+      const sumk=k=>nsum(res.map(r=>r[k]||0));
+      const village={first_year:Object.fromEntries(M.map(m=>[m,rnd(tot[m][0],2)])),over_horizon:Object.fromEntries(M.map(m=>[m,rnd(nsum(tot[m]),2)])),
+        by_year:years.map((y,i)=>({year:y,...Object.fromEntries(M.map(m=>[m,rnd(tot[m][i],2)]))})),
+        households:rnd(sumk("households"),1),trees_alive:rnd(sumk("trees_alive"),1),plantation_ha:rnd(sumk("plantation_ha"),3),
+        forest_ha:rnd(sumk("forest_ha"),3),kitchen_garden_ha:rnd(sumk("kitchen_garden_ha"),3),works:res.length,projected:res.filter(r=>r.series).length,demand_reduction_m3:null};
+      const St=K.statements, keys=["ex_ante","demand",...[...new Set(res.map(r=>r.statement).filter(Boolean))].sort()];
+      const out={works:res,village,horizon:h,years,runoff_cap:runoffCap(res,contexts,works),statements:Object.fromEntries(keys.filter(k=>k in St).map(k=>[k,St[k]])),
+        knowledge_version:K.version,layer:K.layer};
+      if(settlements&&settlements.length) out.equity=equity(works,res,settlements,weights);
+      out.women=women(works); return out;}
+    return {project,projectWork,workType,contextEnv,C};}
+  return {make,num,norm};
+})();
+/* PRJ-ENGINE END */
 async function prjLoad(){
   if(PRJ) return;
   const get=async names=>{for(const n of names){try{const r=await fetch(new URL(n,location.href).href); if(r.ok) return await r.json();}catch(e){}} return null;};
@@ -3111,6 +3367,200 @@ function prjExpr(src){
 function prjRefs(ids){
   const R=Object.fromEntries((PRJREF&&PRJREF.references||[]).map(r=>[r.id,r]));
   return (ids||[]).map(id=>{const r=R[id]; if(!r) return esc(id); return r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(r.citation)}">${esc(r.short||id)}</a>`:`<span title="${esc(r.citation)}">${esc(r.short||id)}</span>`;}).join("; ");}
+/* ---------- Commons Connect: score a plan (impact projection in the browser; engine above, knowledge/impact/projection.json) ---------- */
+let SCST={}; try{SCST=JSON.parse(localStorage.getItem("cc_score")||"{}")||{}}catch(e){SCST={}}
+function scSave(){try{localStorage.setItem("cc_score",JSON.stringify(SCST))}catch(e){}}
+let SCENG=null, SCTIMER=null;
+const SC_SILT=["Low","Moderate","High"], SC_GROUPS=[["number_households","Households"],["count_sc","SC"],["count_st","ST"],["count_obc","OBC"],["count_general","General"],["landless_farmers","Landless"],["marginal_farmers","Marginal"]];
+function scIn(n,d=0){const v=Number(n); return isFinite(v)?v.toLocaleString("en-IN",{maximumFractionDigits:d,minimumFractionDigits:0}):"–";}
+function scCtx(mm,d){const e=envFor(mm,d), ix=id=>K.contexts.dimensions.findIndex(x=>x.id===id);
+  return {uid:mm.u,precip_mean:e.precip_mean,runoff_ratio:e.runoff_ratio,ctx_aquifer:mm.c[ix("aquifer")],ctx_terrain:mm.c[ix("terrain")],area_ha:mm.a,swb_frac:e.swb_frac};}
+function scWbs(mm,wb){return (wb&&wb.byMws[mm.u]||[]).filter(w=>w.a>0).slice().sort((a,b)=>b.a-a.a);}
+function scWbLabel(w){return `${w.n?w.n+" ":""}#${w.id} · ${(typeof WTYPE!=="undefined"&&WTYPE[w.t]&&WTYPE[w.t].label)||String(w.t||"").replace(/_/g," ")} · ${w.a.toFixed(2)} ha`;}
+function scFromTemplate(key,mm,wb){const T=PRJ.templates[key], wbs=scWbs(mm,wb);
+  return T.works.map((w0,i)=>{const w=JSON.parse(JSON.stringify(w0)); w.id=`${key.slice(0,3)}-${i+1}`; w.on=true;
+    if(w.wb){const x=wbs[w.wb-1]; delete w.wb; if(x){w.wb_id=x.id; w.wb_area_ha=x.a;} }
+    return w;});}
+function scState(mm,wb){let s=SCST[mm.u];
+  if(!s||!Array.isArray(s.works)){s=SCST[mm.u]={tpl:"watershed_development",works:scFromTemplate("watershed_development",mm,wb),settlements:[],weights:{},horizon:PRJ.constants.horizon_years.value,year:new Date().getFullYear()}; scSave();}
+  return s;}
+function scKind(w){const t=SCENG.workType(w); return t==null?null:(typeof t==="string"?t:"structure");}
+function scLabel(w){const t=SCENG.workType(w);
+  if(t==="plantation") return "Plantation"; if(t==="forest"){const n=PrjEngine.norm(w.work_type); return n==="forest"?"Forest patch":(w.work_type||"Forest patch");}
+  if(t==="livelihood") return w.work_type; if(t) return (w.repairs&&w.repairs.length?"Maintenance: ":"")+t.label; return w.work_type||"Unknown work";}
+
+/* one work's editable fields */
+function scWorkHtml(w,i,mm,wb,s){
+  const t=SCENG.workType(w), k=scKind(w), P=PRJ, f=[];
+  const numIn=(key,label,ph,step="any",unit="")=>`<label class="scf"><span>${label}</span><input type="number" min="0" step="${step}" data-k="${key}" value="${w[key]==null?"":esc(w[key])}" placeholder="${ph==null?"":esc(ph)}">${unit?`<i>${unit}</i>`:""}</label>`;
+  const selIn=(key,label,opts)=>`<label class="scf"><span>${label}</span><select data-k="${key}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(w[key]??"")===String(v)?"selected":""}>${esc(l)}</option>`).join("")}</select></label>`;
+  if(k==="structure"){
+    f.push(numIn("count","Number",1,"1"));
+    const dl={L:["length_ft","Length"],W:["width_ft","Width"],H:["height_ft","Height"],D:["depth_ft","Depth"],DIA:["diameter_ft","Diameter"]};
+    Object.entries(t.defaults_ft).forEach(([d,v])=>f.push(numIn(dl[d][0],dl[d][1],v,"any","ft")));
+    if(w.repairs&&w.repairs.length){
+      const des=w.repairs.some(r=>P.maintenance.desilting_names.map(PrjEngine.norm).includes(PrjEngine.norm(r)));
+      f.push(`<label class="scf"><span>Repair</span><select data-k="_repair"><option value="desilt" ${des?"selected":""}>Desilting</option><option value="repair" ${des?"":"selected"}>Other repair (25% restored)</option></select></label>`);
+      if(des){f.push(selIn("silt","Silt",SC_SILT.map(x=>[x,x])));
+        if(P.maintenance.area_families.includes(t.family)){const wbs=scWbs(mm,wb);
+          f.push(`<label class="scf wide"><span>Waterbody (CoRE Stack)</span><select data-k="_wb"><option value="">None: use the type's footprint</option>${wbs.map(x=>`<option value="${esc(x.id)}" ${String(w.wb_id)===String(x.id)?"selected":""}>${esc(scWbLabel(x))}</option>`).join("")}</select></label>`);}}}
+  }else if(k==="plantation"){
+    const sp=Object.keys(P.plantations.species);
+    f.push(`<div class="scf wide"><span>Species</span><div class="scsp">${sp.map(x=>`<label><input type="checkbox" data-sp="${esc(x)}" ${(w.species||[]).includes(x)?"checked":""}> ${esc(x)}</label>`).join("")}</div></div>`);
+    f.push(numIn("saplings","Saplings","","1")); f.push(numIn("area_acres","Area","","any","acres"));
+    f.push(selIn("model","Model",Object.entries(P.plantations.models).map(([id,m])=>[id,m.label])));
+  }else if(k==="forest"){
+    const acts=scActs(w), A=P.forest.activities;
+    f.push(`<div class="scf wide"><span>Activities on this patch (hectares; they overlap, the largest is counted)</span><div class="scacts">${Object.entries(A).map(([id,a])=>`<label><input type="number" min="0" step="any" data-act="${esc(id)}" value="${acts[id]==null?"":esc(acts[id])}" placeholder="ha"> ${esc(a.label)}</label>`).join("")}</div></div>`);
+    f.push(numIn("beneficiary_hh","Beneficiary households",`${P.constants.hh_per_forest_ha.value}/ha`,"1"));
+  }else if(k==="livelihood"){
+    f.push(selIn("work_type","Support",Object.entries(P.livelihood.types).map(([id,l])=>[l,l])));
+    f.push(numIn("total_cluster","Cluster members","","1"));
+    if(PrjEngine.norm(w.work_type).includes("kitchen")) f.push(numIn("area_acres","Area","","any","acres"));
+  }
+  if(k&&k!=="forest") f.push(selIn("demand_type","Demand",[["Community_demand","Community"],["Individual_demand","Individual"]]));
+  if(PrjEngine.norm(w.demand_type).startsWith("individual")) f.push(`<label class="scf"><span>Woman-led</span><input type="checkbox" data-k="_female" ${PrjEngine.norm(w.gender)==="female"?"checked":""}></label>`);
+  if(s.settlements.length) f.push(selIn("settlement","Settlement",[["","Not given (shared by all)"],...s.settlements.map(x=>[x.name,x.name])]));
+  return `<div class="scw ${w.on===false?"off":""}" data-i="${i}"><div class="scwh"><label><input type="checkbox" data-k="_on" ${w.on===false?"":"checked"}> <b>${esc(scLabel(w))}</b></label>
+    <span class="chip">${k==="structure"?esc(t.family==="none"?"not quantified":(PRJ.families.find(x=>x.id===t.family)||{}).label||t.family):esc(k||"unknown")}</span><span class="mono note">${esc(w.id)}</span>
+    <button class="scx" data-rm="${i}" aria-label="Remove this work" title="Remove">×</button></div><div class="scwb">${f.join("")}</div></div>`;}
+function scActs(w){const o={}; let a=w.activities;
+  if(!a||(Array.isArray(a)&&!a.length)){const k=SCENG&&PrjEngine.norm(w.work_type)!=="forest"?scActKey(w.work_type):null; if(k) o[k]=w.area_ha; return o;}
+  if(!Array.isArray(a)) a=Object.entries(a).map(([k,v])=>({activity:k,area_ha:v&&typeof v==="object"?v.area_ha:v}));
+  a.forEach(x=>{const k=scActKey(x.activity); if(k) o[k]=x.area_ha;}); return o;}
+function scActKey(name){const A=PRJ.forest.activities, n=PrjEngine.norm(name); if(!n) return null;
+  for(const [k,a] of Object.entries(A)) if(n===PrjEngine.norm(k)||n===PrjEngine.norm(a.label)||(n.length>3&&PrjEngine.norm(a.label).includes(n))) return k; return null;}
+function scAddOptions(){const P=PRJ, fams={}; P.work_types.forEach(t=>(fams[t.family]=fams[t.family]||[]).push(t));
+  const famL=Object.fromEntries(P.families.map(f=>[f.id,f.label]));
+  return `<option value="">Add a work…</option>${Object.entries(fams).map(([f,ts])=>`<optgroup label="${esc(famL[f]||f)}">${ts.map(t=>`<option value="new:${esc(t.id)}">${esc(t.label)}</option>`).join("")}</optgroup>`).join("")}
+    <optgroup label="Maintenance"><option value="desilt">Desilt a waterbody</option><option value="repair:check_dam">Repair a check dam</option><option value="repair:percolation_tank">Repair a percolation tank</option><option value="repair:farm_pond">Repair a farm pond</option></optgroup>
+    <optgroup label="Plantations, forests and commons"><option value="plantation">Plantation</option><option value="forest">Forest patch</option><option value="grazing">Grazing management of a commons</option></optgroup>
+    <optgroup label="Livelihoods">${Object.values(P.livelihood.types).map(l=>`<option value="liv:${esc(l)}">${esc(l)}</option>`).join("")}</optgroup>`;}
+function scNewWork(v,mm,wb){const P=PRJ, T=id=>P.work_types.find(t=>t.id===id);
+  if(v.startsWith("new:")) return {work_type:T(v.slice(4)).cc_names[0],count:1};
+  if(v==="desilt"){const x=scWbs(mm,wb)[0]; return {work_type:"Community Pond",repairs:["De_sitling"],silt:"Moderate",...(x?{wb_id:x.id,wb_area_ha:x.a}:{})};}
+  if(v.startsWith("repair:")) return {work_type:T(v.slice(7)).cc_names[0],repairs:["Breach_in_embankments"]};
+  if(v==="plantation") return {work_type:"Plantation",species:["Mango"],saplings:100,model:"Orchard_development"};
+  if(v==="forest") return {work_type:"Forest",activities:[{activity:"Assisted Natural Regeneration (ANR)",area_ha:10}]};
+  if(v==="grazing") return {work_type:"Grazing management",area_ha:10};
+  if(v.startsWith("liv:")) return {work_type:v.slice(4),total_cluster:10};
+  return null;}
+
+async function ccRenderScoreTab(m){
+  if(!PRJ){m.innerHTML=`<div class="loading">Loading the impact projection knowledge…</div>`; await prjLoad();}
+  if(!PRJ){m.innerHTML=`<div class="loading"><p><b>knowledge/impact/projection.json did not load.</b></p></div>`; return;}
+  SCENG=PrjEngine.make(PRJ);
+  renderExplore(m,'<div class="ccwrap" id="ccscore"></div>');}
+async function ccRenderScore(){
+  const box=$("#ccscore"); if(!box||!SCENG) return;
+  if(S.level!=="mws"||!S.mws){box.innerHTML=`<div class="block"><h2>Score a plan</h2><p>Choose a district, tehsil and micro-watershed on the map or with the pickers above. Then start from one of the intervention templates, switch works on or off, change their numbers and sizes, and read the projected impact: increased recharge, drought-protected area, households, income, carbon, the runoff check and, if you enter the settlements, the equity index.</p>
+    <p class="note">The projection runs in this page with the same rules and constants as <span class="mono">seft project</span> (the Impact projection tab lists them, with sources). Plans stay in this browser.</p></div>`; return;}
+  const d=curDistrict(), b=BUNDLES[d.slug], mm=b.mwsById[S.mws]; let wb=null;
+  if(WIDX&&WIDX.districts.some(x=>x.slug===d.slug)){try{wb=await wBundle(d.slug);}catch(e){wb=null;}}
+  if(S.mws!==mm.u||!$("#ccscore")) return;
+  const s=scState(mm,wb), y=window.scrollY;
+  box.innerHTML=scPageHtml(mm,d,wb,s); scBind(mm,d,wb,s); scReport(mm,d,wb,s); window.scrollTo(0,y);}
+function scPageHtml(mm,d,wb,s){
+  const P=PRJ, tpls=Object.entries(P.templates).filter(([k])=>!k.startsWith("_"));
+  return `<div class="block"><div class="eyebrow">Score a plan · ${esc(d.district)} · ${esc(mm.t)} · micro-watershed <span class="mono">${esc(mm.u)}</span></div>
+      <h2>Impact projection of a plan</h2>
+      <div class="sctpl">${tpls.map(([k,t])=>`<button class="btn ${s.tpl===k?"":"ghost"}" data-tpl="${esc(k)}" title="${esc(t.about)}">${esc(t.label)}</button>`).join("")}</div>
+      <p class="note" id="sctplabout">${esc((P.templates[s.tpl]||{}).about||"")} Templates are illustrative starting points, not norms; choosing one replaces the works below.</p>
+      <div class="scrow"><label class="scf"><span>First year</span><input type="number" step="1" id="scyear" value="${esc(s.year)}"></label>
+        <label class="scf"><span>Horizon</span><input type="number" min="1" max="30" step="1" id="schz" value="${esc(s.horizon)}"><i>years</i></label>
+        <label class="scf wide"><span>&nbsp;</span><select id="scadd">${scAddOptions()}</select></label></div></div>
+    <div class="block"><h3>Works (${s.works.filter(w=>w.on!==false).length} of ${s.works.length} on)</h3><div class="scws">${s.works.map((w,i)=>scWorkHtml(w,i,mm,wb,s)).join("")||'<p class="muted">No works yet: add one above.</p>'}</div></div>
+    <details class="block" ${s.settlements.length?"open":""}><summary><b>Settlements, for the equity index (optional)</b></summary>
+      <p class="note">The equity index compares each caste group's share of demands and of benefits with its share of households (Commons Connect's settlement form). Works with no settlement are shared equally by all settlements. Common-pool works (trenches, pits, dykes, community ponds, forests) reach the landless; land-based works reach landed households.</p>
+      <div class="tbl"><table class="scset"><thead><tr><th>Settlement</th>${SC_GROUPS.map(g=>`<th>${g[1]}</th>`).join("")}<th></th></tr></thead><tbody>
+        ${s.settlements.map((x,i)=>`<tr data-si="${i}"><td><input type="text" data-sk="name" value="${esc(x.name||"")}"></td>${SC_GROUPS.map(g=>`<td><input type="number" min="0" step="1" data-sk="${g[0]}" value="${x[g[0]]==null?"":esc(x[g[0]])}"></td>`).join("")}<td><button class="scx" data-srm="${i}" aria-label="Remove settlement">×</button></td></tr>`).join("")}</tbody></table></div>
+      <div class="scrow"><button class="btn ghost" id="scsadd">Add a settlement</button>
+        ${s.settlements.length?`<span class="note">Priority weights:</span>${P.equity.groups.map(g=>`<label class="scf"><span>${esc(g.label)}</span><input type="number" min="0" step="0.5" data-wg="${esc(g.id)}" value="${esc(s.weights[g.id]??P.equity.weights[g.id])}"></label>`).join("")}`:""}</div></details>
+    <div id="screport"></div>`;}
+function scBind(mm,d,wb,s){
+  const box=$("#ccscore"), redo=()=>{scSave(); ccRenderScore();}, soft=()=>{scSave(); clearTimeout(SCTIMER); SCTIMER=setTimeout(()=>scReport(mm,d,wb,s),250);};
+  box.querySelectorAll("[data-tpl]").forEach(bt=>bt.onclick=()=>{s.tpl=bt.dataset.tpl; s.works=scFromTemplate(s.tpl,mm,wb); redo();});
+  $("#scyear").onchange=e=>{s.year=parseInt(e.target.value)||new Date().getFullYear(); soft();};
+  $("#schz").onchange=e=>{s.horizon=Math.min(30,Math.max(1,parseInt(e.target.value)||10)); soft();};
+  $("#scadd").onchange=e=>{const w=scNewWork(e.target.value,mm,wb); if(w){w.id="w-"+(s.works.length+1)+"-"+Date.now().toString(36).slice(-3); w.on=true; s.works.push(w); redo();}};
+  box.querySelectorAll(".scw").forEach(el=>{const w=s.works[+el.dataset.i];
+    el.querySelectorAll("[data-k]").forEach(inp=>{const k=inp.dataset.k;
+      inp.onchange=()=>{
+        if(k==="_on"){w.on=inp.checked; el.classList.toggle("off",!w.on); return soft();}
+        if(k==="_female"){if(inp.checked) w.gender="female"; else delete w.gender; return soft();}
+        if(k==="_repair"){w.repairs=inp.value==="desilt"?["De_sitling"]:["Breach_in_embankments"]; return redo();}
+        if(k==="_wb"){const x=scWbs(mm,wb).find(z=>String(z.id)===inp.value); if(x){w.wb_id=x.id; w.wb_area_ha=x.a;} else{delete w.wb_id; delete w.wb_area_ha;} return soft();}
+        const v=inp.type==="number"?(inp.value===""?null:Number(inp.value)):inp.value;
+        if(v==null||v==="") delete w[k]; else w[k]=v;
+        if(k==="demand_type"||k==="work_type") return redo(); soft();};});
+    el.querySelectorAll("[data-sp]").forEach(inp=>inp.onchange=()=>{w.species=[...el.querySelectorAll("[data-sp]")].filter(x=>x.checked).map(x=>x.dataset.sp); soft();});
+    el.querySelectorAll("[data-act]").forEach(inp=>inp.onchange=()=>{
+      w.activities=[...el.querySelectorAll("[data-act]")].filter(x=>x.value!=="").map(x=>({activity:PRJ.forest.activities[x.dataset.act].label,area_ha:Number(x.value)}));
+      if(PrjEngine.norm(w.work_type)!=="forest"){w.work_type="Forest"; delete w.area_ha;} soft();});});
+  box.querySelectorAll("[data-rm]").forEach(bt=>bt.onclick=()=>{s.works.splice(+bt.dataset.rm,1); redo();});
+  $("#scsadd").onclick=()=>{s.settlements.push({name:`Settlement ${s.settlements.length+1}`}); redo();};
+  box.querySelectorAll("[data-srm]").forEach(bt=>bt.onclick=()=>{s.settlements.splice(+bt.dataset.srm,1); redo();});
+  box.querySelectorAll(".scset [data-sk]").forEach(inp=>inp.onchange=()=>{const x=s.settlements[+inp.closest("tr").dataset.si], k=inp.dataset.sk;
+    const old=x.name; x[k]=inp.type==="number"?(inp.value===""?null:Number(inp.value)):inp.value;
+    if(k==="name"){s.works.forEach(w=>{if(w.settlement===old) w.settlement=x.name;}); return redo();} soft();});
+  box.querySelectorAll("[data-wg]").forEach(inp=>inp.onchange=()=>{s.weights[inp.dataset.wg]=Number(inp.value)||0; soft();});}
+function scPlan(mm,d,s){
+  const works=s.works.filter(w=>w.on!==false).map(w=>{const x={...w}; delete x.on; x.mws=mm.u; if(x.year==null) x.year=s.year; return x;});
+  const set=s.settlements.filter(x=>x.name);
+  return {state:d.state,district:d.district,horizon:s.horizon,works,settlements:set,weights:s.weights};}
+function scReport(mm,d,wb,s){
+  const box=$("#screport"); if(!box) return;
+  const plan=scPlan(mm,d,s), ctx=scCtx(mm,d), ctxs=Object.fromEntries(plan.works.map(w=>[String(w.id),ctx]));
+  let r; try{r=SCENG.project(plan.works,plan.settlements.length?plan.settlements:null,ctxs,s.horizon,s.weights);}
+  catch(e){box.innerHTML=`<div class="block"><p><b>The projection failed:</b> ${esc(String(e.message||e))}</p></div>`; return;}
+  const v=r.village, fy=v.first_year, oh=v.over_horizon, ce=r.works.find(w=>w.context)||{context:SCENG.contextEnv(ctx)[0]}, c=ce.context, cap=(r.runoff_cap||[])[0];
+  const tile=(lab,val,sub)=>`<div class="sctile"><div class="eyebrow">${lab}</div><div class="scbig">${val}</div>${sub?`<div class="note">${sub}</div>`:""}</div>`;
+  const yrs=r.years.map(x=>x<1000?`Year ${x+1}`:String(x));
+  const W=r.works, rowsum=(w,k)=>(w.series||[]).reduce((t,x)=>t+(x[k]||0),0);
+  const size=w=>w.family==="plantation"?`${scIn(w.trees_alive)} trees alive, ${scIn(w.plantation_ha,2)} ha`:w.family==="forest"?`${scIn(w.forest_ha,1)} ha${w.grassland?" grassland":""}`:w.family==="livelihood"?(w.kitchen_garden_ha?`${scIn(w.kitchen_garden_ha,2)} ha`:"–"):
+    w.restored_m3!=null?`${scIn(w.restored_m3)} m³ restored`:w.restored_share!=null?`${Math.round(w.restored_share*100)}% of ${scIn(w.storage_m3)} m³`:w.storage_m3?`${scIn(w.storage_m3)} m³`:(w.treated_ha?`${scIn(w.treated_ha,2)} ha treated`:"–");
+  const E=r.equity, ws=r.women;
+  box.innerHTML=`<div class="block"><div class="eyebrow">Projected impact · ex ante · ${r.horizon} years from ${esc(yrs[0])}</div><h2>What the plan is projected to do</h2>
+      <p class="note">Landscape: rainfall ${scIn(c.precip)} mm (${c.fillings} fillings a year), runoff ${scIn(c.runoff_mm)} mm, ${esc(String(c.aquifer).replace(/_/g," "))} aquifer, ${esc(c.terrain)} terrain; micro-watershed ${scIn(mm.a)} ha.</p>
+      <div class="sctiles">${tile("Increased recharge",`${scIn(fy.recharge_m3)} m³`,`first year; ${scIn(oh.recharge_m3)} m³ over ${r.horizon} years`)}
+        ${tile("Drought-protected area",`${scIn(fy.protect_ha,1)} ha`,"first year")}
+        ${tile("Households",scIn(v.households),"reached by the works (sum, no union)")}
+        ${tile("Income gain",`₹${scIn(fy.income_inr)}`,`first year; ₹${scIn(oh.income_inr)} over ${r.horizon} years`)}
+        ${tile("Carbon",`${scIn(oh.carbon_tco2,1)} t CO₂`,`over ${r.horizon} years; ${scIn(fy.carbon_tco2,1)} in the first`)}
+        ${tile("Trees, forests, commons",`${scIn(v.trees_alive)} trees`,`${scIn(v.plantation_ha,2)} ha planted; ${scIn(v.forest_ha,1)} ha forest and commons`)}</div>
+      ${cap?`<div class="sccap ${cap.warning?"warn":""}"><b>Runoff check.</b> Existing structures hold about ${Math.round((cap.share_existing||0)*100)}% of the micro-watershed's annual runoff (${scIn(cap.runoff_m3)} m³); with this plan, ${Math.round((cap.share_total||0)*100)}%. The limit for ${esc(cap.aquifer.replace(/_/g," "))} aquifers is ${Math.round(cap.cap*100)}%. ${cap.warning?esc(cap.message):"Within the limit."}</div>`:""}
+      ${scChart(r,yrs)}</div>
+    <div class="block"><h3>Works</h3><div class="tbl"><table><thead><tr><th>Work</th><th>Size</th><th class="r">Recharge, year 1 (m³)</th><th class="r">Protected, year 1 (ha)</th><th class="r">Households</th><th class="r">Income, year 1 (₹)</th><th class="r">Income, ${r.horizon} yr (₹)</th><th class="r">Carbon, ${r.horizon} yr (t CO₂)</th><th>Notes</th></tr></thead><tbody>
+      ${W.map((w,i)=>`<tr><td><b>${esc(w.type_label||w.work_type||"–")}</b>${w.repair?`<br><span class="note">${esc(w.repair)}</span>`:""}<br><span class="mono note">${esc(w.id)}</span></td><td>${size(w)}</td>
+        <td class="r num">${scIn((w.first_year||{}).recharge_m3)}</td><td class="r num">${scIn((w.first_year||{}).protect_ha,2)}</td><td class="r num">${scIn(w.households,1)}</td>
+        <td class="r num">${scIn((w.first_year||{}).income_inr)}</td><td class="r num">${scIn(rowsum(w,"income_inr"))}</td><td class="r num">${scIn(rowsum(w,"carbon_tco2"),1)}</td>
+        <td class="note">${(w.flags||[]).filter(x=>!/^no micro-watershed/.test(x)).map(esc).join("; ")}</td></tr>`).join("")}
+      <tr class="sctot"><td><b>Plan</b></td><td>${v.projected} of ${v.works} projected</td><td class="r num">${scIn(fy.recharge_m3)}</td><td class="r num">${scIn(fy.protect_ha,2)}</td><td class="r num">${scIn(v.households,1)}</td><td class="r num">${scIn(fy.income_inr)}</td><td class="r num">${scIn(oh.income_inr)}</td><td class="r num">${scIn(oh.carbon_tco2,1)}</td><td class="note">Plan totals count each work's years inside the horizon only.</td></tr></tbody></table></div></div>
+    <div class="block"><h3>By year</h3><div class="tbl"><table><thead><tr><th>Year</th><th class="r">Recharge (m³)</th><th class="r">Protected (ha)</th><th class="r">Income (₹)</th><th class="r">Carbon (t CO₂)</th></tr></thead><tbody>
+      ${v.by_year.map((x,i)=>`<tr><td>${esc(yrs[i])}</td><td class="r num">${scIn(x.recharge_m3)}</td><td class="r num">${scIn(x.protect_ha,2)}</td><td class="r num">${scIn(x.income_inr)}</td><td class="r num">${scIn(x.carbon_tco2,1)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">Structures lose function with a half-life by family; plantations grow towards maturity; forest and commons benefits hold while protection continues.</p></div>
+    <div class="block"><h3>Equity</h3>${E?`<p>Equity index on demands <b>${E.index_demands??"–"}</b>, on benefits <b>${E.index_benefits??"–"}</b> (1 = every group gets at least its share of households). Landless households are ${Math.round((E.landless.household_share||0)*100)}% of households and receive ${Math.round((E.landless.benefit_share||0)*100)}% of the benefits (representation ${E.landless.representation??"–"}); landless and marginal households receive ${Math.round((E.landless_marginal_benefit_share||0)*100)}%.${E.unmatched?` ${E.unmatched} work${E.unmatched===1?" has":"s have"} no settlement and ${E.unmatched===1?"is":"are"} shared equally.`:""}</p>
+        <div class="tbl"><table><thead><tr><th>Group</th><th class="r">Households</th><th class="r">Share of households</th><th class="r">Share of demands</th><th class="r">Share of benefits</th><th class="r">Demands ÷ households</th><th class="r">Benefits ÷ households</th><th class="r">Weight</th></tr></thead><tbody>
+        ${E.groups.map(g=>`<tr><td>${esc(g.label)}</td><td class="r num">${scIn(g.households)}</td><td class="r num">${g.household_share??"–"}</td><td class="r num">${g.demand_share??"–"}</td><td class="r num">${g.benefit_share??"–"}</td><td class="r num">${g.demand_representation??"–"}</td><td class="r num">${g.benefit_representation??"–"}</td><td class="r num">${g.weight}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="muted">Add the settlements (households by caste group, landless and marginal farmers) above to compute the equity index.</p>`}
+      ${ws.individual_demands?`<p class="note">Women: ${ws.female} of ${ws.individual_demands} individual demands are marked woman-led.</p>`:""}</div>
+    <div class="block"><h3>Read with care</h3><ul class="note">${Object.values(r.statements).map(x=>`<li>${esc(x)}</li>`).join("")}<li>Plantation fruit and timber income, livelihood outputs and demand-side changes are not projected.</li></ul></div>
+    <details class="block"><summary><b>The plan as JSON, for the command line</b></summary>
+      <p class="note">Save it as <span class="mono">plan.json</span> and run <span class="mono">python -m seft.cli project --works plan.json --csv works.csv</span>. The command reads the micro-watershed's unrounded values from the cache, so its numbers can differ slightly from this page's.</p>
+      <div class="scrow"><button class="btn ghost" id="sccopy">Copy</button><span class="note" id="sccopied"></span></div>
+      <textarea id="scjson" readonly rows="10" style="width:100%;font-family:var(--mono,monospace);font-size:.8rem">${esc(JSON.stringify(plan,null,1))}</textarea></details>`;
+  const cp=$("#sccopy"); if(cp) cp.onclick=()=>{const t=$("#scjson"); navigator.clipboard.writeText(t.value).then(()=>{$("#sccopied").textContent="Copied.";},()=>{t.select(); $("#sccopied").textContent="Selected: copy with Ctrl+C or ⌘C.";});};}
+function scChart(r,yrs){
+  const by=r.village.by_year, Wd=640, H=150, pad=34;
+  const one=(key,lab,unit,col)=>{const vals=by.map(x=>x[key]||0), mx=Math.max(...vals); if(!(mx>0)) return "";
+    const bw=(Wd-pad-6)/vals.length;
+    return `<figure class="scfig"><figcaption class="note">${lab} (${unit}) by year</figcaption><svg viewBox="0 0 ${Wd} ${H+22}" role="img" aria-label="${esc(lab)} by year">
+      <line x1="${pad}" x2="${Wd-4}" y1="${H}" y2="${H}" stroke="var(--line)"/>
+      <text x="${pad-4}" y="12" text-anchor="end" font-size="10" fill="var(--muted)">${scIn(mx)}</text><text x="${pad-4}" y="${H}" text-anchor="end" font-size="10" fill="var(--muted)">0</text>
+      ${vals.map((v,i)=>{const h=(H-14)*v/mx; return `<rect x="${pad+i*bw+2}" y="${H-h}" width="${Math.max(bw-4,1)}" height="${h}" fill="${col}" rx="2"><title>${esc(yrs[i])}: ${scIn(v,1)} ${unit}</title></rect>`;}).join("")}
+      ${vals.map((v,i)=>(vals.length<=12||i%2===0)?`<text x="${pad+i*bw+bw/2}" y="${H+14}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(yrs[i].replace("Year ","Y"))}</text>`:"").join("")}</svg></figure>`;};
+  const a=one("recharge_m3","Increased recharge","m³","var(--accent)"), b=one("carbon_tco2","Carbon","t CO₂","var(--ok)"), c=one("income_inr","Income gain","₹","var(--warn)");
+  return a||b||c?`<div class="sccharts">${a}${c}${b}</div>`:"";}
 async function ccRenderProjection(m){
   if(!PRJ){m.innerHTML=`<div class="loading">Loading the impact projection knowledge…</div>`; await prjLoad();}
   if(!PRJ){m.innerHTML=`<div class="loading"><p><b>knowledge/impact/projection.json did not load.</b></p><p>The page reads it from the repository (<code>../knowledge/impact/projection.json</code>).</p></div>`; return;}

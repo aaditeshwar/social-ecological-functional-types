@@ -1,0 +1,76 @@
+"""The atlas's JavaScript copy of the impact projection (web/index.html, PrjEngine) gives the same results as
+seft/impact/projection.py. Skipped when node is not installed."""
+import json, re, shutil, subprocess, tempfile, math
+from pathlib import Path
+import pytest
+from seft.impact.projection import Projector, knowledge
+
+ROOT = Path(__file__).resolve().parents[1]
+NODE = shutil.which('node')
+
+def _js_source():
+    html = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
+    i = html.index('const PyEval=(()=>{'); j = html.index('})();', i) + len('})();')
+    a = html.index('/* PRJ-ENGINE START'); b = html.index('/* PRJ-ENGINE END */') + len('/* PRJ-ENGINE END */')
+    return html[i:j] + '\n' + html[a:b]
+
+CTX = {
+    'dry': dict(uid='dry', precip_mean=650, runoff_ratio=0.08, ctx_aquifer='hard_rock', ctx_terrain='plain', area_ha=900, swb_frac=0.01),
+    'semi': dict(uid='semi', precip_mean=900, runoff_ratio=0.15, ctx_aquifer='hard_rock', ctx_terrain='undulating', area_ha=1500, swb_frac=0.02),
+    'humid': dict(uid='humid', precip_mean=1400, runoff_ratio=0.3, ctx_aquifer='alluvium', ctx_terrain='hilly', area_ha=2500, swb_frac=0.05),
+    'tiny': dict(uid='tiny', precip_mean=700, runoff_ratio=0.1, ctx_aquifer='hard_rock', ctx_terrain='undulating', area_ha=60, swb_frac=0.03),
+}
+
+def _cases():
+    K = knowledge(); cases = []
+    for name, tpl in K['templates'].items():
+        if name.startswith('_') or not tpl['works']: continue
+        for c in ('dry', 'semi', 'humid'):
+            works = []
+            for i, w in enumerate(tpl['works']):
+                w = dict(w, id=f'{name}-{i}'); n = w.pop('wb', None)
+                if n: w['wb_area_ha'] = [2.4, 1.1, 0.6][n - 1]
+                works.append(w)
+            cases.append(dict(name=f'{name}/{c}', works=works, ctx={w['id']: CTX[c] for w in works}))
+    every = [dict(id=f"t{i}", work_type=t['cc_names'][0]) for i, t in enumerate(K['work_types'])]
+    cases.append(dict(name='every type', works=every, ctx={w['id']: CTX['semi'] for w in every}))
+    cap = [dict(id=f'p{i}', work_type='Percolation tank') for i in range(6)]
+    cases.append(dict(name='runoff cap', works=cap, ctx={w['id']: CTX['tiny'] for w in cap}))
+    plan = json.loads((ROOT / 'examples' / 'projection' / 'godda_plan.json').read_text())
+    ws = [dict(w) for w in plan['works']]
+    cases.append(dict(name='godda plan', works=ws, ctx={str(w['id']): CTX['humid'] for w in ws if not str(w['id']).startswith('X')},
+                      settlements=plan['settlements'], weights={'sc': 2}))
+    cases.append(dict(name='godda no context', works=ws, ctx={}, settlements=plan['settlements']))
+    return cases
+
+def _close(a, b, path='', bad=None):
+    bad = [] if bad is None else bad
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in set(a) | set(b):
+            if k in ('about',): continue
+            _close(a.get(k), b.get(k), f'{path}.{k}', bad)
+    elif isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        if len(a) != len(b): bad.append((path, 'len', len(a), len(b)))
+        else:
+            for i, (x, y) in enumerate(zip(a, b)): _close(x, y, f'{path}[{i}]', bad)
+    elif isinstance(a, bool) or isinstance(b, bool):
+        if bool(a) != bool(b) or (a is None) != (b is None): bad.append((path, a, b))
+    elif isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        if not math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-6): bad.append((path, a, b))
+    elif a != b: bad.append((path, a, b))
+    return bad
+
+@pytest.mark.skipif(NODE is None, reason='node not installed')
+def test_js_engine_matches_python():
+    K = knowledge(); P = Projector(K); cases = _cases()
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / 'k.json').write_text(json.dumps(K)); (d / 'c.json').write_text(json.dumps(cases))
+        (d / 'run.js').write_text(_js_source() + '''
+const fs=require("fs"); const K=JSON.parse(fs.readFileSync(process.argv[2])), cases=JSON.parse(fs.readFileSync(process.argv[3]));
+const E=PrjEngine.make(K); console.log(JSON.stringify(cases.map(c=>E.project(c.works,c.settlements||null,c.ctx,null,c.weights||null))));''')
+        js = json.loads(subprocess.run([NODE, str(d / 'run.js'), str(d / 'k.json'), str(d / 'c.json')], capture_output=True, text=True, check=True).stdout)
+    for c, j in zip(cases, js):
+        py = json.loads(json.dumps(P.project(c['works'], c.get('settlements'), c['ctx'], None, c.get('weights'))))
+        bad = _close(py, j)
+        assert not bad, (c['name'], bad[:8])

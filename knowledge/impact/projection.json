@@ -1885,5 +1885,214 @@
   "wells_canals": [
    "grafton2018"
   ]
+ },
+ "templates": {
+  "_about": "Illustrative starting plans for the atlas scoring tab (Commons Connect view): each is a list of works in the planning forms' fields. The user switches works on or off and edits counts and dimensions; they are not norms. \"wb\": n on a maintenance work means the n-th largest CoRE Stack waterbody in the chosen micro-watershed, whose area the atlas fills in as wb_area_ha.",
+  "watershed_development": {
+   "label": "Watershed development",
+   "about": "Ridge-to-valley supply-side works: drainage-line barriers, area treatment, farm ponds and in-field pits, and desilting of the largest pond.",
+   "works": [
+    {
+     "work_type": "Check dam",
+     "count": 2,
+     "length_ft": 40,
+     "width_ft": 3,
+     "height_ft": 5
+    },
+    {
+     "work_type": "Earthen gully plug",
+     "count": 8
+    },
+    {
+     "work_type": "Loose boulder structure",
+     "count": 6
+    },
+    {
+     "work_type": "Percolation tank"
+    },
+    {
+     "work_type": "Continuous contour trenches (CCT)",
+     "length_ft": 3000
+    },
+    {
+     "work_type": "Bunding:Contour bunds/ graded bunds",
+     "length_ft": 5000
+    },
+    {
+     "work_type": "Recharge pits",
+     "count": 10
+    },
+    {
+     "work_type": "Farm pond",
+     "count": 4,
+     "demand_type": "Individual_demand"
+    },
+    {
+     "work_type": "5% model structure",
+     "count": 10,
+     "demand_type": "Individual_demand"
+    },
+    {
+     "work_type": "Community Pond",
+     "repairs": [
+      "De_sitling"
+     ],
+     "silt": "Moderate",
+     "wb": 1
+    }
+   ]
+  },
+  "agroforestry": {
+   "label": "Agroforestry and livelihoods",
+   "about": "Orchards and boundary plantations with field bunds, farm ponds and in-field pits on the same farms, kitchen gardens and livestock support. Demand-side crop changes are not recorded by Commons Connect yet, so they are not projected.",
+   "works": [
+    {
+     "work_type": "Plantation",
+     "species": [
+      "Mango",
+      "Cashew"
+     ],
+     "saplings": 240,
+     "area_acres": 4,
+     "model": "Orchard_development",
+     "demand_type": "Individual_demand"
+    },
+    {
+     "work_type": "Plantation",
+     "species": [
+      "Subabul",
+      "Neem"
+     ],
+     "saplings": 500,
+     "model": "Boundary_plantation"
+    },
+    {
+     "work_type": "Farm bund",
+     "length_ft": 3000
+    },
+    {
+     "work_type": "Farm pond",
+     "count": 3,
+     "demand_type": "Individual_demand"
+    },
+    {
+     "work_type": "30-40 model structure",
+     "count": 20,
+     "demand_type": "Individual_demand"
+    },
+    {
+     "work_type": "Well",
+     "demand_type": "Individual_demand"
+    },
+    {
+     "work_type": "Kitchen garden",
+     "area_acres": 1,
+     "total_cluster": 20
+    },
+    {
+     "work_type": "Livestock",
+     "total_cluster": 15
+    }
+   ]
+  },
+  "forest_restoration": {
+   "label": "Forest and commons restoration",
+   "about": "Community protection and regeneration of a forest patch, NTFP management, grazing management of a commons, trenches and gully treatment on the slopes, and a native block plantation.",
+   "works": [
+    {
+     "work_type": "Forest",
+     "activities": [
+      {
+       "activity": "Assisted Natural Regeneration (ANR)",
+       "area_ha": 40
+      },
+      {
+       "activity": "Forest fire prevention / management",
+       "area_ha": 60
+      },
+      {
+       "activity": "Protection from illegal tree cutting",
+       "area_ha": 60
+      }
+     ]
+    },
+    {
+     "work_type": "Forest",
+     "activities": [
+      {
+       "activity": "Sustainable NTFP management",
+       "area_ha": 25
+      }
+     ]
+    },
+    {
+     "work_type": "Grazing management",
+     "area_ha": 15
+    },
+    {
+     "work_type": "Staggered Contour trenches(SCT)",
+     "length_ft": 5000
+    },
+    {
+     "work_type": "Loose boulder structure",
+     "count": 10
+    },
+    {
+     "work_type": "Earthen gully plug",
+     "count": 10
+    },
+    {
+     "work_type": "Plantation",
+     "species": [
+      "Mahua",
+      "Tamarind",
+      "Bamboo"
+     ],
+     "saplings": 900,
+     "model": "Block_plantation"
+    }
+   ]
+  },
+  "waterbody_rejuvenation": {
+   "label": "Waterbody rejuvenation",
+   "about": "Maintenance: desilting of the three largest waterbodies of the micro-watershed and a breach repair on a check dam.",
+   "works": [
+    {
+     "work_type": "Community Pond",
+     "repairs": [
+      "De_sitling"
+     ],
+     "silt": "High",
+     "wb": 1
+    },
+    {
+     "work_type": "Community Pond",
+     "repairs": [
+      "De_sitling"
+     ],
+     "silt": "Moderate",
+     "wb": 2
+    },
+    {
+     "work_type": "Community Pond",
+     "repairs": [
+      "De_sitling"
+     ],
+     "silt": "Moderate",
+     "wb": 3
+    },
+    {
+     "work_type": "Check dam",
+     "repairs": [
+      "Breach_in_embankments"
+     ]
+    }
+   ]
+  },
+  "custom": {
+   "label": "Start empty",
+   "about": "No works: add them one by one.",
+   "works": []
+  }
  }
 }

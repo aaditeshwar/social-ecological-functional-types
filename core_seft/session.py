@@ -908,7 +908,16 @@ class Session:
             w = dict(w); w.setdefault('id', str(i + 1))
             st, di = w.get('state') or state, w.get('district') or district
             lat, lon = _num(w.get('lat')), _num(w.get('lon'))
-            if st and di and lat is not None and lon is not None:
+            if st and di and (w.get('mws') or w.get('mws_uid')) and (lat is None or lon is None):
+                uid = str(w.get('mws') or w.get('mws_uid'))     # the atlas scoring tab places works by micro-watershed
+                try:
+                    if uid not in mws_cache:
+                        d = self.data('mws', state=st, district=di, uid=uid, fetch=fetch)
+                        mws_cache[uid] = dict({k: d.get(k) for k in keep}, uid=uid)
+                    contexts[str(w['id'])] = mws_cache[uid]
+                except Exception as e:
+                    w.setdefault('_context_error', str(e))
+            elif st and di and lat is not None and lon is not None:
                 try:
                     uid, teh = Predictor(self)._mws_at(st, di, lat, lon)
                     if uid not in mws_cache:

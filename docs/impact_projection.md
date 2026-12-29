@@ -46,6 +46,7 @@ One dict per Commons Connect form submission. Field names follow the forms; dime
 | `silt_volume_m3` | Maintenance: volume to be desilted, when known (requested form field) |
 | `wb_area_ha` | Maintenance: water-spread area; found from the CoRE Stack waterbody at the location when missing |
 | `species`, `saplings`, `model` | Plantations: species list, total saplings, `Orchard_development`, `Block_plantation`, `Boundary_plantation`, `Silvi_pasture` or `Homestead_plantation` |
+| `mws` | Micro-watershed id, in place of `lat`/`lon` (the atlas's scoring tab writes it); maintenance works then need `wb_area_ha` |
 | `activities` | Forest patch (`work_type: "Forest"`): a list of `{"activity": <the form's label, e.g. "Assisted Natural Regeneration (ANR)">, "area_ha": ...}`; or one activity as the `work_type` with `area_ha` |
 | `area_ha` | Forest activity area (hectares, as the forest form asks) |
 | `total_cluster` | Livelihood works (`Livestock`, `Kitchen garden`, `Fisheries`): members of the cluster; kitchen gardens also take `area_acres` |
@@ -64,5 +65,7 @@ From the settlement form: `name`, `lat`, `lon`, `number_households`, `count_sc`,
 | `equity` | Per caste group: household, demand and benefit shares and representation; `index_demands`, `index_benefits`, weights; landless representation; landless-plus-marginal share of benefits; settlement matches |
 | `women` | Share of individual demands with a woman beneficiary |
 | `statements` | The ex-ante caveat, demand-side note and, when wells or canals are planned, the irrigation-efficiency statement |
+
+The atlas's Commons Connect view has a **Score a plan** tab that runs the same rules in the browser (a JavaScript copy checked against this module by `tests/test_projection_js.py`): choose a micro-watershed, start from a template in `knowledge/impact/projection.json` (`templates`: watershed development, agroforestry and livelihoods, forest and commons restoration, waterbody rejuvenation), switch works on or off, edit them, and add settlements for the equity index. Its plan JSON runs unchanged through `python -m seft.cli project --works plan.json`.
 
 An example notebook with several plans is `notebooks/07_impact_projection.ipynb`. Reduced withdrawal (demand-side works) is not projected: Commons Connect does not yet record such works.
