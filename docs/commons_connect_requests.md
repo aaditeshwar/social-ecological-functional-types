@@ -4,6 +4,8 @@ Changes to the Commons Connect forms that SEFT would like the CoRE Stack team to
 which form it touches, why SEFT needs it, and what SEFT does in the meantime. Form names are those of the ODK templates
 (`.xlsx`) and their Word specifications (`.docx`) as of December 2026. Updated 30 December 2026: the forest, commons, livelihood and existing-works information that the impact projection needs is inferred from questions the forms already ask, so no new forest questions are requested (see below).
 
+The shorter list for the CoRE Stack team, 19 numbered changes, is [commons_connect_form_changes.md](commons_connect_form_changes.md).
+
 Status: **open** (not yet raised), **raised**, **done**, **dropped**.
 
 ## New questions
