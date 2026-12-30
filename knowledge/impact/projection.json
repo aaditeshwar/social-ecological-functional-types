@@ -1203,70 +1203,11 @@
    ],
    "group": "forest"
   },
-  "fish_yield_base": {
-   "value": 317,
-   "unit": "kg per ha per year",
-   "label": "Fish from a community pond, as fished now",
-   "about": "Average productivity of fish from community ponds in Odisha: 317 kg/ha (Barik 2016, quoted in the Indian Journal of Fisheries).",
-   "basis": "literature",
-   "sources": [
-    "ijf_community_ponds"
-   ],
-   "group": "livelihood"
-  },
-  "fish_yield_managed": {
-   "value": 1600,
-   "unit": "kg per ha per year",
-   "label": "Fish from a community pond under managed culture",
-   "about": "Community ponds adopted for scientific fish farming by an ICAR-CIFA project: about 1.6 t/ha (Indian Farming); adopted ponds elsewhere reached 2.4 t/ha.",
-   "basis": "literature",
-   "sources": [
-    "cifa_ponds",
-    "ijf_community_ponds"
-   ],
-   "group": "livelihood"
-  },
   "fish_price": {
    "value": 120,
    "unit": "₹ per kg",
-   "label": "Farm-gate price of carp",
-   "about": "SEFT assumption for village carp sold locally.",
-   "basis": "assumption",
-   "sources": [],
-   "group": "livelihood"
-  },
-  "fish_season_rabi": {
-   "value": 0.75,
-   "unit": "share of the managed yield",
-   "label": "Pond that holds water to rabi",
-   "about": "Pond dry before summer: a shorter culture period. SEFT assumption.",
-   "basis": "assumption",
-   "sources": [],
-   "group": "livelihood"
-  },
-  "fish_core_years": {
-   "value": 5,
-   "unit": "years",
-   "label": "Years of CoRE Stack water used for a pond's season",
-   "about": "The last years of the waterbody layer's seasonal water area. SEFT choice.",
-   "basis": "assumption",
-   "sources": [],
-   "group": "livelihood"
-  },
-  "fish_season_pct": {
-   "value": 50,
-   "unit": "% of the pond",
-   "label": "Water that makes a season count for fish",
-   "about": "A pond holds water for fish in a season when, on average over fish_core_years, its water area in that season is at least this share of the pond. SEFT assumption.",
-   "basis": "assumption",
-   "sources": [],
-   "group": "livelihood"
-  },
-  "fish_season_kharif": {
-   "value": 0.4,
-   "unit": "share of the managed yield",
-   "label": "Pond that holds water in kharif only",
-   "about": "SEFT assumption.",
+   "label": "Farm-gate price of fish",
+   "about": "Values the fish a year that the forms record (carp sold locally). SEFT assumption.",
    "basis": "assumption",
    "sources": [],
    "group": "livelihood"
@@ -3059,23 +3000,13 @@
   "form": "Planning ForestQuestionnaire.docx (Forest Patch – Planning Form)"
  },
  "livelihood": {
-  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries. The form records the kind of support asked for, the beneficiary or cluster and, for kitchen gardens only, an area; it records no herd sizes, yields or pond areas. These works are counted as activities: households (the cluster's members, or 1 for an individual demand) and kitchen-garden area, with no water, carbon or income, except a fisheries demand linked to a pond, whose fish income is projected (below).",
+  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries. The form records the kind of support asked for, the beneficiary or cluster and, for kitchen gardens only, an area; it records no herd sizes, yields or pond areas. These works are counted as activities: households (the cluster's members, or 1 for an individual demand) and kitchen-garden area, with no water, carbon or income, except a fisheries demand that gives the fish expected a year (below).",
   "types": {
    "livestock": "Livestock",
    "kitchen_garden": "Kitchen garden",
    "fisheries": "Fisheries"
   },
-  "fish_about": "The NRM Livelihood form's fisheries demand (demands_promoting_fisheries) is \"Promotion of fisheries in seasonal water bodies on public land\" or \"Storage facilities\". Storage is post-harvest and counted as an activity. Promotion is valued on a pond: the one the demand is linked to (wb_area_ha, its waterbody form answers as \"cc\"), else the nearest CoRE Stack pond of a public kind (fish_pond_types) in the demand's micro-watershed (the largest one, without coordinates). Extra fish a year = pond area × (fish_yield_managed − fish_yield_base where the pond is fished now) × the season share, at fish_price. Fished now only from the waterbody form: wbx_wbq_fishing \"group\" (fished by a group or cooperative under lease) or Aquaculture among the uses of the water (select_multiple_uses_structure); otherwise taken as not fished. Season share: the waterbody form's wbx_wbq_fish_dry (\"no\": the whole year; \"some\": fish_season_rabi; \"every\": fish_season_kharif), else the CoRE Stack pond's water in the last fish_core_years years (zaid water area at least fish_season_pct % of the pond on average: the whole year; rabi: fish_season_rabi; else fish_season_kharif), else fish_season_rabi (the demand names seasonal water bodies). Without a pond the demand is counted as an activity.",
-  "fish_pond_types": [
-   "village_pond",
-   "headwater_pond",
-   "small_onstream_pond"
-  ],
-  "fish_dry": {
-   "no": 1.0,
-   "some": "fish_season_rabi",
-   "every": "fish_season_kharif"
-  }
+  "fish_about": "Fish is valued from the volume the forms record: the NRM Livelihood form's fisheries demand (\"Promotion of fisheries in seasonal water bodies on public land\") with the fish expected a year (fish_kg_year_fisheries, requested), and a waterbody the waterbody form says is fished now (wbx_wbq_fishing \"group\", or Aquaculture among its uses) with the fish it gives a year (wbx_wbq_fish_kg, requested). Income each year = kg × fish_price, gross. The demand's fish is a new benefit; a waterbody's fish is a benefit of an existing work (the equity index of existing works). A demand for storage facilities, or with no volume, is counted as an activity. No pond is assumed and no seasonal water is read."
  },
  "timing": {
   "about": "Each work is projected year by year from its completion year (structures) or planting year (plantations) over the horizon. Structures decay exponentially: value(t) = value(0) × 0.5^(t / half-life). Maintenance restores the lost part; its own gain decays the same way. Plantations grow (see plantations).",
@@ -3156,7 +3087,7 @@
   "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
   "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
   "forest_cc": "The forest patch's area, activities, forest type, condition, grazing management, NTFP and households were inferred from the Commons Connect forest forms (see the rules: forest, Commons Connect answers); they are first estimates, to be corrected where the community gives better figures.",
-  "fisheries": "Fish income is a crude estimate from the pond's area, whether it is fished now and how long it holds water, at average yields of community ponds in eastern India; it assumes the group gets seed, feed and training, which the demand does not record.",
+  "fisheries": "Fish income is the volume the community expects or reports a year at a farm-gate price, before the costs of seed, feed and nets.",
   "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
  "statement_sources": {
@@ -3176,10 +3107,7 @@
   "forest_cc": [
    "churpal2021"
   ],
-  "fisheries": [
-   "ijf_community_ponds",
-   "cifa_ponds"
-  ]
+  "fisheries": []
  },
  "templates": {
   "_about": "Illustrative starting plans for the atlas scoring tab (Commons Connect view): each is a list of works in the planning forms' fields. The user switches works on or off and edits counts and dimensions; they are not norms. \"wb\": n on a maintenance work means the n-th largest CoRE Stack waterbody in the chosen micro-watershed, whose area the atlas fills in as wb_area_ha.",

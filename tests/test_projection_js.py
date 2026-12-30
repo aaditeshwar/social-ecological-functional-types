@@ -60,20 +60,21 @@ def _cases():
            dict(id='c2', work_type='Forest', cc=dict(fp_area='gt100', fp_ntfp=['tamarind', 'harra'], fp_land_use='protected', fpl_activities=['grazing', 'patrol'], fpl_who='shg')),
            dict(id='c3', cc=dict(fp_area='dk', fp_ntfp='lac kusum honey', fp_problems='mining encroachment invasive harvesting regeneration habitat', fpl_activities='', ls_4_5='frequent')),
            dict(id='c4', work_type='Forest', condition='open', grazing_mode='rotational', cc=dict(fp_area='lt10', fp_households=20, fp_ntfp='char amla bahera', fpl_activities='fencing grazing sacred')),
-           dict(id='c5', work_type='Fisheries', wb_area_ha=1.2, cc=dict(wbx_wbq_fishing='interest', wbx_wbq_fish_dry='some')),
-           dict(id='c6', work_type='Fisheries', wb_area_ha='0.8', cc=dict(select_multiple_uses_structure='Irrigation Aquaculture', wbx_wbq_fish_dry='every')),
-           dict(id='c7', work_type='Fisheries', wb_area_ha=2.0),
-           dict(id='c8', work_type='Fisheries'),
-           dict(id='c9', work_type='Fisheries', wb_area_ha=0.9, wb_kr=[80, 70, 60, 55, 50, 40], wb_krz=[60, 55, 30, 50, 52, 45]),
-           dict(id='c10', work_type='Fisheries', wb_area_ha=1.4, wb_kr=[90, 80, 75, 70, 66], wb_krz=['70', 60, 55, 51, 50], support='Promotion_of_fisheries_in_seasonal_water_bodies_on_public_land'),
-           dict(id='c11', work_type='Fisheries', wb_area_ha=1.4, wb_kr=[20, 10, None, 5], support='Storage_facilities'),
-           dict(id='c12', work_type='Fisheries', wb_area_ha=0.5, wb_kr=[10, 20], wb_krz=[0, 0], cc=dict(wbx_wbq_fish_dry='no'))]
+           dict(id='c5', work_type='Fisheries', fish_kg_year=1200),
+           dict(id='c6', work_type='Fisheries', cc=dict(fish_kg_year_fisheries='850'), support='Promotion_of_fisheries_in_seasonal_water_bodies_on_public_land'),
+           dict(id='c7', work_type='Fisheries', fish_kg_year=600, support='Storage_facilities'),
+           dict(id='c8', work_type='Fisheries')]
     for c in ('dry', 'semi', 'humid', 'wet'):
         cases.append(dict(name=f'commons connect/{c}', works=ccw, ctx={w['id']: CTX[c] for w in ccw}, settlements=S))
     # one plan across three micro-watersheds (and a work with none): per-MWS totals and runoff caps
     span = [dict(w, id=f's{i}', year=2027 + i % 3) for i, w in enumerate(ccw[:4] + [dict(id='x', work_type='Check dam', length_ft=60, height_ft=6), dict(id='y', work_type='Farm pond', length_ft=50, width_ft=50, depth_ft=8, demand_type='Individual_demand')])]
     cx = [dict(CTX['dry'], uid='m-dry'), dict(CTX['semi'], uid='m-semi'), dict(CTX['humid'], uid='m-humid'), None]
     cases.append(dict(name='plan across micro-watersheds', works=span, ctx={w['id']: cx[i % 4] for i, w in enumerate(span) if cx[i % 4]}, settlements=S))
+    exf = [dict(id='E1', work_type='Community Pond', cc=dict(wbx_wbq_fishing='group', wbx_wbq_fish_kg=900), settlement='Dom Tola'),
+           dict(id='E2', work_type='Farm pond', cc=dict(select_multiple_uses_structure='Irrigation Aquaculture'), fish_kg_year='300', settlement='Bada Gaon'),
+           dict(id='E3', work_type='Check dam', cc=dict(wbx_wbq_fishing='interest', wbx_wbq_fish_kg=500)),
+           dict(id='E4', work_type='Fisheries', fish_kg_year=400, settlement='Dom Tola')]
+    cases.append(dict(name='existing fished ponds', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw + exf}, settlements=S, existing=exf))
     cases.append(dict(name='commons connect/no settlements', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw}))
     cap = [dict(id=f'p{i}', work_type='Percolation tank') for i in range(6)]
     cases.append(dict(name='runoff cap', works=cap, ctx={w['id']: CTX['tiny'] for w in cap}))

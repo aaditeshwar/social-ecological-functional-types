@@ -3350,15 +3350,15 @@ const PrjEngine=(()=>{
       out.statements=["forest_water","forest_soil","es_value",...(ntfpArea?["women_ntfp"]:[]),...(inferred!=null?["forest_cc"]:[])];
       if(rows.length>1) out.flags.push("activities on one patch overlap: each part is credited once, at the strongest activity");
       return out;}
-    /* share of a year's managed fish yield a pond allows: the waterbody form, else the CoRE Stack pond's seasonal water, else rabi */
-    function fishSeason(w){const o=opts((w.cc||{}).wbx_wbq_fish_dry), de=Object.entries(K.livelihood.fish_dry).find(([k])=>o.includes(norm(k)));
-      if(de){const d=de[1]; return [typeof d==="string"?C[d]:d,"waterbody form"];}
-      const n=Math.trunc(C.fish_core_years), mean=k=>{const xs=(w[k]||[]).map(num).slice(-n).filter(x=>x!=null); return xs.length?nsum(xs)/xs.length:null;};
-      const zz=mean("wb_krz"), r=mean("wb_kr");
-      if(zz!=null&&zz>=C.fish_season_pct) return [1.0,"CoRE Stack: water through the year"];
-      if(r!=null&&r>=C.fish_season_pct) return [C.fish_season_rabi,"CoRE Stack: water to rabi"];
-      if(r!=null) return [C.fish_season_kharif,"CoRE Stack: water in kharif only"];
-      return [C.fish_season_rabi,"not known: a seasonal pond"];}
+    /* fish a year (kg) the forms record: the work's fish_kg_year, else its Commons Connect answer */
+    function fishKg(w,field){const kg=num(w.fish_kg_year); return kg!=null?kg:num((w.cc||{})[field]);}
+    function fished(w){if(["fisheries","fishery"].includes(norm(w.work_type||w.type))) return null; const cc=w.cc||{};
+      if(!(opts(cc.wbx_wbq_fishing).includes("group")||opts(cc.select_multiple_uses_structure).includes("aquaculture"))) return null;
+      const kg=fishKg(w,"wbx_wbq_fish_kg"); return kg?kg:null;}
+    /* existing works: fish from a waterbody fished now, added to its income each year (never credited to a new work) */
+    function addFish(works,res){works.forEach((w,i)=>{const r=res[i], kg=fished(w); if(!kg||!r.series) return; const inc=kg*C.fish_price;
+      r.series.forEach(row=>{row.income_inr=rnd((row.income_inr||0)+inc,2);}); r.first_year={...r.first_year,income_inr:r.series[0].income_inr};
+      r.fisheries={fish_kg:kg,source:"waterbody form"}; r.statements=[...new Set([...(r.statements||[]),"fisheries"])].sort();});}
     function livelihood(w,out,h,ctx){
       const L=K.livelihood, n=norm(w.work_type||w.type);
       const kind=(n.includes("kitchen")||n.includes("didi")||n.includes("poshan"))?"kitchen_garden":(n.includes("fish")?"fisheries":"livestock");
@@ -3368,20 +3368,14 @@ const PrjEngine=(()=>{
       out.households=hh!=null?hh:(mem?mem:(isInd(w)?1.0:0.0));
       const z={carbon_tco2:0,recharge_m3:0,protect_ha:0,income_inr:0};
       out.capture_m3=0; out.inputs={support:w.support||w.demands||null};
-      const wa=num(w.wb_area_ha), sup=norm(w.support||w.demands);
-      const storage=kind==="fisheries"&&sup.includes("storage")&&!sup.includes("promotion");
-      if(kind==="fisheries"&&wa&&!storage){const cc=w.cc||{}, o=k=>opts(cc[k]); let fished=null, why=null;
-        if(o("wbx_wbq_fishing").length){fished=o("wbx_wbq_fishing").includes("group"); why="waterbody form";}
-        if(o("select_multiple_uses_structure").includes("aquaculture")){fished=true; why="waterbody form (uses)";}
-        if(fished==null){fished=false; why="not known: taken as not fished";}
-        const [season,sSrc]=fishSeason(w), gain=wa*season*(C.fish_yield_managed-(fished?C.fish_yield_base:0));
-        const row={...z,income_inr:rnd(gain*C.fish_price,2)};
-        out.first_year={...row}; out.series=Array.from({length:h},()=>({...row}));
-        out.fisheries={wb_area_ha:wa,wb_uid:w.wb_uid||w.wb_id||null,pond:w.wb_pick||"linked by the plan",fished_now:fished,fished_source:why,season_share:season,season_source:sSrc,fish_kg:rnd(gain,1)};
+      const sup=norm(w.support||w.demands), storage=kind==="fisheries"&&sup.includes("storage")&&!sup.includes("promotion");
+      const kg=kind==="fisheries"?fishKg(w,"fish_kg_year_fisheries"):null;
+      if(kind==="fisheries"&&kg&&!storage){const row={...z,income_inr:rnd(kg*C.fish_price,2)};
+        out.first_year={...row}; out.series=Array.from({length:h},()=>({...row})); out.fisheries={fish_kg:kg,source:"livelihood form"};
         out.statements=["fisheries"]; return out;}
       if(storage){out.first_year={...z}; out.series=Array.from({length:h},()=>({...z})); out.flags.push("fisheries storage facilities: post-harvest, counted as an activity"); return out;}
       out.first_year={...z}; out.series=Array.from({length:h},()=>({...z}));
-      out.flags.push("counted as an activity: the form records no quantities for water, carbon or income"+(kind==="fisheries"?" (fisheries: no waterbody area)":"")); return out;}
+      out.flags.push("counted as an activity: the form records no quantities for water, carbon or income"+(kind==="fisheries"?" (fisheries: no fish a year given)":"")); return out;}
     function projectWork(w,ctx,horizon,sts){
       const h=parseInt(horizon||C.horizon_years), t=workType(w);
       const out={id:w.id==null?null:w.id,work_type:w.work_type||w.type||null,flags:[],inputs:{}};
@@ -3496,7 +3490,7 @@ const PrjEngine=(()=>{
       const out={works:res,village,horizon:h,years,runoff_cap:runoffCap(res,contexts,works),statements:Object.fromEntries(keys.filter(k=>k in St).map(k=>[k,St[k]])),
         knowledge_version:K.version,layer:K.layer};
       if(settlements&&settlements.length){out.equity=equity(works,res,settlements,weights);
-        if(existing&&existing.length){const rex=existing.map(w=>projectWork(w,contexts[String(w.id)],h,settlements));
+        if(existing&&existing.length){const rex=existing.map(w=>projectWork(w,contexts[String(w.id)],h,settlements)); addFish(existing,rex);
           out.equity_existing=equity(existing,rex,settlements,weights); out.equity_with_existing=equity([...existing,...works],[...rex,...res],settlements,weights); out.existing_works=existing.length;}}
       out.women=women(works,village); return out;}
     return {project,projectWork,workType,contextEnv,forestType,treeCondition,C};}
@@ -3587,7 +3581,8 @@ function scDummyExisting0(){return [
   {id:"E4",work_type:"Well",count:5,demand_type:"Individual_demand",settlement:"Bada Gaon"},
   {id:"E5",work_type:"Bunding:Contour bunds/ graded bunds",length_ft:4000,settlement:"Bada Gaon"},
   {id:"E6",work_type:"Farm pond",demand_type:"Individual_demand",settlement:"Dom Tola"},
-  {id:"E7",work_type:"Well",demand_type:"Individual_demand",settlement:"Santhal Tola"}];}
+  {id:"E7",work_type:"Well",demand_type:"Individual_demand",settlement:"Santhal Tola"},
+  {id:"E8",work_type:"Community Pond",settlement:"Bada Gaon",cc:{wbx_wbq_fishing:"group",wbx_wbq_fish_kg:900}}];}
 /* dummy settlements, so that the equity index shows something before the real settlement forms are entered */
 function scDummySettlements(){return [
   {name:"Bada Gaon",dummy:true,number_households:400,count_sc:24,count_st:12,count_obc:84,count_general:280,landless_farmers:36,marginal_farmers:110,Cattle:320,Bail:90,Goats:150,Sheep:0},
@@ -3603,7 +3598,6 @@ function scLabel(w){const t=SCENG.workType(w);
 const SC_CCQ=[["forest_patch","fp_area"],["forest_patch","fp_households"],["forest_patch","fp_land_use"],["forest_patch","fp_ntfp"],["forest_patch","fp_problems"],
   ["forest_patch","fp_degraded"],["forest_patch","fp_degraded_why"],["forest_patch","fp_managed_by"],["forest_patch","fp_rights"],["forest_patch","fp_rules"],
   ["forest_planning","fpl_activities"],["forest_planning","fpl_who"],["forest_planning","fpl_households"]];
-const SC_WBQ=["wbx_wbq_fishing","wbx_wbq_fish_dry"];
 function scQ(form,name){if(!CCD) return null; const f=CCD.forms.find(x=>x.id===form); return f?f.questions.find(q=>q.name===name)||null:null;}
 function scCcHtml(cc,qs){return qs.map(([form,name])=>{const q=scQ(form,name); if(!q) return ""; const v=cc[name], lab=esc(q.label||name);
   if(q.type==="select_multiple") return `<div class="scf wide"><span>${lab}</span><div class="scsp">${(q.options||[]).map(o=>`<label><input type="checkbox" data-ccm="${esc(name)}" value="${esc(o.id)}" ${(Array.isArray(v)?v:String(v||"").split(/\s+/)).includes(o.id)?"checked":""}> ${esc(o.label)}</label>`).join("")}</div></div>`;
@@ -3654,10 +3648,9 @@ function scWorkHtml(w,i,mm,wb,s,cur){
     f.push(selIn("work_type","Support",Object.entries(P.livelihood.types).map(([id,l])=>[l,l])));
     f.push(numIn("total_cluster","Cluster members","","1"));
     if(PrjEngine.norm(w.work_type).includes("kitchen")) f.push(numIn("area_acres","Area","","any","acres"));
-    if(PrjEngine.norm(w.work_type).includes("fish")){const wbs=scWbs(mm,wb);
+    if(PrjEngine.norm(w.work_type).includes("fish")){
       f.push(selIn("support","Demand",[["Promotion_of_fisheries_in_seasonal_water_bodies_on_public_land","Promotion of fisheries in seasonal water bodies on public land"],["Storage_facilities","Storage facilities (counted as an activity)"]]));
-      f.push(`<label class="scf wide"><span>Pond (CoRE Stack waterbody)</span><select data-k="_wb"><option value="">Not named: the largest public pond in the micro-watershed</option>${wbs.map(x=>`<option value="${esc(x.id)}" ${String(w.wb_id)===String(x.id)?"selected":""}>${esc(scWbLabel(x))}</option>`).join("")}</select></label>`);
-      f.push(scCcHtml(w.cc||{},SC_WBQ.map(n=>["waterbody",n])));}
+      f.push(numIn("fish_kg_year","Fish expected a year","","1","kg"));}
   }
   if(k&&k!=="forest") f.push(selIn("demand_type","Demand",[["Community_demand","Community"],["Individual_demand","Individual"]]));
   if(PrjEngine.norm(w.demand_type).startsWith("individual")) f.push(`<label class="scf"><span>Woman-led</span><input type="checkbox" data-k="_female" ${PrjEngine.norm(w.gender)==="female"?"checked":""}></label>`);
@@ -3727,7 +3720,7 @@ function scPageHtml(mm,d,wb,s){
         ${s.settlements.length?`<button class="btn ghost" id="scsdummy" hidden></button><span class="note">Priority weights:</span>${P.equity.groups.map(g=>`<label class="scf"><span>${esc(g.label)}</span><input type="number" min="0" step="0.5" data-wg="${esc(g.id)}" value="${esc(s.weights[g.id]??P.equity.weights[g.id])}"></label>`).join("")}`:""}</div></details>
     ${(s.existing||[]).length?`<details class="block"><summary><b>Existing works (${s.existing.length}, ${s.existing.filter(w=>w.mws===mm.u).length} in this micro-watershed)</b> <span class="chip warnchip">dummy data</span></summary>
       <p class="scdummy"><b>These existing works are dummy data</b>: most of them serve the larger, mostly General-caste village, while the new works above are assigned mostly to the SC and ST hamlets, so that the equity report can show how a plan changes who benefits. Replace them with the Commons Connect resource-mapping records (existing water structures and wells), or <button class="btn ghost" id="scexclear">clear them</button>.</p>
-      <div class="tbl"><table><thead><tr><th>Work</th><th class="r">Number</th><th>Demand</th><th>Settlement</th><th>Micro-watershed</th></tr></thead><tbody>${s.existing.map(w=>`<tr><td>${esc(scLabel(w))} <span class="mono note">${esc(w.id)}</span></td><td class="r num">${w.count||1}</td><td>${PrjEngine.norm(w.demand_type).startsWith("individual")?"Individual":"Community"}</td><td>${esc(w.settlement||"–")}</td><td>${w.mws===mm.u?"this one":`<span class="mono">${esc(w.mws||"–")}</span>`}</td></tr>`).join("")}</tbody></table></div></details>`:""}
+      <div class="tbl"><table><thead><tr><th>Work</th><th class="r">Number</th><th>Demand</th><th>Settlement</th><th>Micro-watershed</th></tr></thead><tbody>${s.existing.map(w=>`<tr><td>${esc(scLabel(w))} <span class="mono note">${esc(w.id)}</span></td><td class="r num">${w.count||1}</td><td>${PrjEngine.norm(w.demand_type).startsWith("individual")?"Individual":"Community"}</td><td>${esc(w.settlement||"–")}${w.cc&&w.cc.wbx_wbq_fish_kg?` · fished, ${scIn(w.cc.wbx_wbq_fish_kg)} kg a year`:""}</td><td>${w.mws===mm.u?"this one":`<span class="mono">${esc(w.mws||"–")}</span>`}</td></tr>`).join("")}</tbody></table></div></details>`:""}
     <div id="screport"></div>`;}
 function scBind(mm,d,wb,s){
   const box=$("#ccscore"), redo=()=>{scSave(); ccRenderScore();}, soft=()=>{scSave(); clearTimeout(SCTIMER); SCTIMER=setTimeout(()=>scReport(mm,d,wb,s),250);};
@@ -3771,14 +3764,9 @@ function scBind(mm,d,wb,s){
     const old=x.name; s.settlementsEdited=true; delete x.dummy; x[k]=inp.type==="number"?(inp.value===""?null:Number(inp.value)):inp.value;
     if(k==="name"){s.works.forEach(w=>{if(w.settlement===old) w.settlement=x.name;}); return redo();} soft();});
   box.querySelectorAll("[data-wg]").forEach(inp=>inp.onchange=()=>{s.weights[inp.dataset.wg]=Number(inp.value)||0; soft();});}
-/* a fisheries demand's pond: the one chosen on its card, else the largest pond of a public kind in its micro-watershed (assumed) */
-function scFishPond(x,m,wb){const L=scWbs(m,wb); let p=x.wb_id!=null?L.find(z=>String(z.id)===String(x.wb_id)):null, how=null;
-  if(!p){p=L.find(z=>(PRJ.livelihood.fish_pond_types||[]).includes(z.t)); how=p?`largest ${String(p.t).replace(/_/g," ")} in the micro-watershed (CoRE Stack waterbody ${p.id}), assumed`:null;}
-  if(!p) return x;
-  return {...x,wb_id:p.id,wb_area_ha:p.a,wb_kr:p.kr,wb_krz:p.krz,...(how?{wb_pick:how}:{})};}
 function scPlan(mm,d,s,wb){
   const works=s.works.filter(w=>w.on!==false).map(w=>{let x={...w}; delete x.on; x.mws=x.mws||mm.u; if(x.year==null) x.year=s.year;
-    if(PrjEngine.norm(x.work_type).includes("fish")) x=scFishPond(x,scMm(x,mm,d),wb); return x;});
+    return x;});
   const set=s.settlements.filter(x=>x.name).map(x=>{const y={...x}; delete y.dummy; return y;});
   const existing=(s.existing||[]).map(w=>({...w,mws:w.mws||mm.u}));
   return {state:d.state,district:d.district,horizon:s.horizon,works,settlements:set,weights:s.weights,...(existing.length?{existing_works:existing}:{})};}
@@ -3812,7 +3800,7 @@ function scReport(mm,d,wb,s){
       ${W.map((w,i)=>`<tr><td><b>${esc(w.type_label||w.work_type||"–")}</b>${w.repair?`<br><span class="note">${esc(w.repair)}</span>`:""}<br><span class="mono note">${esc(w.id)}</span></td><td>${size(w)}</td>
         <td class="r num">${scIn((w.first_year||{}).recharge_m3)}</td><td class="r num">${scIn((w.first_year||{}).protect_ha,2)}</td><td class="r num">${scIn(w.households,1)}</td>
         <td class="r num">${scIn((w.first_year||{}).income_inr)}</td><td class="r num">${scIn(rowsum(w,"income_inr"))}</td><td class="r num">${scIn(rowsum(w,"carbon_tco2"),1)}</td>
-        <td class="note">${[...(w.fisheries?[`${scIn(w.fisheries.fish_kg)} kg fish a year from ${w.fisheries.pond==="linked by the plan"?"the pond named":"the "+w.fisheries.pond}; ${w.fisheries.fished_now?"fished now":"not fished now"}; season ${w.fisheries.season_share} (${w.fisheries.season_source})`]:[]),...(w.flags||[]).filter(x=>!/^no micro-watershed/.test(x))].map(esc).join("; ")}</td></tr>`).join("")}
+        <td class="note">${[...(w.fisheries?[`${scIn(w.fisheries.fish_kg)} kg fish a year (${w.fisheries.source})`]:[]),...(w.flags||[]).filter(x=>!/^no micro-watershed/.test(x))].map(esc).join("; ")}</td></tr>`).join("")}
       <tr class="sctot"><td><b>Plan</b></td><td>${v.projected} of ${v.works} projected</td><td class="r num">${scIn(fy.recharge_m3)}</td><td class="r num">${scIn(fy.protect_ha,2)}</td><td class="r num">${scIn(v.households,1)}</td><td class="r num">${scIn(fy.income_inr)}</td><td class="r num">${scIn(oh.income_inr)}</td><td class="r num">${scIn(oh.carbon_tco2,1)}</td><td class="note">Plan totals count each work's years inside the horizon only.</td></tr></tbody></table></div></div>
     <div class="block"><h3>By year</h3><div class="tbl"><table><thead><tr><th>Year</th><th class="r">Recharge (m³)</th><th class="r">Protected (ha)</th><th class="r">Income (₹)</th><th class="r">Carbon (t CO₂)</th></tr></thead><tbody>
       ${v.by_year.map((x,i)=>`<tr><td>${esc(yrs[i])}</td><td class="r num">${scIn(x.recharge_m3)}</td><td class="r num">${scIn(x.protect_ha,2)}</td><td class="r num">${scIn(x.income_inr)}</td><td class="r num">${scIn(x.carbon_tco2,1)}</td></tr>`).join("")}</tbody></table></div>

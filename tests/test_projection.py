@@ -149,10 +149,15 @@ def test_forest_inferred_from_commons_connect_forms():
     assert 'forest_cc' in r['statements'] and f['inferred']
 
 
-def test_fisheries_valued_with_a_pond_area():
+def test_fisheries_valued_from_the_fish_a_year():
     from seft.impact.projection import Projector
     P = Projector(); C = P.C
-    r = P.project_work(dict(id='L', work_type='Fisheries', wb_area_ha=2, cc=dict(wbx_wbq_fishing='group', wbx_wbq_fish_dry='every')), {}, 5)
-    exp = 2 * C['fish_season_kharif'] * (C['fish_yield_managed'] - C['fish_yield_base']) * C['fish_price']
-    assert r['first_year']['income_inr'] == round(exp, 2) and r['fisheries']['fished_now']
+    r = P.project_work(dict(id='L', work_type='Fisheries', cc=dict(fish_kg_year_fisheries=800)), {}, 5)
+    assert r['first_year']['income_inr'] == round(800 * C['fish_price'], 2) and r['fisheries']['source'] == 'livelihood form'
     assert P.project_work(dict(id='M', work_type='Fisheries'), {}, 5)['first_year']['income_inr'] == 0
+    assert P.project_work(dict(id='N', work_type='Fisheries', fish_kg_year=500, support='Storage_facilities'), {}, 5)['first_year']['income_inr'] == 0
+    # an existing pond fished now adds its fish to the existing works' benefits, never to a new work
+    pond = dict(id='E1', work_type='Community Pond', cc=dict(wbx_wbq_fishing='group', wbx_wbq_fish_kg=900))
+    S = [dict(name='A', number_households=50, count_sc=20, count_general=30)]
+    q = P.project([dict(pond, id='W1')], S, {}, 5, existing=[pond])
+    assert 'fisheries' not in q['works'][0]

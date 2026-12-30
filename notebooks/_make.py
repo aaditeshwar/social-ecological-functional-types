@@ -557,8 +557,8 @@ r = P.project([cc_patch], herds, {"F-cc": lc}, 10)["works"][0]
 for line in r["forest"]["inferred"]: print("-", line)
 print("flags:", r["flags"])
 {k: r["forest"][k] for k in ("forest_type", "start_condition", "end_condition", "burnt_share", "grazing_mode", "livestock_tlu", "fodder_need_t", "collective_marketing")}"""),
-    code("""# a fisheries demand linked to a 1.2 ha pond, not fished now, that dries before summer in some years
-fish = dict(id="L-fish", work_type="Fisheries", wb_area_ha=1.2, total_cluster=12, cc=dict(wbx_wbq_fishing="interest", wbx_wbq_fish_dry="some"))
+    code("""# fisheries: valued from the fish a year the forms give (requested fields), at fish_price
+fish = dict(id="L-fish", work_type="Fisheries", total_cluster=12, cc=dict(fish_kg_year_fisheries=800))
 r = P.project_work(fish, lc, 10); r["fisheries"], r["first_year"]["income_inr"]"""),
     md("""## 8. Three kinds of intervention, compared
 
