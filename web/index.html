@@ -3530,8 +3530,8 @@ function scWbs(mm,wb){return (wb&&wb.byMws[mm.u]||[]).filter(w=>w.a>0).slice().s
 function scWbLabel(w){return `${w.n?w.n+" ":""}#${w.id} · ${(typeof WTYPE!=="undefined"&&WTYPE[w.t]&&WTYPE[w.t].label)||String(w.t||"").replace(/_/g," ")} · ${w.a.toFixed(2)} ha`;}
 function scFromTemplate(key,mm,wb){const T=PRJ.templates[key], wbs=scWbs(mm,wb);
   const tag=mm.u.slice(-4);
-  return T.works.map((w0,i)=>{const w=JSON.parse(JSON.stringify(w0)); w.id=`${key.slice(0,3)}-${tag}-${i+1}`; w.on=true; w.mws=mm.u;
-    if(w.wb){const x=wbs[w.wb-1]; delete w.wb; if(x){w.wb_id=x.id; w.wb_area_ha=x.a;} }
+  return T.works.map((w0,i)=>{const w=JSON.parse(JSON.stringify(w0)); w.id=`${key.slice(0,3)}-${tag}-${i+1}`; w.on=true; w.mws=mm.u; w.mwsAuto=true;
+    if(w.wb){w.wbRank=w.wb; const x=wbs[w.wb-1]; delete w.wb; if(x){w.wb_id=x.id; w.wb_area_ha=x.a;} }
     return w;});}
 /* one plan per district: its works and settlements may lie in any of the district's micro-watersheds; each work keeps its own (w.mws) */
 function scState(mm,wb,d){const key="plan:"+d.slug; let s=SCST[key];
@@ -3541,15 +3541,37 @@ function scState(mm,wb,d){const key="plan:"+d.slug; let s=SCST[key];
     SCST[key]=s; scSave();}
   if(!s.settlements.length&&!s.settlementsEdited){s.settlements=scDummySettlements(); scSave();}
   if(s.settlements.some(x=>x.dummy)&&!s.dummyV2){s.dummyV2=true; s.existing=scDummyExisting(); scAssignDummy(s); scSave();}
-  let fix=false; [...s.works,...(s.existing||[])].forEach(w=>{if(!w.mws){w.mws=mm.u; fix=true;}}); if(fix) scSave();
+  if(!s.autoV1){s.autoV1=true;     // template and dummy works from earlier versions are placed around the browsed micro-watershed too
+    s.works.forEach(w=>{if(/^[a-z]{3}-/.test(w.id||"")&&!/^(fv|w)-/.test(w.id)) w.mwsAuto=true;});
+    (s.existing||[]).forEach(w=>{if(/^E\d+$/.test(w.id||"")) w.mwsAuto=true;});}
+  [...s.works,...(s.existing||[])].forEach(w=>{if(!w.mws) w.mws=mm.u;});
+  scPlace(s,mm,d,wb); scSave();
   return s;}
+/* the micro-watersheds next to mm: those whose bounds touch its own (nearest centres first), else the nearest */
+function scNeighbours(mm,d,n=2){const b=BUNDLES[d.slug]; if(!b) return [];
+  const box=m=>{if(m._bb) return m._bb; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,sx=0,sy=0,k=0;
+    (m.paths||[]).forEach(r=>r.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);sx+=x;sy+=y;k++;}));
+    return m._bb=k?{x0,y0,x1,y1,cx:sx/k,cy:sy/k}:null;};
+  const a=box(mm); if(!a) return [];
+  const e=0.002, all=b.mws.filter(m=>m.u!==mm.u&&box(m)).map(m=>{const q=box(m); return {m,d:Math.hypot(q.cx-a.cx,q.cy-a.cy),touch:!(q.x0>a.x1+e||q.x1<a.x0-e||q.y0>a.y1+e||q.y1<a.y0-e)};});
+  const t=all.filter(x=>x.touch).sort((p,q)=>p.d-q.d); return (t.length?t:all.sort((p,q)=>p.d-q.d)).slice(0,n).map(x=>x.m);}
+function scHash(str){let h=2166136261; for(let i=0;i<str.length;i++){h^=str.charCodeAt(i); h=Math.imul(h,16777619);} return (h>>>0)/4294967296;}
+/* template and dummy works (mwsAuto) are placed afresh for the micro-watershed being browsed, in an order shuffled by it:
+   about a third of the existing works and half of the new ones in it, the rest in one or two neighbours; works the user adds or moves stay put */
+function scPlace(s,mm,d,wb){const nb=scNeighbours(mm,d,2);
+  const put=(list,share)=>{const auto=list.filter(w=>w.mwsAuto).sort((p,q)=>scHash(p.id+"|"+mm.u)-scHash(q.id+"|"+mm.u));
+    const k=nb.length?Math.max(1,Math.round(auto.length*share)):auto.length;
+    auto.forEach((w,i)=>{const m=i<k?mm:nb[(i-k)%nb.length]; w.mws=m.u;
+      if(w.wbRank){const x=scWbs(m,wb)[w.wbRank-1]; if(x){w.wb_id=x.id; w.wb_area_ha=x.a;} else{delete w.wb_id; delete w.wb_area_ha;}}});};
+  put(s.works,0.5); put(s.existing||[],0.35);}
 function scMm(w,mm,d){const b=BUNDLES[d.slug]; return (b&&b.mwsById[w.mws])||mm;}
 /* dummy: new works go mostly to the SC and ST hamlets, one in five to the larger village */
 function scAssignDummy(s){if(!s.settlements.some(x=>x.dummy)) return;
   const ham=["Dom Tola","Santhal Tola","Paharia Tola"]; let k=0;
   s.works.forEach(w=>{if(w.settlement) return; w.settlement=(k%5===4)?"Bada Gaon":ham[k%3]; k++;});}
 /* dummy existing works: mostly in and around the larger, mostly General-caste village */
-function scDummyExisting(){return [
+function scDummyExisting(){return scDummyExisting0().map(w=>({...w,mwsAuto:true}));}
+function scDummyExisting0(){return [
   {id:"E1",work_type:"Check dam",count:2,settlement:"Bada Gaon"},
   {id:"E2",work_type:"Percolation tank",settlement:"Bada Gaon"},
   {id:"E3",work_type:"Farm pond",count:6,demand_type:"Individual_demand",settlement:"Bada Gaon"},
@@ -3679,8 +3701,8 @@ function scPageHtml(mm,d,wb,s){
   return `<div class="block"><div class="eyebrow">Score a plan · ${esc(d.district)} · browsing ${esc(mm.t)} · micro-watershed <span class="mono">${esc(mm.u)}</span></div>
       <h2>Impact projection of a plan</h2>
       <div class="sctpl">${tpls.map(([k,t])=>`<button class="btn ${s.tpl===k?"":"ghost"}" data-tpl="${esc(k)}" title="${esc(t.about)}">${esc(t.label)}</button>`).join("")}</div>
-      <p class="note" id="sctplabout">${esc((P.templates[s.tpl]||{}).about||"")} Templates are illustrative starting points, not norms; choosing one replaces the works in this micro-watershed and keeps those elsewhere.</p>
-      <p class="note">The plan is one per district: works and settlements need not lie in the micro-watershed you are browsing. Each work is projected in its own micro-watershed's landscape, the runoff check is made for each one, and the equity index and households are counted once over the whole plan. New works go into the micro-watershed on the map; a work can be moved to it from its card.</p>
+      <p class="note" id="sctplabout">${esc((P.templates[s.tpl]||{}).about||"")} Templates are illustrative starting points, not norms; choosing one replaces the template's works and keeps the works you added.</p>
+      <p class="note">The plan is one per district: works and settlements need not lie in the micro-watershed you are browsing. Each work is projected in its own micro-watershed's landscape, the runoff check is made for each one, and the equity index and households are counted once over the whole plan. For illustration, the template's works and the dummy existing works are placed around the micro-watershed you browse, shuffled afresh for each one: about half of the new works and a third of the existing works in it, the rest in one or two neighbouring micro-watersheds. Works you add go into the micro-watershed on the map and stay there; a work moved from its card stays too.</p>
       <div class="scrow"><label class="scf"><span>First year</span><input type="number" step="1" id="scyear" value="${esc(s.year)}"></label>
         <label class="scf"><span>Horizon</span><span class="scin"><input type="number" min="1" max="30" step="1" id="schz" value="${esc(s.horizon)}"><i>years</i></span></label>
         <label class="scf wide"><span>&nbsp;</span><select id="scadd">${scAddOptions()}</select></label></div></div>
@@ -3693,14 +3715,14 @@ function scPageHtml(mm,d,wb,s){
         ${s.settlements.map((x,i)=>`<tr data-si="${i}"><td><input type="text" data-sk="name" value="${esc(x.name||"")}"></td>${SC_GROUPS.map(g=>`<td><input type="number" min="0" step="1" data-sk="${g[0]}" value="${x[g[0]]==null?"":esc(x[g[0]])}"></td>`).join("")}<td><button class="scx" data-srm="${i}" aria-label="Remove settlement">×</button></td></tr>`).join("")}</tbody></table></div>
       <div class="scrow"><button class="btn ghost" id="scsadd">Add a settlement</button>${!s.settlements.some(x=>x.dummy)?'<button class="btn ghost" id="scsload">Load dummy settlements</button>':""}
         ${s.settlements.length?`<button class="btn ghost" id="scsdummy" hidden></button><span class="note">Priority weights:</span>${P.equity.groups.map(g=>`<label class="scf"><span>${esc(g.label)}</span><input type="number" min="0" step="0.5" data-wg="${esc(g.id)}" value="${esc(s.weights[g.id]??P.equity.weights[g.id])}"></label>`).join("")}`:""}</div></details>
-    ${(s.existing||[]).length?`<details class="block"><summary><b>Existing works (${s.existing.length})</b> <span class="chip warnchip">dummy data</span></summary>
+    ${(s.existing||[]).length?`<details class="block"><summary><b>Existing works (${s.existing.length}, ${s.existing.filter(w=>w.mws===mm.u).length} in this micro-watershed)</b> <span class="chip warnchip">dummy data</span></summary>
       <p class="scdummy"><b>These existing works are dummy data</b>: most of them serve the larger, mostly General-caste village, while the new works above are assigned mostly to the SC and ST hamlets, so that the equity report can show how a plan changes who benefits. Replace them with the Commons Connect resource-mapping records (existing water structures and wells), or <button class="btn ghost" id="scexclear">clear them</button>.</p>
-      <div class="tbl"><table><thead><tr><th>Work</th><th class="r">Number</th><th>Demand</th><th>Settlement</th></tr></thead><tbody>${s.existing.map(w=>`<tr><td>${esc(scLabel(w))} <span class="mono note">${esc(w.id)}</span></td><td class="r num">${w.count||1}</td><td>${PrjEngine.norm(w.demand_type).startsWith("individual")?"Individual":"Community"}</td><td>${esc(w.settlement||"–")}</td></tr>`).join("")}</tbody></table></div></details>`:""}
+      <div class="tbl"><table><thead><tr><th>Work</th><th class="r">Number</th><th>Demand</th><th>Settlement</th><th>Micro-watershed</th></tr></thead><tbody>${s.existing.map(w=>`<tr><td>${esc(scLabel(w))} <span class="mono note">${esc(w.id)}</span></td><td class="r num">${w.count||1}</td><td>${PrjEngine.norm(w.demand_type).startsWith("individual")?"Individual":"Community"}</td><td>${esc(w.settlement||"–")}</td><td>${w.mws===mm.u?"this one":`<span class="mono">${esc(w.mws||"–")}</span>`}</td></tr>`).join("")}</tbody></table></div></details>`:""}
     <div id="screport"></div>`;}
 function scBind(mm,d,wb,s){
   const box=$("#ccscore"), redo=()=>{scSave(); ccRenderScore();}, soft=()=>{scSave(); clearTimeout(SCTIMER); SCTIMER=setTimeout(()=>scReport(mm,d,wb,s),250);};
-  box.querySelectorAll("[data-tpl]").forEach(bt=>bt.onclick=()=>{s.tpl=bt.dataset.tpl; s.works=s.works.filter(w=>w.mws!==mm.u).concat(scFromTemplate(s.tpl,mm,wb)); scAssignDummy(s); redo();});
-  box.querySelectorAll("[data-here]").forEach(bt=>bt.onclick=()=>{const w=s.works[+bt.dataset.here]; w.mws=mm.u; delete w.wb_id; delete w.wb_area_ha; redo();});
+  box.querySelectorAll("[data-tpl]").forEach(bt=>bt.onclick=()=>{s.tpl=bt.dataset.tpl; s.works=s.works.filter(w=>!w.mwsAuto).concat(scFromTemplate(s.tpl,mm,wb)); scAssignDummy(s); scPlace(s,mm,d,wb); redo();});
+  box.querySelectorAll("[data-here]").forEach(bt=>bt.onclick=()=>{const w=s.works[+bt.dataset.here]; w.mws=mm.u; w.mwsAuto=false; delete w.wbRank; delete w.wb_id; delete w.wb_area_ha; redo();});
   $("#scyear").onchange=e=>{s.year=parseInt(e.target.value)||new Date().getFullYear(); soft();};
   $("#schz").onchange=e=>{s.horizon=Math.min(30,Math.max(1,parseInt(e.target.value)||10)); soft();};
   $("#scadd").onchange=e=>{if(e.target.value==="visit"){const xs=scVisitForests(mm); if(!xs.length){toast("No forest patch answers on the field visit tab for this micro-watershed"); e.target.value=""; return;}
