@@ -1163,6 +1163,17 @@
    "sources": [],
    "group": "forest"
   },
+  "ntfp_offbelt_share": {
+   "value": 0.5,
+   "unit": "share of the Jharkhand yields",
+   "label": "NTFP yields a hectare outside the sal-mahua belt",
+   "about": "The per-hectare yields come from Jharkhand's dry and moist deciduous forests; in thorn and semi-evergreen forest SEFT takes half of them. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "jbb_ntfp2019"
+   ],
+   "group": "forest"
+  },
   "tendu_kg_per_bag": {
    "value": 50,
    "unit": "kg per standard bag",
@@ -2771,10 +2782,12 @@
     "yield_per_tree": 12.5,
     "trees_per_ha": 4,
     "per_hh": 100.79,
+    "yield_ha": 249,
     "sources": [
      "kumar2018_mahua",
      "msp_mfp2024",
-     "churpal2021"
+     "churpal2021",
+     "jbb_ntfp2019"
     ],
     "about": "100.8 kg per household; 10-15 kg per tree; MSP ₹29/kg."
    },
@@ -3032,7 +3045,7 @@
     "moist_deciduous"
    ]
   },
-  "cc_about": "Forest works can be given as the Commons Connect forest forms' answers (work field \"cc\": the forest patch mapping form's fp_* and the planning form's fpl_* questions, by option id), and SEFT infers the projection's inputs from them. Area: the area class (fp_area_* constants). Activities: those planned (fpl_activities), each over the whole patch, except that restoration activities cover degraded_share of it when the community reports degraded areas. Forest type: the rainfall band, moved to the nearest type that every NTFP species named can grow in (species_types; after Champion and Seth, simplified), and thorn forest in the Western Dry zone. Starting condition: the micro-watershed's estimate (land cover and canopy), × cond_degraded_factor if degraded areas are reported, lowered by cond_driver_step for each distinct driver of degradation named (at most cond_driver_max), × cond_protected_factor for a protected, conserved or sacred patch and × cond_rules_factor where the community has rules. Fire: the CoRE Stack burnt share, at least fire_reported_floor where fire is named. Grazing management: closure with cut-and-carry where the patch is protected or conserved, else rotational; the settlements' livestock (settlement form) gives the fodder need (tlu_intake_t × commons_fodder_share per tropical livestock unit). NTFP: the three most important NTFPs named, each the households depending on the patch (else the households of the settlement it is matched to) × the quantity a household collects a year (Churpal et al. 2021), at most the patch's area × what a hectare yields (yield_ha: Jharkhand Biodiversity Board survey; sal leaves Odisha's 200 kg/ha harvest limit), so that more households share a fixed patch; a product with only a per-hectare figure takes it; valued at MSP; collective marketing where the demand comes from an FPC, SHG, forest user group or CFR committee, or CFR rights are recognised or a CFR Management Committee manages the patch. Households: the planning form's estimated beneficiaries, else those depending on the patch, else the matched settlement's households.",
+  "cc_about": "Forest works can be given as the Commons Connect forest forms' answers (work field \"cc\": the forest patch mapping form's fp_* and the planning form's fpl_* questions, by option id), and SEFT infers the projection's inputs from them. Area: the area class (fp_area_* constants). Activities: those planned (fpl_activities), each over the whole patch, except that restoration activities cover degraded_share of it when the community reports degraded areas. Forest type: the rainfall band, moved to the nearest type that every NTFP species named can grow in (species_types; after Champion and Seth, simplified), and thorn forest in the Western Dry zone. Starting condition: the micro-watershed's estimate (land cover and canopy), × cond_degraded_factor if degraded areas are reported, lowered by cond_driver_step for each distinct driver of degradation named (at most cond_driver_max), × cond_protected_factor for a protected, conserved or sacred patch and × cond_rules_factor where the community has rules. Fire: the CoRE Stack burnt share, at least fire_reported_floor where fire is named. Grazing management: closure with cut-and-carry where the patch is protected or conserved, else rotational; the settlements' livestock (settlement form) gives the fodder need (tlu_intake_t × commons_fodder_share per tropical livestock unit). NTFP: the three most important NTFPs named, each the households depending on the patch (else the households of the settlement it is matched to) × the quantity a household collects a year (Churpal et al. 2021), at most the patch's area × what a hectare yields (yield_ha: Jharkhand Biodiversity Board survey, mahua seed at the household survey's seed-to-flower ratio; sal leaves Odisha's 200 kg/ha harvest limit), so that more households share a fixed patch. The per-hectare yield is scaled by the patch's starting condition ÷ cond_moderate (the survey forests' ordinary condition), so it rises as the patch recovers, and by ntfp_offbelt_share outside dry and moist deciduous forest; where the forest type is not one the species grows in, there is no per-hectare limit; a product with only a per-hectare figure takes it; valued at MSP; collective marketing where the demand comes from an FPC, SHG, forest user group or CFR committee, or CFR rights are recognised or a CFR Management Committee manages the patch. Households: the planning form's estimated beneficiaries, else those depending on the patch, else the matched settlement's households.",
   "cc_area": {
    "lt10": "fp_area_lt10",
    "10_50": "fp_area_10_50",

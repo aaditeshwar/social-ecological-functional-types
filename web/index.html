@@ -3265,20 +3265,27 @@ const PrjEngine=(()=>{
       if(!w.grazing_mode&&(w.activities||[]).some(a=>a.activity==="grazing")){w.grazing_mode=prot?"protected":"rotational"; notes.push(`grazing management: ${w.grazing_mode}`);}
       let hhDep=num(cc.fp_households), hhSrc="households depending on the patch";
       if(hhDep==null){const [hh,nm]=settlementHh(w,sts); hhDep=hh; if(hh!=null) hhSrc=`households of ${nm}`;}
-      if(w.ntfp_products==null&&o("fp_ntfp").length){const prods=[], capped=[];
+      if(w.ntfp_products==null&&o("fp_ntfp").length){const prods=[];
         for(const sp of o("fp_ntfp")) for(const pk of (F.cc_ntfp[sp]||[])){const P_=F.products[pk];
           const conv=(P_.per_hh_unit==="kg"&&P_.unit!=="kg")?C.tendu_kg_per_bag:1.0;
           const qh=(hhDep!=null&&P_.per_hh)?hhDep*P_.per_hh/conv:null, qa=P_.yield_ha?area*P_.yield_ha:null;
-          const q=(qh!=null&&qa!=null)?Math.min(qh,qa):(qh!=null?qh:qa);
-          if(qh!=null&&qa!=null&&qa<qh) capped.push(P_.label);
-          prods.push(q==null?{product:pk}:{product:pk,quantity:q});}
+          prods.push({product:pk,_qh:qh,_qa:qa,_sp:sp});}   /* quantities settled once the condition and forest type are known */
         w.ntfp_products=prods;
-        notes.push("NTFP: "+prods.map(x=>F.products[x.product].label).join(", ")+(hhDep!=null?` for ${g4(hhDep)} ${hhSrc}`:": no households known, per-hectare yields only")
-          +(capped.length?`; limited by the patch's yield: ${capped.join(", ")}`:""));}
+        notes.push("NTFP: "+prods.map(x=>F.products[x.product].label).join(", ")+(hhDep!=null?` for ${g4(hhDep)} ${hhSrc}`:": no households known, per-hectare yields only"));}
       if(w.collective_marketing==null){const col=Object.entries(F.cc_collective).some(([q,ids])=>{const n=ids.map(norm); return o(q).some(x=>n.includes(x));});
         w.collective_marketing=col; if(col) notes.push("collective marketing (a group raises the demand, or CFR)");}
       if(w.beneficiary_hh==null){let hh=num(cc.fpl_households); if(hh==null) hh=hhDep; if(hh!=null) w.beneficiary_hh=hh;}
       return [w,notes,fac,fire];}
+    function ntfpQuantities(prods,c0,ft,notes){const F=K.forest, cr=c0/C.cond_moderate, ts=(ft==="dry_deciduous"||ft==="moist_deciduous")?1.0:C.ntfp_offbelt_share;
+      const out=[], capped=[];
+      for(const x of prods){if(!(x&&typeof x==="object"&&"_sp" in x)){out.push(x); continue;}
+        const qh=x._qh, types=F.species_types[x._sp]; let qa=x._qa;
+        qa=(qa==null||(types&&!types.includes(ft)))?null:qa*cr*ts;
+        const q=(qh!=null&&qa!=null)?Math.min(qh,qa):(qh!=null?qh:qa);
+        if(qh!=null&&qa!=null&&qa<qh) capped.push(F.products[x.product].label);
+        out.push(q==null?{product:x.product}:{product:x.product,quantity:q});}
+      if(notes!=null&&capped.length) notes.push(`NTFP limited by the patch's yield (condition ${c0.toFixed(2)} ÷ ${g4(C.cond_moderate)}`+(ts===1.0?"":`, × ${g4(ts)} outside the sal-mahua belt`)+`): ${capped.join(", ")}`);
+      return out;}
     function forest(w,out,h,env,sts){
       const F=K.forest, co2=C.c_to_co2, cf=C.c_fraction; out.type="forest"; out.type_label="Forest patch"; out.family="forest"; out.kind="new";
       let inferred=null, cfac=1.0, fireNamed=false;
@@ -3307,6 +3314,7 @@ const PrjEngine=(()=>{
       for(const kind of ["restoration","protection","ntfp","grazing"]){const ak=ka[kind]||0;
         if(ak>covered){layers.push({kind,area_ha:ak-covered,factor:grass?0:C[F.recovery[kind]]}); covered=ak;}}
       if(cfac!==1.0){c0=Math.min(1.0,c0*cfac); cSrc+=", adjusted by the forest patch form";}
+      if((w.ntfp_products||[]).some(x=>x&&typeof x==="object"&&"_sp" in x)) w={...w,ntfp_products:ntfpQuantities(w.ntfp_products,c0,ft,inferred)};
       const S0=c0*ref, fr=env.fire_rate; let pBurn=fr!=null?Math.min(1,fr*C.fire_ha_per_detection/10000):0;
       if(fireNamed&&pBurn<C.fire_reported_floor) pBurn=C.fire_reported_floor;
       if(fireArea&&fr==null&&!fireNamed) out.flags.push("no CoRE Stack fire data: no fire emissions avoided");

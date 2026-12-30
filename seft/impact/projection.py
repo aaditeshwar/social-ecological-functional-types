@@ -363,19 +363,17 @@ class Projector:
             hh_dep, nm = _settlement_hh(self.K, w, settlements)
             if hh_dep is not None: hh_src = f'households of {nm}'
         if w.get('ntfp_products') is None and o('fp_ntfp'):
-            prods = []; capped = []
+            prods = []
             for sp in o('fp_ntfp'):
                 for pk in F['cc_ntfp'].get(sp, []):
                     P_ = F['products'][pk]
                     conv = C['tendu_kg_per_bag'] if P_.get('per_hh_unit') == 'kg' and P_['unit'] != 'kg' else 1.0
                     qh = hh_dep * P_['per_hh'] / conv if (hh_dep is not None and P_.get('per_hh')) else None
                     qa = area * P_['yield_ha'] if P_.get('yield_ha') else None
-                    q = min(qh, qa) if (qh is not None and qa is not None) else (qh if qh is not None else qa)
-                    if qh is not None and qa is not None and qa < qh: capped.append(P_['label'])
-                    prods.append(dict(product=pk) if q is None else dict(product=pk, quantity=q))
+                    # quantities settled in _forest, once the patch's condition and forest type are known
+                    prods.append(dict(product=pk, _qh=qh, _qa=qa, _sp=sp))
             w['ntfp_products'] = prods
-            notes.append('NTFP: ' + ', '.join(F['products'][x['product']]['label'] for x in prods) + (f" for {hh_dep:g} {hh_src}" if hh_dep is not None else ': no households known, per-hectare yields only')
-                         + (f"; limited by the patch's yield: {', '.join(capped)}" if capped else ''))
+            notes.append('NTFP: ' + ', '.join(F['products'][x['product']]['label'] for x in prods) + (f" for {hh_dep:g} {hh_src}" if hh_dep is not None else ': no households known, per-hectare yields only'))
         if w.get('collective_marketing') is None:
             col = any(set(o(q)) & {_norm(i) for i in ids} for q, ids in F['cc_collective'].items())
             w['collective_marketing'] = col
@@ -384,6 +382,25 @@ class Projector:
             hh = _num(cc.get('fpl_households')); hh = hh_dep if hh is None else hh
             if hh is not None: w['beneficiary_hh'] = hh
         return w, notes, fac, fire
+
+    def _ntfp_quantities(self, prods, c0, ft, notes):
+        """Products inferred from the forms: the smaller of households × what a household collects and the patch's area × what a
+        hectare yields, the latter scaled by the patch's condition ÷ cond_moderate and, outside the sal-mahua belt, ntfp_offbelt_share;
+        no per-hectare limit where the forest type is not one the species grows in."""
+        F = self.K['forest']; C = self.C
+        cr = c0 / C['cond_moderate']; ts = 1.0 if ft in ('dry_deciduous', 'moist_deciduous') else C['ntfp_offbelt_share']
+        out, capped = [], []
+        for x in prods:
+            if not (isinstance(x, dict) and '_sp' in x): out.append(x); continue
+            qh, qa = x.get('_qh'), x.get('_qa')
+            types = F['species_types'].get(x['_sp'])
+            qa = None if qa is None or (types and ft not in types) else qa * cr * ts
+            q = min(qh, qa) if (qh is not None and qa is not None) else (qh if qh is not None else qa)
+            if qh is not None and qa is not None and qa < qh: capped.append(F['products'][x['product']]['label'])
+            out.append(dict(product=x['product']) if q is None else dict(product=x['product'], quantity=q))
+        if notes is not None and capped:
+            notes.append(f"NTFP limited by the patch's yield (condition {c0:.2f} ÷ {C['cond_moderate']:g}" + ('' if ts == 1.0 else f", × {ts:g} outside the sal-mahua belt") + f"): {', '.join(capped)}")
+        return out
 
     def _forest(self, w, out, horizon, env, settlements=None):
         F = self.K['forest']; C = self.C; co2 = C['c_to_co2']; cf = C['c_fraction']
@@ -436,6 +453,8 @@ class Projector:
         if cfac != 1.0:
             c0 = min(1.0, c0 * cfac); c_src += ', adjusted by the forest patch form'
         S0 = c0 * ref
+        if any('_sp' in x for x in w.get('ntfp_products') or [] if isinstance(x, dict)):
+            w = dict(w, ntfp_products=self._ntfp_quantities(w['ntfp_products'], c0, ft, inferred))
         # fire, grazing, NTFP
         fr = env.get('fire_rate')
         p_burn = min(1.0, fr * C['fire_ha_per_detection'] / 10000.0) if fr is not None else 0.0

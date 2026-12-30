@@ -143,7 +143,8 @@ def test_forest_inferred_from_commons_connect_forms():
     assert [L['area_ha'] for L in f['layers']] == [C['fp_area_10_50'] * C['degraded_share'], C['fp_area_10_50'] * (1 - C['degraded_share'])]
     assert f['grazing_mode'] == 'rotational' and f['collective_marketing'] and f['fire_reported'] and f['burnt_share'] == C['fire_reported_floor']
     mf = next(p for p in f['ntfp_products'] if p['product'] == 'mahua_flower')
-    assert mf['quantity'] == round(60 * P.K['forest']['products']['mahua_flower']['per_hh'], 1)
+    cap = C['fp_area_10_50'] * P.K['forest']['products']['mahua_flower']['yield_ha'] * f['start_condition'] / C['cond_moderate']
+    assert abs(mf['quantity'] - min(60 * P.K['forest']['products']['mahua_flower']['per_hh'], cap)) < 50   # degraded patch: limited by its yield
     tlu = 40 * 0.5 + 60 * 0.1 + 6 * 0.5
     assert f['livestock_tlu'] == tlu and r['first_year']['forage_t'] <= round(tlu * C['tlu_intake_t'] * C['commons_fodder_share'], 3) + 1e-9
     assert 'forest_cc' in r['statements'] and f['inferred']
@@ -187,7 +188,10 @@ def test_ntfp_limited_by_patch_and_settlement_households():
         f = P.project([w], S, {'f': ctx})['works'][0]['forest']
         return {p['product']: p['quantity'] for p in f['ntfp_products']}
     big, small = q('Big'), q('Small')
-    assert big['sal_leaves'] == small['sal_leaves'] == round(P.C['fp_area_lt10'] * 200, 1)   # per-hectare only
+    assert big['sal_leaves'] == small['sal_leaves']                       # sal leaves: per-hectare yield only
+    f = P.project([dict(id='f', work_type='Forest', settlement='Big', cc=dict(fp_area='lt10', fp_ntfp='sal', fpl_activities='ntfp'))], S, {'f': ctx})['works'][0]['forest']
+    c0 = f['start_condition']   # rounded; the quantity uses the exact condition
+    assert abs(big['sal_leaves'] - P.C['fp_area_lt10'] * 200 * c0 / P.C['cond_moderate']) < 1.0
 
 
 def test_livelihood_demands_reach_the_landless():
