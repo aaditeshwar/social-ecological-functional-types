@@ -545,6 +545,21 @@ for ft in K["forest"]["types"]:
     r = P.project_work(dict(id="f", work_type="Forest", activities=[dict(activity="ANR", area_ha=10)], condition="open", forest_type=ft), lc, 30)
     rows.append(dict(type=ft, year1=r["series"][0]["carbon_tco2"], year10=r["series"][9]["carbon_tco2"], year30=r["series"][29]["carbon_tco2"], end_condition=r["forest"]["end_condition"]))
 pd.DataFrame(rows)"""),
+    md("""### A forest patch from the Commons Connect forms' answers
+
+The forest forms give the area only as a class and no condition, forest type, quantities or grazing system. Pass their answers as `cc` (question name to option id; ODK's space-separated multiple choice works) and SEFT infers the rest; `forest.inferred` lists what it inferred. The settlements' livestock caps the forage credited."""),
+    code("""cc_patch = dict(id="F-cc", work_type="Forest", settlement="Dom Tola",
+                cc=dict(fp_area="10_50", fp_households=60, fp_ntfp="mahua sal tendu", fp_problems="fire overgrazing cutting",
+                        fp_degraded="yes", fp_degraded_why="fire overgrazing", fp_land_use="produce", fp_rules="yes", fp_rights="cfr",
+                        fpl_activities="anr fire grazing ntfp", fpl_households=55))
+herds = [dict(name="Dom Tola", Cattle=30, Bail=6, Goats=70, Sheep=10)]
+r = P.project([cc_patch], herds, {"F-cc": lc}, 10)["works"][0]
+for line in r["forest"]["inferred"]: print("-", line)
+print("flags:", r["flags"])
+{k: r["forest"][k] for k in ("forest_type", "start_condition", "end_condition", "burnt_share", "grazing_mode", "livestock_tlu", "fodder_need_t", "collective_marketing")}"""),
+    code("""# a fisheries demand linked to a 1.2 ha pond, not fished now, that dries before summer in some years
+fish = dict(id="L-fish", work_type="Fisheries", wb_area_ha=1.2, total_cluster=12, cc=dict(wbx_wbq_fishing="interest", wbx_wbq_fish_dry="some"))
+r = P.project_work(fish, lc, 10); r["fisheries"], r["first_year"]["income_inr"]"""),
     md("""## 8. Three kinds of intervention, compared
 
 The same projection serves different programmes. Below: a **watershed development** plan of supply-side structures, an **agroforestry** plan (plantations, field bunds and farm ponds; demand-side crop changes are not projected because Commons Connect does not record them yet), and a **forest restoration** plan. All three use the semi-arid context."""),

@@ -1,6 +1,6 @@
 {
  "_about": "Impact projection of Commons Connect works: crude per-site estimates of recharge, drought-protected area, households, income and carbon (plantations, forests and commons), summed by village, with a runoff-cap check per micro-watershed and a caste-based equity index. Read by seft/impact/projection.py (seft.cli crude_projection, core_seft Session.crude_projection). Every constant gives its value, unit, basis (norm, literature, empirical, programme choice, definition or SEFT assumption) and sources (knowledge/impact/references.json, knowledge/sources.json). Expressions use the syntax of the other knowledge files. The atlas's Commons Connect view shows all of it on the Impact projection tab; docs/report/SEFT-impact-projection.md is the addendum report.",
- "version": "0.3.0",
+ "version": "0.4.0",
  "layer": "Ex-ante, outcome layer: projections of what the works should deliver, not measured changes. Additionality (comparison with untreated places) and ex-post assessment are separate modules.",
  "metrics": [
   {
@@ -1046,6 +1046,141 @@
    ],
    "group": "forest"
   },
+  "fp_area_lt10": {
+   "value": 5,
+   "unit": "ha",
+   "label": "Patch area: less than 10 ha",
+   "about": "Forest patch form, area class \"Less than 10 ha\": SEFT takes 5 ha.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "fp_area_10_50": {
+   "value": 30,
+   "unit": "ha",
+   "label": "Patch area: 10-50 ha",
+   "about": "Area class \"10-50 ha\": its middle.",
+   "basis": "definition",
+   "sources": [],
+   "group": "forest"
+  },
+  "fp_area_50_100": {
+   "value": 75,
+   "unit": "ha",
+   "label": "Patch area: 50-100 ha",
+   "about": "Area class \"50-100 ha\": its middle.",
+   "basis": "definition",
+   "sources": [],
+   "group": "forest"
+  },
+  "fp_area_gt100": {
+   "value": 150,
+   "unit": "ha",
+   "label": "Patch area: more than 100 ha",
+   "about": "Area class \"More than 100 ha\": SEFT takes 150 ha.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "fp_area_default": {
+   "value": 30,
+   "unit": "ha",
+   "label": "Patch area when not known",
+   "about": "Area class \"Don't know\" or not answered: the 10-50 ha class.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "degraded_share": {
+   "value": 0.5,
+   "unit": "share of the patch",
+   "label": "Share of the patch restored",
+   "about": "Where the community says parts of the patch are degraded, restoration activities (ANR, native planting, invasive removal, habitat, bamboo) cover this share of it and protection the rest. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_degraded_factor": {
+   "value": 0.8,
+   "unit": "times the starting condition",
+   "label": "Patch reported degraded",
+   "about": "Starting condition × this when the community says parts of the patch are degraded. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_driver_step": {
+   "value": 0.05,
+   "unit": "per driver",
+   "label": "Each reported driver of degradation",
+   "about": "Starting condition falls by this share for each distinct driver named among the problems and reasons for degradation (fire, cutting, overgrazing, encroachment, mining, invasive species, erosion, unsustainable harvesting, poor regeneration, habitat degradation). SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_driver_max": {
+   "value": 0.2,
+   "unit": "share",
+   "label": "Most that drivers can lower the condition",
+   "about": "SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_protected_factor": {
+   "value": 1.1,
+   "unit": "times the starting condition",
+   "label": "Patch protected, conserved or a sacred grove",
+   "about": "Primary land use protected or conserved, or a sacred grove. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_rules_factor": {
+   "value": 1.05,
+   "unit": "times the starting condition",
+   "label": "Community rules for the forest",
+   "about": "The community has rules for managing the forest. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "fire_reported_floor": {
+   "value": 0.05,
+   "unit": "share burnt a year",
+   "label": "Burnt share when the community reports fire",
+   "about": "Where fire is named as a problem or a reason for degradation but the CoRE Stack fire layer shows less burning, the burnt share is at least this. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "tendu_kg_per_bag": {
+   "value": 50,
+   "unit": "kg per standard bag",
+   "label": "Weight of a standard bag of tendu leaves",
+   "about": "Converts tendu leaves collected (kg) into standard bags (1,000 bundles of 50 leaves). SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "tlu_intake_t": {
+   "value": 2.28,
+   "unit": "t dry matter per TLU per year",
+   "label": "Fodder need of a livestock unit",
+   "about": "A tropical livestock unit (250 kg) eats about 2.5% of its weight in dry matter a day: 6.25 kg, 2.28 t a year. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "commons_fodder_share": {
+   "value": 0.5,
+   "unit": "share of fodder need",
+   "label": "Share of fodder taken from the commons",
+   "about": "Share of the settlements' livestock fodder need met by grazing the patch. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
   "hh_per_forest_ha": {
    "value": 5,
    "unit": "households per ha",
@@ -1067,6 +1202,56 @@
     "kpi_calculator"
    ],
    "group": "forest"
+  },
+  "fish_yield_base": {
+   "value": 317,
+   "unit": "kg per ha per year",
+   "label": "Fish from a community pond, as fished now",
+   "about": "Average productivity of fish from community ponds in Odisha: 317 kg/ha (Barik 2016, quoted in the Indian Journal of Fisheries).",
+   "basis": "literature",
+   "sources": [
+    "ijf_community_ponds"
+   ],
+   "group": "livelihood"
+  },
+  "fish_yield_managed": {
+   "value": 1600,
+   "unit": "kg per ha per year",
+   "label": "Fish from a community pond under managed culture",
+   "about": "Community ponds adopted for scientific fish farming by an ICAR-CIFA project: about 1.6 t/ha (Indian Farming); adopted ponds elsewhere reached 2.4 t/ha.",
+   "basis": "literature",
+   "sources": [
+    "cifa_ponds",
+    "ijf_community_ponds"
+   ],
+   "group": "livelihood"
+  },
+  "fish_price": {
+   "value": 120,
+   "unit": "₹ per kg",
+   "label": "Farm-gate price of carp",
+   "about": "SEFT assumption for village carp sold locally.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "livelihood"
+  },
+  "fish_season_rabi": {
+   "value": 0.75,
+   "unit": "share of the managed yield",
+   "label": "Pond that holds water to rabi",
+   "about": "Pond dry before summer: a shorter culture period. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "livelihood"
+  },
+  "fish_season_kharif": {
+   "value": 0.4,
+   "unit": "share of the managed yield",
+   "label": "Pond that holds water in kharif only",
+   "about": "SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "livelihood"
   },
   "usd_inr": {
    "value": 88.0,
@@ -2444,11 +2629,13 @@
     "price": 35,
     "yield_per_tree": 77.5,
     "trees_per_ha": 4,
+    "per_hh": 277.9,
     "sources": [
      "kumar2018_mahua",
-     "worldbank_mahua2022"
+     "worldbank_mahua2022",
+     "churpal2021"
     ],
-    "about": "70-85 kg collected per tree (Jharkhand markets); support price ₹35/kg as in the World Bank case."
+    "about": "277.9 kg collected per household a year (Chhattisgarh); 70-85 kg per tree (Jharkhand markets); support price ₹35/kg as in the World Bank case (the 2024 MSP list gives ₹30)."
    },
    "mahua_seed": {
     "label": "Mahua seed",
@@ -2456,11 +2643,13 @@
     "price": 29,
     "yield_per_tree": 12.5,
     "trees_per_ha": 4,
+    "per_hh": 100.79,
     "sources": [
      "kumar2018_mahua",
-     "msp_mfp2024"
+     "msp_mfp2024",
+     "churpal2021"
     ],
-    "about": "10-15 kg collected per tree; MSP ₹29/kg."
+    "about": "100.8 kg per household; 10-15 kg per tree; MSP ₹29/kg."
    },
    "tamarind": {
     "label": "Tamarind (with seeds)",
@@ -2468,20 +2657,24 @@
     "price": 36,
     "yield_per_tree": 75,
     "trees_per_ha": 2,
+    "per_hh": 113.89,
     "sources": [
      "tamarind_yield",
-     "msp_mfp2024"
+     "msp_mfp2024",
+     "churpal2021"
     ],
-    "about": "An established tree yields 50-100 kg of collectable fruit; MSP ₹36/kg."
+    "about": "113.9 kg per household; 50-100 kg per tree; MSP ₹36/kg."
    },
    "sal_seed": {
     "label": "Sal seed",
     "unit": "kg",
     "price": 20,
+    "per_hh": 262.22,
     "sources": [
-     "msp_mfp2024"
+     "msp_mfp2024",
+     "churpal2021"
     ],
-    "about": "MSP ₹20/kg; no per-tree yield in SEFT yet: give the quantity."
+    "about": "262.2 kg per household; MSP ₹20/kg."
    },
    "sal_leaves": {
     "label": "Sal leaves",
@@ -2490,7 +2683,81 @@
     "sources": [
      "msp_mfp2024"
     ],
-    "about": "MSP ₹35/kg; give the quantity."
+    "about": "MSP ₹35/kg; no per-household quantity in SEFT yet: give the quantity."
+   },
+   "tendu": {
+    "label": "Tendu leaves",
+    "unit": "standard bag",
+    "price": 4000,
+    "per_hh": 100.76,
+    "per_hh_unit": "kg",
+    "sources": [
+     "tendu_rates",
+     "churpal2021"
+    ],
+    "about": "100.8 kg of leaves per household (tendu_kg_per_bag to a bag); ₹4,000 per standard bag in Madhya Pradesh, ₹5,500 in Chhattisgarh."
+   },
+   "chironji": {
+    "label": "Chironji (char) pods with seeds",
+    "unit": "kg",
+    "price": 126,
+    "per_hh": 22.2,
+    "sources": [
+     "msp_mfp2024",
+     "churpal2021"
+    ],
+    "about": "22.2 kg per household; MSP ₹126/kg."
+   },
+   "amla": {
+    "label": "Amla",
+    "unit": "kg",
+    "price": 52,
+    "per_hh": 24.6,
+    "sources": [
+     "msp_mfp2024",
+     "churpal2021"
+    ],
+    "about": "24.6 kg per household; MSP ₹52/kg for dried, deseeded pulp (an upper bound for fresh fruit)."
+   },
+   "harra": {
+    "label": "Harra (myrobalan)",
+    "unit": "kg",
+    "price": 15,
+    "per_hh": 43.55,
+    "sources": [
+     "msp_mfp2024",
+     "churpal2021"
+    ],
+    "about": "43.6 kg per household; MSP ₹15/kg."
+   },
+   "baheda": {
+    "label": "Baheda",
+    "unit": "kg",
+    "price": 17,
+    "per_hh": 63.6,
+    "sources": [
+     "msp_mfp2024",
+     "churpal2021"
+    ],
+    "about": "63.6 kg per household; MSP ₹17/kg."
+   },
+   "lac": {
+    "label": "Lac (rangeeni)",
+    "unit": "kg",
+    "price": 200,
+    "sources": [
+     "msp_mfp2024"
+    ],
+    "about": "MSP ₹200/kg (kusumi ₹275); give the quantity."
+   },
+   "kusum_seed": {
+    "label": "Kusum seed",
+    "unit": "kg",
+    "price": 23,
+    "sources": [
+     "msp_mfp2024"
+    ],
+    "about": "MSP ₹23/kg; give the quantity."
    },
    "karanj_seed": {
     "label": "Karanj seed",
@@ -2510,14 +2777,14 @@
     ],
     "about": "MSP ₹225/kg; give the quantity."
    },
-   "tendu": {
-    "label": "Tendu leaves",
-    "unit": "standard bag",
-    "price": 4000,
+   "mushroom": {
+    "label": "Mushrooms (dry)",
+    "unit": "kg",
+    "price": 300,
     "sources": [
-     "tendu_rates"
+     "msp_mfp2024"
     ],
-    "about": "Collection rate per standard bag (1,000 bundles of 50 leaves): ₹4,000 in Madhya Pradesh, ₹5,500 in Chhattisgarh; give the number of bags."
+    "about": "MSP ₹300/kg in the north-eastern states; give the quantity."
    },
    "other": {
     "label": "Other NTFP",
@@ -2527,6 +2794,180 @@
     "about": "Give the value collected in rupees."
    }
   },
+  "cc_ntfp": {
+   "mahua": [
+    "mahua_flower",
+    "mahua_seed"
+   ],
+   "tendu": [
+    "tendu"
+   ],
+   "sal": [
+    "sal_leaves"
+   ],
+   "honey": [
+    "honey"
+   ],
+   "tamarind": [
+    "tamarind"
+   ],
+   "amla": [
+    "amla"
+   ],
+   "harra": [
+    "harra"
+   ],
+   "bahera": [
+    "baheda"
+   ],
+   "lac": [
+    "lac"
+   ],
+   "medicinal": [],
+   "mushrooms": [
+    "mushroom"
+   ],
+   "char": [
+    "chironji"
+   ],
+   "chironji": [
+    "chironji"
+   ],
+   "karanj": [
+    "karanj_seed"
+   ],
+   "kusum": [
+    "kusum_seed"
+   ],
+   "other": []
+  },
+  "species_types": {
+   "mahua": [
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "tendu": [
+    "thorn",
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "sal": [
+    "dry_deciduous",
+    "moist_deciduous",
+    "semi_evergreen"
+   ],
+   "tamarind": [
+    "thorn",
+    "dry_deciduous"
+   ],
+   "amla": [
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "harra": [
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "bahera": [
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "lac": [
+    "thorn",
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "char": [
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "chironji": [
+    "dry_deciduous",
+    "moist_deciduous"
+   ],
+   "karanj": [
+    "dry_deciduous",
+    "moist_deciduous",
+    "semi_evergreen"
+   ],
+   "kusum": [
+    "dry_deciduous",
+    "moist_deciduous"
+   ]
+  },
+  "cc_about": "Forest works can be given as the Commons Connect forest forms' answers (work field \"cc\": the forest patch mapping form's fp_* and the planning form's fpl_* questions, by option id), and SEFT infers the projection's inputs from them. Area: the area class (fp_area_* constants). Activities: those planned (fpl_activities), each over the whole patch, except that restoration activities cover degraded_share of it when the community reports degraded areas. Forest type: the rainfall band, moved to the nearest type that every NTFP species named can grow in (species_types; after Champion and Seth, simplified), and thorn forest in the Western Dry zone. Starting condition: the micro-watershed's estimate (land cover and canopy), × cond_degraded_factor if degraded areas are reported, lowered by cond_driver_step for each distinct driver of degradation named (at most cond_driver_max), × cond_protected_factor for a protected, conserved or sacred patch and × cond_rules_factor where the community has rules. Fire: the CoRE Stack burnt share, at least fire_reported_floor where fire is named. Grazing management: closure with cut-and-carry where the patch is protected or conserved, else rotational; the settlements' livestock (settlement form) gives the fodder need (tlu_intake_t × commons_fodder_share per tropical livestock unit). NTFP: the three most important NTFPs named, each the households depending on the patch × the per-household quantity collected (Churpal et al. 2021), valued at MSP; collective marketing where the demand comes from an FPC, SHG, forest user group or CFR committee, or CFR rights are recognised or a CFR Management Committee manages the patch. Households: the planning form's estimated beneficiaries, else those depending on the patch.",
+  "cc_area": {
+   "lt10": "fp_area_lt10",
+   "10_50": "fp_area_10_50",
+   "50_100": "fp_area_50_100",
+   "gt100": "fp_area_gt100"
+  },
+  "cc_activities": {
+   "anr": "anr",
+   "fire": "fire",
+   "cutting": "cutting",
+   "grazing": "grazing",
+   "fencing": "fencing",
+   "habitat": "habitat",
+   "invasive": "invasive",
+   "sacred": "sacred_grove",
+   "native": "restoration",
+   "ntfp": "ntfp",
+   "patrol": "patrolling",
+   "bamboo": "bamboo",
+   "other": "other"
+  },
+  "cc_drivers": {
+   "fp_problems": [
+    "fire",
+    "cutting",
+    "overgrazing",
+    "encroachment",
+    "mining",
+    "regeneration",
+    "harvesting",
+    "invasive",
+    "habitat"
+   ],
+   "fp_degraded_why": [
+    "fire",
+    "overgrazing",
+    "cutting",
+    "invasive",
+    "erosion",
+    "mining",
+    "encroachment",
+    "harvesting"
+   ]
+  },
+  "cc_collective": {
+   "fpl_who": [
+    "fug",
+    "fpc",
+    "cfr",
+    "shg"
+   ],
+   "fp_rights": [
+    "cfr"
+   ],
+   "fp_managed_by": [
+    "cfrmc"
+   ]
+  },
+  "acz_thorn": [
+   "14"
+  ],
+  "tlu": {
+   "cattle": 0.5,
+   "bail": 0.5,
+   "ox": 0.5,
+   "buffalo": 0.5,
+   "goats": 0.1,
+   "sheep": 0.1,
+   "piggery": 0.2,
+   "poultry": 0.01
+  },
+  "tlu_about": "FAO tropical livestock units for South Asia (as in variables.json): cattle and buffalo 0.5, sheep and goats 0.1, pigs 0.2; poultry 0.01. Livestock counts come from the settlement form (Cattle, Bail = ox, Goats, Sheep, Piggery, Poultry) of the plan's settlements.",
   "products_about": "NTFP management is valued product by product: quantity × price. The quantity is the form's (kg, bags or ₹ a year) or, for products with a per-tree yield, trees per hectare × yield × the NTFP area. Prices are the Ministry of Tribal Affairs' minimum support prices (state collection rates for tendu). The income gain is the starting value × ((1 + ntfp_premium_collective, if marketed collectively) × the growth of the patch's stock, at most ntfp_stock_cap) − the starting value. Without products, the KPI calculator's ntfp_income_ha is used.",
   "activities": {
    "anr": {
@@ -2600,11 +3041,17 @@
   "form": "Planning ForestQuestionnaire.docx (Forest Patch – Planning Form)"
  },
  "livelihood": {
-  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries. The form records the kind of support asked for, the beneficiary or cluster and, for kitchen gardens only, an area; it records no herd sizes, yields or pond areas. These works are counted as activities: households (the cluster's members, or 1 for an individual demand) and kitchen-garden area. No water, carbon or income is projected for them.",
+  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries. The form records the kind of support asked for, the beneficiary or cluster and, for kitchen gardens only, an area; it records no herd sizes, yields or pond areas. These works are counted as activities: households (the cluster's members, or 1 for an individual demand) and kitchen-garden area, with no water, carbon or income, except a fisheries demand linked to a pond, whose fish income is projected (below).",
   "types": {
    "livestock": "Livestock",
    "kitchen_garden": "Kitchen garden",
    "fisheries": "Fisheries"
+  },
+  "fish_about": "A fisheries demand linked to a waterbody (its area wb_area_ha from the waterbody form or the CoRE Stack waterbody layer, and the waterbody form's answers as \"cc\") is valued: area × (fish_yield_managed − fish_yield_base where the pond is fished now) × the season share × fish_price, each year. Fished now: wbx_wbq_fishing \"group\" (fished by a group or cooperative under lease) or Aquaculture among the uses of the water (select_multiple_uses_structure); else, where the form is silent, Mission Antyodaya's availability of community fish ponds in the village. Season: wbx_wbq_fish_dry \"no\" (whole year), \"some\" (fish_season_rabi), \"every\" (fish_season_kharif). Without an area the demand is counted as an activity.",
+  "fish_dry": {
+   "no": 1.0,
+   "some": "fish_season_rabi",
+   "every": "fish_season_kharif"
   }
  },
  "timing": {
@@ -2685,6 +3132,8 @@
   "forest_water": "Restored forest soaks up rain faster than farmland or scrub (field infiltration of about 20 mm/h under forest against 7 mm/h on cropland in the Central Indian Highlands), which reduces storm runoff and soil loss; but trees also use more water, and evidence that forests raise dry-season flows is rare. The storm runoff reduced is therefore not counted as recharge.",
   "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
   "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
+  "forest_cc": "The forest patch's area, activities, forest type, condition, grazing management, NTFP and households were inferred from the Commons Connect forest forms (see the rules: forest, Commons Connect answers); they are first estimates, to be corrected where the community gives better figures.",
+  "fisheries": "Fish income is a crude estimate from the pond's area, whether it is fished now and how long it holds water, at average yields of community ponds in eastern India; it assumes the group gets seed, feed and training, which the demand does not record.",
   "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
  "statement_sources": {
@@ -2700,6 +3149,13 @@
   ],
   "women_ntfp": [
    "mongabay_ntfp2026"
+  ],
+  "forest_cc": [
+   "churpal2021"
+  ],
+  "fisheries": [
+   "ijf_community_ponds",
+   "cifa_ponds"
   ]
  },
  "templates": {

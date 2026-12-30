@@ -1433,7 +1433,11 @@
      }
     ],
     "ntfp_value_start_inr": 114500.0,
-    "collective_marketing": true
+    "collective_marketing": true,
+    "livestock_tlu": null,
+    "fodder_need_t": null,
+    "fire_reported": false,
+    "inferred": null
    },
    "first_year": {
     "carbon_tco2": 113.823,
@@ -1684,7 +1688,11 @@
     "forage_base_t_ha": 2.37,
     "ntfp_products": [],
     "ntfp_value_start_inr": 0.0,
-    "collective_marketing": false
+    "collective_marketing": false,
+    "livestock_tlu": null,
+    "fodder_need_t": null,
+    "fire_reported": false,
+    "inferred": null
    },
    "first_year": {
     "carbon_tco2": 8.213,
@@ -1897,6 +1905,7 @@
    "kind": "new",
    "kitchen_garden_ha": 0.202,
    "households": 15.0,
+   "capture_m3": 0.0,
    "first_year": {
     "carbon_tco2": 0.0,
     "recharge_m3": 0.0,
@@ -1964,14 +1973,13 @@
      "protect_ha": 0.0,
      "income_inr": 0.0
     }
-   ],
-   "capture_m3": 0.0
+   ]
   },
   {
    "id": "L-2",
    "work_type": "Fisheries",
    "flags": [
-    "counted as an activity: the form records no quantities for water, carbon or income"
+    "counted as an activity: the form records no quantities for water, carbon or income (fisheries: no waterbody area)"
    ],
    "inputs": {
     "support": null
@@ -1992,6 +2000,7 @@
    "kind": "new",
    "kitchen_garden_ha": 0.0,
    "households": 1.0,
+   "capture_m3": 0.0,
    "first_year": {
     "carbon_tco2": 0.0,
     "recharge_m3": 0.0,
@@ -2059,8 +2068,7 @@
      "protect_ha": 0.0,
      "income_inr": 0.0
     }
-   ],
-   "capture_m3": 0.0
+   ]
   }
  ],
  "village": {
@@ -2313,7 +2321,7 @@
   "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is.",
   "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
- "knowledge_version": "0.3.0",
+ "knowledge_version": "0.4.0",
  "layer": "Ex-ante, outcome layer: projections of what the works should deliver, not measured changes. Additionality (comparison with untreated places) and ex-post assessment are separate modules.",
  "equity": {
   "groups": [

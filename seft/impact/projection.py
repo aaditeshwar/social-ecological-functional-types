@@ -41,6 +41,22 @@ def _num(v):
 def _norm(s):
     return re.sub(r'[^a-z0-9%]+', '', str(s or '').lower())
 
+def _opts(v):
+    """A Commons Connect answer as normalised option ids: a list, or ODK's space-separated multiple choice."""
+    if v is None: return []
+    xs = v if isinstance(v, (list, tuple)) else str(v).split()
+    return [_norm(x) for x in xs if _norm(x)]
+
+def _tlu(K, settlements, name=None):
+    """Tropical livestock units of the settlements (all, or the one named), from the settlement form's counts. None if none."""
+    T = {_norm(k): v for k, v in K['forest']['tlu'].items()}; tot = None
+    for st in settlements or []:
+        if name and _norm(st.get('name') or st.get('Settlements_name')) != _norm(name): continue
+        for k, v in st.items():
+            f = T.get(_norm(k)); x = _num(v)
+            if f is not None and x is not None: tot = (tot or 0.0) + f * x
+    return tot
+
 class Projector:
     def __init__(self, K=None):
         self.K = K or knowledge()
@@ -59,6 +75,7 @@ class Projector:
         if _norm(name) in ('plantation', 'agrohorticulture', 'plantations'): return 'plantation'
         if w.get('species') or w.get('saplings'): return 'plantation'
         if _norm(name) in ('forest', 'forestpatch', 'forestplanning') or w.get('activities'): return 'forest'
+        if isinstance(w.get('cc'), dict) and any(str(k).startswith(('fp_', 'fpl_')) for k in w['cc']): return 'forest'
         if self.forest_activity(name): return 'forest'
         if _norm(name) in ('livestock', 'kitchengarden', 'kitchengardens', 'didibadi', 'poshanvatika', 'fisheries', 'fishery'): return 'livelihood'
         return self.by_name.get(_norm(name))
@@ -91,7 +108,7 @@ class Projector:
             env[vid] = evaluate(self.K['variables'][vid]['expr'], env)
         return env, used_default
 
-    def project_work(self, w, ctx=None, horizon=None):
+    def project_work(self, w, ctx=None, horizon=None, settlements=None):
         horizon = int(horizon or self.C['horizon_years'])
         t = self.work_type(w)
         out = dict(id=w.get('id'), work_type=w.get('work_type') or w.get('type'), flags=[], inputs={})
@@ -106,9 +123,9 @@ class Projector:
         if t == 'plantation':
             return self._plantation(w, out, horizon)
         if t == 'forest':
-            return self._forest(w, out, horizon, env)
+            return self._forest(w, out, horizon, env, settlements)
         if t == 'livelihood':
-            return self._livelihood(w, out, horizon)
+            return self._livelihood(w, out, horizon, ctx)
         out.update(type=t['id'], type_label=t['label'], family=t['family'])
         F = self.fam[t['family']]
         # dimensions, metres; defaults where the form has none
@@ -269,11 +286,84 @@ class Projector:
         return c, dict(acz=env['acz'], acz_label=z['label'], high_density_share=h, short=sh, medium=sm, tall=st,
                        cover_condition=round(cover, 4), height_factor=round(hf, 4), tree_condition=round(c, 4))
 
-    def _forest(self, w, out, horizon, env):
+    def from_cc(self, w, env):
+        """Projection inputs inferred from the Commons Connect forest forms' answers (w['cc']: fp_* and fpl_* by option id,
+        and the landscape form's ls_4_5). Fills only what the work does not give. -> (work, inferred notes, condition factor, fire named)"""
+        F = self.K['forest']; C = self.C; cc = w.get('cc') or {}; w = dict(w); notes = []
+        o = lambda k: _opts(cc.get(k))
+        # area
+        ak = next((v for k, v in F['cc_area'].items() if _norm(k) in o('fp_area')), None)
+        area = C[ak] if ak else C['fp_area_default']
+        notes.append(f"area {area:g} ha from the area class" if ak else f"area {area:g} ha: area class not known")
+        degraded = 'yes' in o('fp_degraded')
+        # activities
+        if w.get('activities') is None:
+            acts = []
+            for a in o('fpl_activities'):
+                key = next((v for k, v in F['cc_activities'].items() if _norm(k) == a), None)
+                if key is None: continue
+                ar = area * C['degraded_share'] if (degraded and F['activities'][key]['kind'] == 'restoration') else area
+                acts.append(dict(activity=key, area_ha=ar))
+            w['activities'] = acts
+            notes.append('activities: ' + (', '.join(F['activities'][a['activity']]['label'] + f" {a['area_ha']:g} ha" for a in acts) or 'none planned')
+                         + (f" (restoration on {C['degraded_share']:g} of the patch, reported degraded)" if degraded and any(F['activities'][a['activity']]['kind'] == 'restoration' for a in acts) else ''))
+        # forest type: rainfall band, moved to the nearest type that every NTFP species named grows in; thorn in the Western Dry zone
+        if not w.get('forest_type'):
+            T = list(F['types']); ft, _ = self.forest_type({}, env); why = 'rainfall'
+            if env.get('acz') in F['acz_thorn']: ft, why = 'thorn', 'Western Dry zone'
+            ok = set(T)
+            for sp in o('fp_ntfp'):
+                ts = F['species_types'].get(sp)
+                if ts and ok & set(ts): ok &= set(ts)
+            if ft not in ok:
+                i = T.index(ft); ft = min(ok, key=lambda k: (abs(T.index(k) - i), T.index(k))); why += ' and the NTFP species named'
+            w['forest_type'] = ft; w['_ft_src'] = 'Commons Connect: ' + why; notes.append(f"forest type {F['types'][ft]['label']} ({why})")
+        # starting condition: factor on the micro-watershed's estimate
+        drivers = set()
+        for q, ids in F['cc_drivers'].items():
+            drivers |= {x for x in o(q) if x in [_norm(i) for i in ids]}
+        fac = C['cond_degraded_factor'] if degraded else 1.0
+        fac *= 1.0 - min(C['cond_driver_max'], C['cond_driver_step'] * len(drivers))
+        prot = bool({'protected', 'sacred'} & set(o('fp_land_use')))
+        if prot: fac *= C['cond_protected_factor']
+        if 'yes' in o('fp_rules'): fac *= C['cond_rules_factor']
+        why = ([f"{len(drivers)} drivers of degradation: {', '.join(sorted(drivers))}"] if drivers else []) + (['degraded areas reported'] if degraded else []) \
+            + (['protected or sacred'] if prot else []) + (['community rules'] if 'yes' in o('fp_rules') else [])
+        notes.append(f"starting condition × {fac:.3f}" + (f" ({'; '.join(why)})" if why else ''))
+        fire = 'fire' in o('fp_problems') or 'fire' in o('fp_degraded_why') or 'frequent' in o('ls_4_5')
+        # grazing
+        if not w.get('grazing_mode') and any(a['activity'] == 'grazing' for a in w.get('activities') or []):
+            w['grazing_mode'] = 'protected' if prot else 'rotational'; notes.append(f"grazing management: {w['grazing_mode']}")
+        # NTFP
+        hh_dep = _num(cc.get('fp_households'))
+        if w.get('ntfp_products') is None and o('fp_ntfp'):
+            prods = []
+            for sp in o('fp_ntfp'):
+                for pk in F['cc_ntfp'].get(sp, []):
+                    P_ = F['products'][pk]
+                    if hh_dep is None or not P_.get('per_hh'):
+                        prods.append(dict(product=pk)); continue
+                    q = hh_dep * P_['per_hh'] / (C['tendu_kg_per_bag'] if P_.get('per_hh_unit') == 'kg' and P_['unit'] != 'kg' else 1.0)
+                    prods.append(dict(product=pk, quantity=q))
+            w['ntfp_products'] = prods
+            notes.append('NTFP: ' + ', '.join(F['products'][x['product']]['label'] for x in prods) + (f" for {hh_dep:g} households" if hh_dep is not None else ': households depending on the patch not given'))
+        if w.get('collective_marketing') is None:
+            col = any(set(o(q)) & {_norm(i) for i in ids} for q, ids in F['cc_collective'].items())
+            w['collective_marketing'] = col
+            if col: notes.append('collective marketing (a group raises the demand, or CFR)')
+        if w.get('beneficiary_hh') is None:
+            hh = _num(cc.get('fpl_households')); hh = hh_dep if hh is None else hh
+            if hh is not None: w['beneficiary_hh'] = hh
+        return w, notes, fac, fire
+
+    def _forest(self, w, out, horizon, env, settlements=None):
         F = self.K['forest']; C = self.C; co2 = C['c_to_co2']; cf = C['c_fraction']
+        inferred, cfac, fire_named = None, 1.0, False
+        if isinstance(w.get('cc'), dict):
+            w, inferred, cfac, fire_named = self.from_cc(w, env)
         out.update(type='forest', type_label='Forest patch', family='forest', kind='new')
         acts = w.get('activities')
-        if not acts:      # one activity given as the work type
+        if acts is None or (not acts and inferred is None):      # one activity given as the work type
             acts = [dict(activity=w.get('work_type') or w.get('type'), area_ha=w.get('area_ha'))]
         if isinstance(acts, dict): acts = [dict(activity=k, **(v if isinstance(v, dict) else {'area_ha': v})) for k, v in acts.items()]
         rows, kind_area = [], {}
@@ -292,13 +382,14 @@ class Projector:
         graze_area = kind_area.get('grazing', 0.0); ntfp_area = kind_area.get('ntfp', 0.0)
         # forest type and starting condition
         ft, ft_src = self.forest_type(w, env); T = F['types'][ft]
+        if w.get('_ft_src'): ft_src = w['_ft_src']
         ref, G = T['agb_ref'], T['growth']
         cond = _norm(w.get('condition'))
         ck = next((k for k in F['conditions'] if _norm(k) == cond), None) if cond else None
         a_, s_, b_ = (env.get('f_tree') or 0.0), (env.get('f_shrub') or 0.0), (env.get('f_barren') or 0.0)
         ct, canopy = self.tree_condition(env)
         if ck:
-            c0, c_src = C[F['conditions'][ck]], f'form ({ck})'
+            c0, c_src = C[F['conditions'][ck]], f'form ({ck})'; cfac = 1.0
         elif grassland and s_ + b_ > 0:
             c0, c_src = (s_ * C['cond_scrub'] + b_ * C['cond_barren']) / (s_ + b_), 'CoRE Stack land cover (shrub/scrub, barren)'
         elif not grassland and a_ + s_ + b_ > 0:
@@ -313,16 +404,23 @@ class Projector:
             if ak > covered:
                 fac = 0.0 if grassland else C[F['recovery'][kind]]
                 layers.append(dict(kind=kind, area_ha=ak - covered, factor=fac)); covered = ak
+        if cfac != 1.0:
+            c0 = min(1.0, c0 * cfac); c_src += ', adjusted by the forest patch form'
         S0 = c0 * ref
         # fire, grazing, NTFP
         fr = env.get('fire_rate')
         p_burn = min(1.0, fr * C['fire_ha_per_detection'] / 10000.0) if fr is not None else 0.0
-        if fire_area and fr is None: out['flags'].append('no CoRE Stack fire data: no fire emissions avoided')
+        if fire_named and p_burn < C['fire_reported_floor']: p_burn = C['fire_reported_floor']
+        if fire_area and fr is None and not fire_named: out['flags'].append('no CoRE Stack fire data: no fire emissions avoided')
         fire_t = fire_area * p_burn * C['fire_fuel_t_ha'] * cf * co2 * C['fire_prevention_effect']
         mode = _norm(w.get('grazing_mode')) or 'rotational'
         if mode not in F['grazing_modes']: mode = 'rotational'
         base = C['forage_arid'] if env['precip'] < 500 else (C['forage_semiarid'] if env['precip'] < 1000 else C['forage_humid'])
         forage = graze_area * base * (C['graze_' + mode] - 1.0)
+        tlu = _tlu(self.K, settlements, w.get('settlement')) if graze_area else None
+        need = tlu * C['tlu_intake_t'] * C['commons_fodder_share'] if tlu is not None else None
+        if need is not None and forage > need:
+            forage = need; out['flags'].append("forage gain capped at the settlements' livestock fodder need")
         fodder = forage * 1000.0 * C['fodder_price']
         soc = graze_area * C['grass_soc_tc_ha'] * co2
         products, gross0 = [], 0.0
@@ -385,16 +483,18 @@ class Projector:
                              layers=[dict(L, area_ha=round(L['area_ha'], 3)) for L in layers],
                              end_condition=round((sum(L['area_ha'] * min(ref, S0 + G * L['factor'] * horizon) / ref for L in layers) / area) if area else c0, 3),
                              burnt_share=round(p_burn, 4), grazing_mode=mode if graze_area else None, forage_base_t_ha=base if graze_area else None,
-                             ntfp_products=products, ntfp_value_start_inr=round(gross0, 2), collective_marketing=bool(w.get('collective_marketing')))
+                             ntfp_products=products, ntfp_value_start_inr=round(gross0, 2), collective_marketing=bool(w.get('collective_marketing')),
+                             livestock_tlu=None if tlu is None else round(tlu, 2), fodder_need_t=None if need is None else round(need, 2),
+                             fire_reported=fire_named, inferred=inferred)
         out['first_year'] = dict(series[0]) if series else {}; out['series'] = series
         hh = _num(w.get('beneficiary_hh'))
         out['households'] = hh if hh is not None else round(area * C['hh_per_forest_ha'], 1)
         out['capture_m3'] = 0.0
-        out['statements'] = ['forest_water', 'forest_soil', 'es_value'] + (['women_ntfp'] if ntfp_area else [])
+        out['statements'] = ['forest_water', 'forest_soil', 'es_value'] + (['women_ntfp'] if ntfp_area else []) + (['forest_cc'] if inferred is not None else [])
         if len(rows) > 1: out['flags'].append('activities on one patch overlap: each part is credited once, at the strongest activity')
         return out
 
-    def _livelihood(self, w, out, horizon):
+    def _livelihood(self, w, out, horizon, ctx=None):
         L = self.K['livelihood']; name = _norm(w.get('work_type') or w.get('type'))
         kind = 'kitchen_garden' if ('kitchen' in name or 'didi' in name or 'poshan' in name) else ('fisheries' if 'fish' in name else 'livestock')
         out.update(type=kind, type_label=L['types'][kind], family='livelihood', kind='new')
@@ -404,16 +504,34 @@ class Projector:
         hh = _num(w.get('beneficiary_hh'))
         out['households'] = hh if hh is not None else (members if members else (1.0 if _norm(w.get('demand_type')).startswith('individual') else 0.0))
         zero = dict(carbon_tco2=0.0, recharge_m3=0.0, protect_ha=0.0, income_inr=0.0)
-        out['first_year'] = dict(zero); out['series'] = [dict(zero) for _ in range(horizon)]
         out['capture_m3'] = 0.0; out['inputs'] = dict(support=w.get('support') or w.get('demands'))
-        out['flags'].append('counted as an activity: the form records no quantities for water, carbon or income')
+        wa = _num(w.get('wb_area_ha'))
+        if kind == 'fisheries' and wa:
+            C = self.C; cc = w.get('cc') or {}; o = lambda k: _opts(cc.get(k))
+            fished, why = None, None
+            if o('wbx_wbq_fishing'): fished, why = ('group' in o('wbx_wbq_fishing')), 'waterbody form'
+            if 'aquaculture' in o('select_multiple_uses_structure'): fished, why = True, 'waterbody form (uses)'
+            if fished is None and (ctx or {}).get('fish_ponds_village') is not None:
+                fished, why = bool(_num(ctx['fish_ponds_village'])), 'Mission Antyodaya'
+            if fished is None: fished, why = False, 'not known: taken as not fished'
+            d = next((v for k, v in self.K['livelihood']['fish_dry'].items() if _norm(k) in o('wbx_wbq_fish_dry')), 1.0)
+            season = C[d] if isinstance(d, str) else d
+            gain = wa * season * (C['fish_yield_managed'] - (C['fish_yield_base'] if fished else 0.0))
+            inc = round(gain * C['fish_price'], 2)
+            row = dict(zero, income_inr=inc)
+            out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
+            out['fisheries'] = dict(wb_area_ha=wa, fished_now=fished, fished_source=why, season_share=season, fish_kg=round(gain, 1))
+            out['statements'] = ['fisheries']
+            return out
+        out['first_year'] = dict(zero); out['series'] = [dict(zero) for _ in range(horizon)]
+        out['flags'].append('counted as an activity: the form records no quantities for water, carbon or income' + (' (fisheries: no waterbody area)' if kind == 'fisheries' else ''))
         return out
 
     # ------------------------------------------------------------------ village, runoff cap, equity
     def project(self, works, settlements=None, contexts=None, horizon=None, weights=None, existing=None):
         horizon = int(horizon or self.C['horizon_years'])
         contexts = contexts or {}
-        res = [self.project_work(w, contexts.get(str(w.get('id'))), horizon) for w in works]
+        res = [self.project_work(w, contexts.get(str(w.get('id'))), horizon, settlements) for w in works]
         start = min([int(w['year']) for w in works if _num(w.get('year'))] or [None]) if any(_num(w.get('year')) for w in works) else None
         # calendar alignment: each work's series starts at its own year
         years = list(range(start, start + horizon)) if start else list(range(horizon))
@@ -444,7 +562,7 @@ class Projector:
         if settlements:
             out['equity'] = self.equity(works, res, settlements, weights)
             if existing:
-                rex = [self.project_work(w, contexts.get(str(w.get('id'))), horizon) for w in existing]
+                rex = [self.project_work(w, contexts.get(str(w.get('id'))), horizon, settlements) for w in existing]
                 out['equity_existing'] = self.equity(existing, rex, settlements, weights)
                 out['equity_with_existing'] = self.equity(list(existing) + list(works), rex + res, settlements, weights)
                 out['existing_works'] = len(existing)

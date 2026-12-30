@@ -52,6 +52,21 @@ def _cases():
     for c in ('dry', 'semi', 'humid', 'wet'):
         cases.append(dict(name=f'forest/{c}', works=fw, ctx={w['id']: CTX[c] for w in fw}, horizon=25))
     cases.append(dict(name='forest/no context', works=fw, ctx={}))
+    # forests and fisheries inferred from the Commons Connect forms' answers
+    S = [dict(name='Bada Gaon', number_households=400, Cattle=300, Goats='200', Bail=80, Poultry=500),
+         dict(name='Dom Tola', number_households=45, Cattle=40, Goats=60, Sheep=10, Piggery=12)]
+    ccw = [dict(id='c1', work_type='Forest', settlement='Dom Tola', cc=dict(fp_area='10_50', fp_households='60', fp_ntfp='mahua sal tendu', fp_problems='fire overgrazing cutting',
+                fp_degraded='yes', fp_degraded_why='fire erosion', fp_land_use='produce', fp_rules='yes', fp_rights='cfr', fpl_activities='anr fire grazing ntfp native', fpl_households='55')),
+           dict(id='c2', work_type='Forest', cc=dict(fp_area='gt100', fp_ntfp=['tamarind', 'harra'], fp_land_use='protected', fpl_activities=['grazing', 'patrol'], fpl_who='shg')),
+           dict(id='c3', cc=dict(fp_area='dk', fp_ntfp='lac kusum honey', fp_problems='mining encroachment invasive harvesting regeneration habitat', fpl_activities='', ls_4_5='frequent')),
+           dict(id='c4', work_type='Forest', condition='open', grazing_mode='rotational', cc=dict(fp_area='lt10', fp_households=20, fp_ntfp='char amla bahera', fpl_activities='fencing grazing sacred')),
+           dict(id='c5', work_type='Fisheries', wb_area_ha=1.2, cc=dict(wbx_wbq_fishing='interest', wbx_wbq_fish_dry='some')),
+           dict(id='c6', work_type='Fisheries', wb_area_ha='0.8', cc=dict(select_multiple_uses_structure='Irrigation Aquaculture', wbx_wbq_fish_dry='every')),
+           dict(id='c7', work_type='Fisheries', wb_area_ha=2.0),
+           dict(id='c8', work_type='Fisheries')]
+    for c in ('dry', 'semi', 'humid', 'wet'):
+        cases.append(dict(name=f'commons connect/{c}', works=ccw, ctx={w['id']: dict(CTX[c], fish_ponds_village=1) for w in ccw}, settlements=S))
+    cases.append(dict(name='commons connect/no settlements', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw}))
     cap = [dict(id=f'p{i}', work_type='Percolation tank') for i in range(6)]
     cases.append(dict(name='runoff cap', works=cap, ctx={w['id']: CTX['tiny'] for w in cap}))
     plan = json.loads((ROOT / 'examples' / 'projection' / 'godda_plan.json').read_text())

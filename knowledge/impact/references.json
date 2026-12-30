@@ -1,6 +1,6 @@
 {
  "_about": "References cited by the impact assessment (knowledge/impact/settings.json, farmponds.json and the atlas's Impact assessment tab). Each entry: id, short (how it is cited in text), citation, url (a public copy where one exists), doi where known, and what it is used for.",
- "version": "0.3.0",
+ "version": "0.4.0",
  "references": [
   {
    "id": "singh2026desilting",
@@ -488,6 +488,30 @@
    "url": "",
    "public": true,
    "used_for": "Impact projection: condition of tree/forest land from the CoRE Stack canopy density and height classes and the agro-climatic zone thresholds."
+  },
+  {
+   "id": "churpal2021",
+   "citation": "Churpal D, Gauraha AK, Pathak H, Seth MK (2021). An economic evaluation of cost and return on non-timber forest products (NTFPs) in Chhattisgarh. Journal of Pharmacognosy and Phytochemistry 10(1S): 55-58.",
+   "url": "https://www.phytojournal.com/archives/2021/vol10issue1S/PartE/S-10-1-55-143.pdf",
+   "public": true,
+   "used_for": "NTFP collected per household a year (200 collectors in Kabirdham, Kondagaon and Surguja): mahua flower 277.9 kg, sal seed 262.2, tamarind 113.9, mahua seed 100.8, tendu leaves 100.8, baheda 63.6, harra 43.6, amla 24.6, chironji 22.2.",
+   "short": "Churpal et al. 2021"
+  },
+  {
+   "id": "cifa_ponds",
+   "citation": "Indian Farming (ICAR). Scientific fish farming in community and individually owned ponds under the Farmer FIRST project of ICAR-CIFA, Odisha.",
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/110642/43348/287315",
+   "public": true,
+   "used_for": "Managed community ponds: average production about 1.6 t/ha; productivity of adopted ponds rose 66%.",
+   "short": "ICAR-CIFA, Indian Farming"
+  },
+  {
+   "id": "ijf_community_ponds",
+   "citation": "Indian Journal of Fisheries (ICAR). Adoption of scientific management in community ponds by a Krishi Vigyan Kendra: yields before and after; quotes Barik (2016) for the average productivity of community ponds in Odisha (317 kg/ha).",
+   "url": "https://epubs.icar.org.in/index.php/IJF/article/download/71665/32066/486178",
+   "public": true,
+   "used_for": "Fish from community ponds: 317 kg/ha as fished (Odisha); adopted ponds 2,441 kg/ha against 1,572 before.",
+   "short": "Indian J. Fisheries"
   }
  ]
 }

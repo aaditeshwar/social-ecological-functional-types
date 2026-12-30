@@ -1,12 +1,12 @@
 # SEFT addendum: impact projection of Commons Connect works
 
-December 30, 2026 (revised: forests and commons) · addendum to *SEFT: Social-Ecological Functional Types for Watershed Diagnosis — Technical Report* (section 7)
+December 30, 2026 (revised: forests and commons, inferred from the forms) · addendum to *SEFT: Social-Ecological Functional Types for Watershed Diagnosis — Technical Report* (section 7)
 
 ## Abstract
 
 Stewardship institutions and their funders need a number before works are built: how much water a village plan should recharge, how much farmland it should protect in a dry spell, how many households it should reach, and whether the benefits reach the groups that most need them. This addendum describes the impact projection module of SEFT. It turns the works a village plans in Commons Connect (water structures, maintenance, plantations, forest patches and livelihood works) into crude, per-site estimates of increased recharge, drought-protected area, households, income and carbon from plantations, forests and commons, and, for forests and commons, soil loss avoided, silt kept out of waterbodies, storm runoff reduced, fire emissions avoided, forage and NTFP income, year by year over a horizon, with a separate money range for these ecosystem services. It then adds the estimates up for the village, checks that the structures in each micro-watershed do not capture too much of its runoff, and computes a caste-based equity index on demands and on benefits.
 
-The projection reads only what the Commons Connect forms record (work type, dimensions, location, demand type, beneficiary settlement, repairs and silt class, plantation species and saplings) and the landscape context SEFT already holds for each micro-watershed from the CoRE Stack (rainfall, runoff, aquifer, terrain, surface water, land cover, canopy density, canopy height and fire detections). Its recharge rules follow the official norms of India's groundwater assessment (GEC-2015); the use of water follows the stewardship KPI calculator; plantations follow a Chapman-Richards growth curve fitted to per-tree rates from Indian agroforestry studies; forests follow IPCC Tier 1 stocks and growth rates from a starting condition read from the CoRE Stack land cover, with grazing, NTFP, soil and water services from Indian field studies, support prices and TR-55 curve numbers. Every number the rules use is a named constant with its basis (official norm, literature, SEFT's own data, programme choice, definition, or SEFT assumption) and its sources, editable in one knowledge file.
+The projection reads only what the Commons Connect forms record (work type, dimensions, location, demand type, beneficiary settlement, repairs and silt class, plantation species and saplings, the forest forms' answers on the patch, its products, problems and management, settlement livestock and how ponds are fished) and the landscape context SEFT already holds for each micro-watershed from the CoRE Stack (rainfall, runoff, aquifer, terrain, surface water, land cover, canopy density, canopy height and fire detections). Its recharge rules follow the official norms of India's groundwater assessment (GEC-2015); the use of water follows the stewardship KPI calculator; plantations follow a Chapman-Richards growth curve fitted to per-tree rates from Indian agroforestry studies; forests follow IPCC Tier 1 stocks and growth rates from a starting condition read from the CoRE Stack land cover, with grazing, NTFP, soil and water services from Indian field studies, support prices and TR-55 curve numbers. Every number the rules use is a named constant with its basis (official norm, literature, SEFT's own data, programme choice, definition, or SEFT assumption) and its sources, editable in one knowledge file.
 
 These are ex-ante projections, the outcome layer of stewardship reporting. They are not measured changes and finance should not be pegged to them; SEFT's impact assessment of desilting and new farm ponds (technical report, section 7) measures additionality after the fact.
 
@@ -46,7 +46,7 @@ We read all 27 Commons Connect form files (12 ODK XLSForms and 15 Word specifica
 
 \* In `Propose New Recharge Structure.docx` but not in the XLSForm (request F6).
 
-Maintenance forms record the repairs chosen and, where desilting is chosen, the amount of silt as Low, Moderate or High, but no volume. Plantations (agrohorticulture form) record species (multi-select), total saplings, area in acres and the planting model. The forest planning form (still a Word draft) records, for one forest patch, the activities planned, each with its own area in hectares (fire lines and fencing in metres), and an estimated number of beneficiary households. The livelihood form records the kind of support asked for livestock, kitchen gardens and fisheries, the beneficiary or cluster and, for kitchen gardens only, an area. The settlement form records households by caste (SC, ST, OBC, General), the number of farmers with no land, and farmers by landholding class. Works record the beneficiary settlement as typed text and, for individual demands only, the beneficiary's gender. Works carry no caste field and no household count.
+Maintenance forms record the repairs chosen and, where desilting is chosen, the amount of silt as Low, Moderate or High, but no volume. Plantations (agrohorticulture form) record species (multi-select), total saplings, area in acres and the planting model. The two forest forms (still Word drafts) are filled for each forest patch the community marks, as settlements, waterbodies and wells are. The mapping form records the patch's area as a class (less than 10, 10-50, 50-100, more than 100 ha), the households that depend on it, its uses and three most important NTFPs, its biodiversity, the main problems and whether parts of it are degraded and why, who manages it, the rights over it and whether the community has rules. The planning form records the activities demanded, who raises the demand, the schemes and an estimated number of beneficiary households; it gives no area for each activity. The livelihood form records the kind of support asked for livestock, kitchen gardens and fisheries, the beneficiary or cluster and, for kitchen gardens only, an area. The settlement form records households by caste (SC, ST, OBC, General), the number of farmers with no land, farmers by landholding class and livestock (cattle, oxen, goats, sheep, pigs, poultry); the waterbody form records the uses of the water (aquaculture among them), whether it is fished now and by whom, and whether fishing stops early because the water dries up. Works record the beneficiary settlement as typed text and, for individual demands only, the beneficiary's gender. Works carry no caste field and no household count.
 
 ## 3 Method
 
@@ -132,11 +132,31 @@ Where the CoRE Stack canopy layers cover the micro-watershed, the condition of i
 
 **Money value of ecosystem services.** A separate range, never added to income: carbon (sequestered and fire emissions avoided, plantations included) at the $7–24 per tonne of nature-based carbon credits in 2025; silt kept out at ₹50–150 per m³ of desilting (SEFT assumption until MGNREGA or ATECF costs are used); forage at ₹4.2–9.6 per kg; and other regulating and cultural services by benefit transfer at $204–2,296 per condition-weighted hectare per year (Ninan & Kontoleon, 2016), at ₹88 per dollar. The range overlaps with the income figures by design and is for comparison only.
 
-Households are the form's estimated number of beneficiary households, otherwise 5 per hectare (KPI calculator). Fire lines and fencing have lengths but no area and are recorded, not quantified. Forest works are common-pool benefits.
+Households are the form's estimated number of beneficiary households, otherwise 5 per hectare (KPI calculator). Forest works are common-pool benefits.
+
+**From the forms' answers.** The forest forms give no condition, forest type, product quantities or grazing system, and an area only as a class, so SEFT infers them from what the forms do ask (Table 2a). Each inferred input is listed with the patch's results, and anything the community states directly takes precedence. The quantities a household collects come from 200 collectors in three districts of Chhattisgarh (Churpal et al., 2021); sal leaves, honey, lac, kusum and karanj have no such figure and are valued only when a quantity is given. The fodder need caps the extra forage, so that a large commons beside a small herd is not credited with fodder nobody uses.
+
+*Table 2a. Forest inputs inferred from the Commons Connect forms.*
+
+| Input | From | Rule |
+|---|---|---|
+| Area | Area class | 5, 30, 75 or 150 ha; 30 ha when not known |
+| Activities and areas | Activities demanded; degraded areas | Each activity covers the whole patch; restoration activities half of it where degraded areas are reported |
+| Forest type | Rainfall, agro-climatic zone, NTFPs named | The rainfall band (thorn forest in the Western Dry zone), moved to the nearest type in which every NTFP named grows: tamarind thorn or dry deciduous; sal dry or moist deciduous or semi-evergreen; mahua, harra, baheda, amla, chironji and kusum dry or moist deciduous |
+| Condition | Degraded areas, problems, reasons for degradation, land use, rules | The micro-watershed's estimate × 0.8 if degraded, less 0.05 for each distinct driver named (at most 0.2), × 1.1 if protected, conserved or sacred, × 1.05 with community rules |
+| Fire | Problems, reasons for degradation, the landscape form's fire frequency | The CoRE Stack burnt share, at least 5% a year where fire is named or frequent |
+| Grazing | Land use; settlement livestock | Closure with cut-and-carry on a protected or sacred patch, else rotation; extra forage at most half the fodder need of the settlements' livestock (tropical livestock units × 2.28 t dry matter a year) |
+| NTFP | Three most important NTFPs; households depending on the patch | Households × the quantity a household collects a year (mahua flower 278 kg, sal seed 262, tamarind 114, mahua seed 101, tendu leaves 101, baheda 64, harra 44, amla 25, chironji 22), at support prices |
+| Collective marketing | Who raises the demand; rights; management | An FPC, SHG, forest user group or CFR committee raises the demand, CFR rights are recognised, or a CFR Management Committee manages the patch |
+| Households | Estimated beneficiaries; households depending on the patch | The first, else the second |
+
+The weights on condition are SEFT assumptions, set so that a patch reported degraded by fire, cutting and grazing starts about 30% below the micro-watershed's estimate.
 
 ### 3.7 Livelihoods
 
-The livelihood form records no herd sizes, yields or pond areas, so livestock, kitchen-garden and fisheries works are counted as activities: households (the cluster's members, or 1 for an individual demand) and the kitchen-garden area. No water, carbon or income is projected for them.
+The livelihood form records no herd sizes, yields or pond areas, so livestock and kitchen-garden works are counted as activities: households (the cluster's members, or 1 for an individual demand) and the kitchen-garden area, with no water, carbon or income.
+
+A fisheries demand linked to a pond is valued. Community ponds in Odisha yield 317 kg of fish per hectare as they are fished (Barik, 2016, in the Indian Journal of Fisheries), and about 1.6 t under the managed culture that an ICAR-CIFA project demonstrated (2.4 t in ponds adopted elsewhere). The extra fish is the pond's area (waterbody form or CoRE Stack) × (1.6 t − 317 kg where the pond is fished now) × a season share: 1 where water lasts the year, 0.75 where fishing stops early in some years and 0.4 where it stops every year. Whether the pond is fished now comes from the waterbody form (fished by a group under lease, or aquaculture among its uses) or, where the form is silent, Mission Antyodaya's record of community fish ponds in the village. Fish are valued at ₹120 per kg; the figure is gross, before seed, feed and training, which the demand does not record. Without a pond the demand is counted as an activity.
 
 ### 3.8 Households and income
 
@@ -327,8 +347,33 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 | Sediment delivery ratio (`sediment_delivery`) | 0.3 share of soil loss | SEFT assumption | – |
 | Bulk density of deposited silt (`sediment_density`) | 1.4 t per m³ | SEFT assumption | – |
 | Soil group for curve numbers (`hsg_b`) | B hydrologic soil group | SEFT assumption | USDA TR-55 |
+| Patch area: less than 10 ha (`fp_area_lt10`) | 5 ha | SEFT assumption | – |
+| Patch area: 10-50 ha (`fp_area_10_50`) | 30 ha | Definition | – |
+| Patch area: 50-100 ha (`fp_area_50_100`) | 75 ha | Definition | – |
+| Patch area: more than 100 ha (`fp_area_gt100`) | 150 ha | SEFT assumption | – |
+| Patch area when not known (`fp_area_default`) | 30 ha | SEFT assumption | – |
+| Share of the patch restored (`degraded_share`) | 0.5 share of the patch | SEFT assumption | – |
+| Patch reported degraded (`cond_degraded_factor`) | 0.8 times the starting condition | SEFT assumption | – |
+| Each reported driver of degradation (`cond_driver_step`) | 0.05 per driver | SEFT assumption | – |
+| Most that drivers can lower the condition (`cond_driver_max`) | 0.2 share | SEFT assumption | – |
+| Patch protected, conserved or a sacred grove (`cond_protected_factor`) | 1.1 times the starting condition | SEFT assumption | – |
+| Community rules for the forest (`cond_rules_factor`) | 1.05 times the starting condition | SEFT assumption | – |
+| Burnt share when the community reports fire (`fire_reported_floor`) | 0.05 share burnt a year | SEFT assumption | – |
+| Weight of a standard bag of tendu leaves (`tendu_kg_per_bag`) | 50 kg per standard bag | SEFT assumption | – |
+| Fodder need of a livestock unit (`tlu_intake_t`) | 2.28 t dry matter per TLU per year | SEFT assumption | – |
+| Share of fodder taken from the commons (`commons_fodder_share`) | 0.5 share of fodder need | SEFT assumption | – |
 | Households per hectare of forest (`hh_per_forest_ha`) | 5 households per ha | Programme choice | KPI calculator |
 | NTFP income without product details (`ntfp_income_ha`) | 15000 ₹ per ha per year | Programme choice | KPI calculator |
+
+**Livelihoods: fisheries**
+
+| Constant | Value | Basis | Source |
+|---|---|---|---|
+| Fish from a community pond, as fished now (`fish_yield_base`) | 317 kg per ha per year | Literature | Indian J. Fisheries |
+| Fish from a community pond under managed culture (`fish_yield_managed`) | 1600 kg per ha per year | Literature | ICAR-CIFA, Indian Farming; Indian J. Fisheries |
+| Farm-gate price of carp (`fish_price`) | 120 ₹ per kg | SEFT assumption | – |
+| Pond that holds water to rabi (`fish_season_rabi`) | 0.75 share of the managed yield | SEFT assumption | – |
+| Pond that holds water in kharif only (`fish_season_kharif`) | 0.4 share of the managed yield | SEFT assumption | – |
 
 **Money ranges of ecosystem services**
 
@@ -348,12 +393,12 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 
 ## 6 Limitations and next steps
 
-- **Assumptions to replace with field evidence.** Fifty-five of the 100 constants are SEFT assumptions; for water the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most, and for forests the recovery factors, the starting condition of the CoRE Stack tree/forest class, the area per fire detection and the sediment delivery ratio. The ex-post methodology, with primary data collection, should calibrate them.
+- **Assumptions to replace with field evidence.** Seventy-one of the 120 constants are SEFT assumptions; for water the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most, and for forests the recovery factors, the starting condition of the CoRE Stack tree/forest class, the condition weights of the forms' answers, the area per fire detection and the sediment delivery ratio. The ex-post methodology, with primary data collection, should calibrate them.
 - **Missing inputs.** Several dimensions are missing from the forms (lengths of channels, drains, rock-fill dams and canals; spacing or area of bunds and trenches), the desilting volume is not recorded, and three recharge structures are missing from the XLSForm. The requests are in `docs/commons_connect_requests.md`.
 - **No demand side.** Reduced withdrawal needs a demand-side work form: type of change, area per season, crop before and after, water source, irrigations before and after, adopters (request Q4).
 - **Additivity.** Areas, households and income are summed. Two works serving the same field are counted twice; zones of influence of new structures would allow a union.
 - **Income.** The KPI calculator's conversion credits both water and protected area and has no fruit or timber income; plantation income is not projected. Forest income is NTFP and fodder only; pure protection earns no income, only services in the money range.
-- **Forests and commons.** The starting condition comes from the micro-watershed's land-cover and canopy mix, not the patch's own pixels; a patch polygon or a condition question on the form would make it patch-specific, and the mapping from canopy classes to stock is a SEFT assumption. The IPCC reference stocks are above India's inventory values; avoided degradation (the tree-cover loss the CoRE Stack records) is flagged but not credited; forest soil carbon and fuelwood are not projected; NTFP yields per tree exist only for mahua and tamarind; the money range relies on benefit transfer from one protected area. The forest form is still a Word draft. Livelihood works are counted as activities only, because the form records no quantities.
+- **Forests and commons.** The starting condition comes from the micro-watershed's land-cover and canopy mix, adjusted by the problems the forms report, not from the patch's own pixels, and the mapping from canopy classes to stock is a SEFT assumption; the patch area is the middle of its class. The IPCC reference stocks are above India's inventory values; avoided degradation (the tree-cover loss the CoRE Stack records) is flagged but not credited; forest soil carbon and fuelwood are not projected; NTFP quantities per household come from one study in Chhattisgarh and cover nine products (none for sal leaves, honey or lac); the money range relies on benefit transfer from one protected area. The forest forms are still Word drafts. Livestock and kitchen-garden works are counted as activities only, because the form records no quantities; fish income is gross.
 - **Equity.** Caste shares of beneficiaries are inferred from their settlement; individual demands are attributed to their settlement's composition, not to the beneficiary's household.
 
 ## References
@@ -361,6 +406,8 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 Alam, M. F., McClain, M. E., Sikka, A., Daniel, D., & Pande, S. (2022). Benefits, equity, and sustainability of community rainwater harvesting structures: An assessment based on farm scale social survey. *Frontiers in Environmental Science, 10*, 1043896. https://doi.org/10.3389/fenvs.2022.1043896
 
 BAIF Development Research Foundation. (n.d.). *Wadi (agri-horti-forestry) model*. Described in LEISA India and the MoEFCC SLEM best-practice flyer on the wadi system. https://www.leisaindia.org/?p=4985
+
+Barik, N. K. (2016). Cited in the *Indian Journal of Fisheries* (ICAR) study of community ponds adopted by a Krishi Vigyan Kendra, for the average productivity of community ponds in Odisha. https://epubs.icar.org.in/index.php/IJF/article/download/71665/32066/486178
 
 Calder, I., et al. (2005). *Forest and water policies: The need to reconcile public and science perceptions* (Final technical report R8171, DFID Forestry Research Programme). https://assets.publishing.service.gov.uk/media/57a08c31ed915d622c0011ad/R8171_FTR.pdf
 
@@ -373,6 +420,8 @@ Central Ground Water Board. (2020). *Master plan for artificial recharge to grou
 Central Ground Water Board. (n.d.). *Detailed guidelines for implementing the Ground Water Resource Estimation Methodology 2015*. Ministry of Water Resources, Government of India. https://cgwb.gov.in/cgwbpnm/public/uploads/documents/16871635141564318654file.pdf
 
 Champion, H. G., & Seth, S. K. (1968). *A revised survey of the forest types of India*. Manager of Publications.
+
+Churpal, D., Gauraha, A. K., Pathak, H., & Seth, M. K. (2021). An economic evaluation of cost and return on non-timber forest products (NTFPs) in Chhattisgarh. *Journal of Pharmacognosy and Phytochemistry, 10*(1S), 55–58. https://www.phytojournal.com/archives/2021/vol10issue1S/PartE/S-10-1-55-143.pdf
 
 Coleman, E. A., Schultz, B., Ramprasad, V., Fischer, H., Rana, P., Filippi, A. M., Güneralp, B., Ma, A., Rodriguez Solorzano, C., Guleria, V., Rana, R., & Fleischman, F. (2021). Limited effects of tree planting on forest canopy cover and rural livelihoods in Northern India. *Nature Sustainability, 4*(11). https://doi.org/10.1038/s41893-021-00761-z
 
@@ -399,6 +448,8 @@ Goyal et al. (2024). Scalable monitoring of tree canopy density and height in In
 Grafton, R. Q., Williams, J., Perry, C. J., Molle, F., Ringler, C., Steduto, P., Udall, B., Wheeler, S. A., Wang, Y., Garrick, D., & Allen, R. G. (2018). The paradox of irrigation efficiency. *Science, 361*(6404), 748–750. https://doi.org/10.1126/science.aat9314
 
 Gujarat State Watershed Management Agency. (2011). *Technical manual for the Integrated Watershed Management Programme* (Annexure II).
+
+ICAR-Central Institute of Freshwater Aquaculture. Scientific fish farming in community and individually owned ponds (Farmer FIRST project, Odisha). *Indian Farming*. https://epubs.icar.org.in/index.php/IndFarm/article/download/110642/43348/287315
 
 IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 4: Agriculture, forestry and other land use* (2019 Refinement). https://www.ipcc-nggip.iges.or.jp/public/2019rf/vol4.html
 

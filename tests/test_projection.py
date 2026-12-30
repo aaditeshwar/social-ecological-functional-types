@@ -128,3 +128,31 @@ def test_tree_condition_from_canopy_layers():
     assert abs(c - cover * z['h_med'] / z['h_75']) < 1e-12 and d['acz'] == '7'
     env, _ = p.context_env(dict(CTX, acz=13, ccd_high_share=0.5, ch_short_share=1.0, ch_medium_share=0.0, ch_tall_share=0.0))
     assert p.tree_condition(env) == (C['cond_tree'], None)          # no canopy model in zone 13
+
+
+def test_forest_inferred_from_commons_connect_forms():
+    from seft.impact.projection import Projector
+    P = Projector(); C = P.C
+    S = [dict(name='Dom Tola', Cattle=40, Goats=60, Bail=6)]
+    w = dict(id='c1', work_type='Forest', settlement='Dom Tola',
+             cc=dict(fp_area='10_50', fp_households='60', fp_ntfp='mahua tendu', fp_problems='fire overgrazing', fp_degraded='yes',
+                     fp_rules='yes', fp_rights='cfr', fpl_activities='anr grazing ntfp', fpl_households=55))
+    ctx = dict(uid='x', precip_mean=1200, runoff_ratio=0.2, f_forest=0.3, f_shrub=0.1, f_barren=0.05, fire_per_100km2=0.1)
+    r = P.project([w], S, {'c1': ctx})['works'][0]; f = r['forest']
+    assert r['forest_ha'] == C['fp_area_10_50'] and r['households'] == 55
+    assert [L['area_ha'] for L in f['layers']] == [C['fp_area_10_50'] * C['degraded_share'], C['fp_area_10_50'] * (1 - C['degraded_share'])]
+    assert f['grazing_mode'] == 'rotational' and f['collective_marketing'] and f['fire_reported'] and f['burnt_share'] == C['fire_reported_floor']
+    mf = next(p for p in f['ntfp_products'] if p['product'] == 'mahua_flower')
+    assert mf['quantity'] == round(60 * P.K['forest']['products']['mahua_flower']['per_hh'], 1)
+    tlu = 40 * 0.5 + 60 * 0.1 + 6 * 0.5
+    assert f['livestock_tlu'] == tlu and r['first_year']['forage_t'] <= round(tlu * C['tlu_intake_t'] * C['commons_fodder_share'], 3) + 1e-9
+    assert 'forest_cc' in r['statements'] and f['inferred']
+
+
+def test_fisheries_valued_with_a_pond_area():
+    from seft.impact.projection import Projector
+    P = Projector(); C = P.C
+    r = P.project_work(dict(id='L', work_type='Fisheries', wb_area_ha=2, cc=dict(wbx_wbq_fishing='group', wbx_wbq_fish_dry='every')), {}, 5)
+    exp = 2 * C['fish_season_kharif'] * (C['fish_yield_managed'] - C['fish_yield_base']) * C['fish_price']
+    assert r['first_year']['income_inr'] == round(exp, 2) and r['fisheries']['fished_now']
+    assert P.project_work(dict(id='M', work_type='Fisheries'), {}, 5)['first_year']['income_inr'] == 0
