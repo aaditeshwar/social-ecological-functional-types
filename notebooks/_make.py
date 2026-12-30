@@ -560,6 +560,9 @@ print("flags:", r["flags"])
     code("""# fisheries: valued from the fish a year the forms give (requested fields), at fish_price
 fish = dict(id="L-fish", work_type="Fisheries", total_cluster=12, cc=dict(fish_kg_year_fisheries=800))
 r = P.project_work(fish, lc, 10); r["fisheries"], r["first_year"]["income_inr"]"""),
+    code("""# defaults: a community fisheries demand with no fish a year, and a kitchen-garden cluster (vegetables and the share of need)
+print(P.project_work(dict(id="F0", work_type="Fisheries"), lc, 10)["fisheries"])
+P.project_work(dict(id="KG", work_type="Kitchen garden", total_cluster=15, area_acres=0.5), lc, 10)["kitchen_garden"]"""),
     md("""## 8. Three kinds of intervention, compared
 
 The same projection serves different programmes. Below: a **watershed development** plan of supply-side structures, an **agroforestry** plan (plantations, field bunds and farm ponds; demand-side crop changes are not projected because Commons Connect does not record them yet), and a **forest restoration** plan. All three use the semi-arid context."""),

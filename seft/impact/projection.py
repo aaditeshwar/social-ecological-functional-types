@@ -57,8 +57,15 @@ def _fished(w):
     if _norm(w.get('work_type') or w.get('type')) in ('fisheries', 'fishery'): return None
     cc = w.get('cc') or {}
     if not ('group' in _opts(cc.get('wbx_wbq_fishing')) or 'aquaculture' in _opts(cc.get('select_multiple_uses_structure'))): return None
-    kg = fish_kg(w, 'wbx_wbq_fish_kg')
-    return kg if kg else None
+    return fish_kg(w, 'wbx_wbq_fish_kg')
+
+def _settlement_hh(K, w, settlements):
+    """Households of the settlement a work is matched to by name (or the only settlement given). -> (households, name)"""
+    f = K['equity']['households_field']
+    sts = [x for x in settlements or [] if _num(x.get(f))]
+    nm = w.get('settlement')
+    m = [x for x in sts if _norm(x.get('name') or x.get('Settlements_name')) == _norm(nm)] if nm else (sts if len(sts) == 1 else [])
+    return (_num(m[0][f]), m[0].get('name') or m[0].get('Settlements_name')) if m else (None, None)
 
 def _tlu(K, settlements, name=None):
     """Tropical livestock units of the settlements (all, or the one named), from the settlement form's counts. None if none."""
@@ -299,7 +306,7 @@ class Projector:
         return c, dict(acz=env['acz'], acz_label=z['label'], high_density_share=h, short=sh, medium=sm, tall=st,
                        cover_condition=round(cover, 4), height_factor=round(hf, 4), tree_condition=round(c, 4))
 
-    def from_cc(self, w, env):
+    def from_cc(self, w, env, settlements=None):
         """Projection inputs inferred from the Commons Connect forest forms' answers (w['cc']: fp_* and fpl_* by option id,
         and the landscape form's ls_4_5). Fills only what the work does not give. -> (work, inferred notes, condition factor, fire named)"""
         F = self.K['forest']; C = self.C; cc = w.get('cc') or {}; w = dict(w); notes = []
@@ -348,18 +355,24 @@ class Projector:
         if not w.get('grazing_mode') and any(a['activity'] == 'grazing' for a in w.get('activities') or []):
             w['grazing_mode'] = 'protected' if prot else 'rotational'; notes.append(f"grazing management: {w['grazing_mode']}")
         # NTFP
-        hh_dep = _num(cc.get('fp_households'))
+        hh_dep = _num(cc.get('fp_households')); hh_src = 'households depending on the patch'
+        if hh_dep is None:
+            hh_dep, nm = _settlement_hh(self.K, w, settlements)
+            if hh_dep is not None: hh_src = f'households of {nm}'
         if w.get('ntfp_products') is None and o('fp_ntfp'):
-            prods = []
+            prods = []; capped = []
             for sp in o('fp_ntfp'):
                 for pk in F['cc_ntfp'].get(sp, []):
                     P_ = F['products'][pk]
-                    if hh_dep is None or not P_.get('per_hh'):
-                        prods.append(dict(product=pk)); continue
-                    q = hh_dep * P_['per_hh'] / (C['tendu_kg_per_bag'] if P_.get('per_hh_unit') == 'kg' and P_['unit'] != 'kg' else 1.0)
-                    prods.append(dict(product=pk, quantity=q))
+                    conv = C['tendu_kg_per_bag'] if P_.get('per_hh_unit') == 'kg' and P_['unit'] != 'kg' else 1.0
+                    qh = hh_dep * P_['per_hh'] / conv if (hh_dep is not None and P_.get('per_hh')) else None
+                    qa = area * P_['yield_ha'] if P_.get('yield_ha') else None
+                    q = min(qh, qa) if (qh is not None and qa is not None) else (qh if qh is not None else qa)
+                    if qh is not None and qa is not None and qa < qh: capped.append(P_['label'])
+                    prods.append(dict(product=pk) if q is None else dict(product=pk, quantity=q))
             w['ntfp_products'] = prods
-            notes.append('NTFP: ' + ', '.join(F['products'][x['product']]['label'] for x in prods) + (f" for {hh_dep:g} households" if hh_dep is not None else ': households depending on the patch not given'))
+            notes.append('NTFP: ' + ', '.join(F['products'][x['product']]['label'] for x in prods) + (f" for {hh_dep:g} {hh_src}" if hh_dep is not None else ': no households known, per-hectare yields only')
+                         + (f"; limited by the patch's yield: {', '.join(capped)}" if capped else ''))
         if w.get('collective_marketing') is None:
             col = any(set(o(q)) & {_norm(i) for i in ids} for q, ids in F['cc_collective'].items())
             w['collective_marketing'] = col
@@ -373,7 +386,7 @@ class Projector:
         F = self.K['forest']; C = self.C; co2 = C['c_to_co2']; cf = C['c_fraction']
         inferred, cfac, fire_named = None, 1.0, False
         if isinstance(w.get('cc'), dict):
-            w, inferred, cfac, fire_named = self.from_cc(w, env)
+            w, inferred, cfac, fire_named = self.from_cc(w, env, settlements)
         out.update(type='forest', type_label='Forest patch', family='forest', kind='new')
         acts = w.get('activities')
         if acts is None or (not acts and inferred is None):      # one activity given as the work type
@@ -514,18 +527,34 @@ class Projector:
         ac = _num(w.get('area_acres'))
         out['kitchen_garden_ha'] = round(ac * self.C['acre_ha'], 3) if (kind == 'kitchen_garden' and ac) else 0.0
         members = _num(w.get('total_cluster') or w.get('members'))
-        hh = _num(w.get('beneficiary_hh'))
-        out['households'] = hh if hh is not None else (members if members else (1.0 if _norm(w.get('demand_type')).startswith('individual') else 0.0))
+        hh = _num(w.get('beneficiary_hh')); individual = _norm(w.get('demand_type')).startswith('individual')
+        out['households'] = hh if hh is not None else (members if members else (1.0 if individual else self.C['group_hh']))
         zero = dict(carbon_tco2=0.0, recharge_m3=0.0, protect_ha=0.0, income_inr=0.0)
         out['capture_m3'] = 0.0; out['inputs'] = dict(support=w.get('support') or w.get('demands'))
         sup = _norm(w.get('support') or w.get('demands'))
         storage = kind == 'fisheries' and 'storage' in sup and 'promotion' not in sup
-        kg = fish_kg(w, 'fish_kg_year_fisheries') if kind == 'fisheries' else None
+        kg = fish_kg(w, 'fish_kg_year_fisheries') if kind == 'fisheries' else None; src = 'livelihood form'
+        if kind == 'fisheries' and kg is None and not storage:
+            kg = self.C['fish_kg_group'] / self.C['group_hh'] if individual else self.C['fish_kg_group']
+            src = 'default: ' + ("one household's share of a group" if individual else 'a group on a village pond')
+        if kind == 'kitchen_garden':
+            C = self.C; n = out['households'] or 1.0
+            veg = n * C['kg_veg_garden']; why = 'a household garden each'
+            if ac:
+                byarea = ac * C['acre_ha'] * 10000 * C['kg_veg_m2']
+                if byarea < veg: veg, why = byarea, 'limited by the area'
+            need = n * C['persons_hh'] * C['veg_g_person_day'] / 1000.0 * 365
+            row = dict(zero, vegetables_kg=round(veg, 1))
+            out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
+            out['kitchen_garden'] = dict(vegetables_kg=round(veg, 1), basis=why, households=n, need_kg=round(need, 1),
+                                         share_of_need=round(min(1.0, veg / need), 3) if need else None, person_days=round(veg * 1000.0 / C['veg_g_person_day'], 1))
+            out['statements'] = ['kitchen_garden']
+            return out
         if kind == 'fisheries' and kg and not storage:
             inc = round(kg * self.C['fish_price'], 2)
             row = dict(zero, income_inr=inc)
             out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
-            out['fisheries'] = dict(fish_kg=kg, source='livelihood form')
+            out['fisheries'] = dict(fish_kg=round(kg, 1), source=src)
             out['statements'] = ['fisheries']
             return out
         if storage:
@@ -533,7 +562,7 @@ class Projector:
             out['flags'].append('fisheries storage facilities: post-harvest, counted as an activity')
             return out
         out['first_year'] = dict(zero); out['series'] = [dict(zero) for _ in range(horizon)]
-        out['flags'].append('counted as an activity: the form records no quantities for water, carbon or income' + (' (fisheries: no fish a year given)' if kind == 'fisheries' else ''))
+        out['flags'].append('counted as an activity: the form records no quantities for water, carbon or income')
         return out
 
     # ------------------------------------------------------------------ village, runoff cap, equity
@@ -595,12 +624,15 @@ class Projector:
         """Existing works: fish from a waterbody the waterbody form says is fished now, kg a year × fish_price, added to its income
         each year (a benefit already there, for the equity index of existing works; never credited to a new work)."""
         for w, r in zip(works, res):
-            kg = _fished(w)
-            if not kg or not r.get('series'): continue
+            if not r.get('series') or not ('group' in _opts((w.get('cc') or {}).get('wbx_wbq_fishing')) or 'aquaculture' in _opts((w.get('cc') or {}).get('select_multiple_uses_structure'))): continue
+            if _norm(w.get('work_type') or w.get('type')) in ('fisheries', 'fishery'): continue
+            kg = _fished(w); src = 'waterbody form'
+            if kg is None: kg, src = self.C['fish_kg_group'], 'default: a group on a village pond'
+            if not kg: continue
             inc = kg * self.C['fish_price']
             for row in r['series']: row['income_inr'] = round((row.get('income_inr') or 0.0) + inc, 2)
             r['first_year'] = dict(r['first_year'], income_inr=r['series'][0]['income_inr'])
-            r['fisheries'] = dict(fish_kg=kg, source='waterbody form')
+            r['fisheries'] = dict(fish_kg=kg, source=src)
             r['statements'] = sorted(set(r.get('statements') or []) | {'fisheries'})
 
     def _statements(self, res):
@@ -738,7 +770,7 @@ def acz_of(K, state, district):
     return z if z is not None else F['acz_by_state'].get(state)
 
 METRICS = ('recharge_m3', 'protect_ha', 'income_inr', 'carbon_tco2', 'fire_avoided_tco2', 'erosion_avoided_t', 'sediment_m3',
-           'runoff_reduced_m3', 'forage_t', 'habitat_ha', 'ntfp_inr', 'fodder_inr', 'es_low_inr', 'es_high_inr')
+           'runoff_reduced_m3', 'forage_t', 'habitat_ha', 'ntfp_inr', 'fodder_inr', 'es_low_inr', 'es_high_inr', 'vegetables_kg')
 
 def _km(a, b, c, d):
     p = math.pi / 180
@@ -769,6 +801,11 @@ def summary_lines(r):
     if v.get('forest_ha'):
         L.append(f"Forests and commons: soil loss avoided {oh['erosion_avoided_t']:,.0f} t ({oh['sediment_m3']:,.0f} m3 of silt kept out of waterbodies), storm runoff reduced {oh['runoff_reduced_m3']:,.0f} m3, "
                  f"fire emissions avoided {oh['fire_avoided_tco2']:,.1f} t CO2, extra forage {oh['forage_t']:,.1f} t, NTFP income Rs {oh['ntfp_inr']:,.0f}")
+    gs = [x['kitchen_garden'] for x in r['works'] if x.get('kitchen_garden')]
+    if gs:
+        veg, need = sum(g['vegetables_kg'] for g in gs), sum(g['need_kg'] for g in gs)
+        L.append(f"Kitchen gardens: {veg:,.0f} kg of vegetables a year for {sum(g['households'] for g in gs):,.1f} households, "
+                 f"{min(1, veg / need) * 100 if need else 0:.0f}% of their vegetable need ({sum(g['person_days'] for g in gs):,.0f} person-days of the 400 g a day)")
     if oh.get('es_high_inr'):
         L.append(f"Ecosystem services, money value (separate range, not income): Rs {oh['es_low_inr']:,.0f} to Rs {oh['es_high_inr']:,.0f} over the horizon")
     for x in r.get('runoff_cap') or []:

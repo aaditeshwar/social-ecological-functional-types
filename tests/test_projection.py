@@ -154,10 +154,37 @@ def test_fisheries_valued_from_the_fish_a_year():
     P = Projector(); C = P.C
     r = P.project_work(dict(id='L', work_type='Fisheries', cc=dict(fish_kg_year_fisheries=800)), {}, 5)
     assert r['first_year']['income_inr'] == round(800 * C['fish_price'], 2) and r['fisheries']['source'] == 'livelihood form'
-    assert P.project_work(dict(id='M', work_type='Fisheries'), {}, 5)['first_year']['income_inr'] == 0
+    d = P.project_work(dict(id='M', work_type='Fisheries'), {}, 5)
+    assert d['first_year']['income_inr'] == round(C['fish_kg_group'] * C['fish_price'], 2) and d['households'] == C['group_hh']
+    i = P.project_work(dict(id='I', work_type='Fisheries', demand_type='Individual_demand'), {}, 5)
+    assert i['fisheries']['fish_kg'] == round(C['fish_kg_group'] / C['group_hh'], 1) and i['households'] == 1
     assert P.project_work(dict(id='N', work_type='Fisheries', fish_kg_year=500, support='Storage_facilities'), {}, 5)['first_year']['income_inr'] == 0
     # an existing pond fished now adds its fish to the existing works' benefits, never to a new work
     pond = dict(id='E1', work_type='Community Pond', cc=dict(wbx_wbq_fishing='group', wbx_wbq_fish_kg=900))
     S = [dict(name='A', number_households=50, count_sc=20, count_general=30)]
     q = P.project([dict(pond, id='W1')], S, {}, 5, existing=[pond])
     assert 'fisheries' not in q['works'][0]
+
+
+def test_kitchen_garden_vegetables_and_need():
+    from seft.impact.projection import Projector
+    P = Projector(); C = P.C
+    r = P.project_work(dict(id='K', work_type='Kitchen garden', total_cluster=10, area_acres=0.5), {}, 3)
+    g = r['kitchen_garden']
+    assert g['vegetables_kg'] == 10 * C['kg_veg_garden'] and r['first_year']['vegetables_kg'] == g['vegetables_kg']
+    assert g['share_of_need'] == round(C['kg_veg_garden'] / (C['persons_hh'] * C['veg_g_person_day'] / 1000 * 365), 3)
+    small = P.project_work(dict(id='S', work_type='Kitchen garden', demand_type='Individual_demand', area_acres=0.005), {}, 3)['kitchen_garden']
+    assert small['basis'] == 'limited by the area' and small['vegetables_kg'] < C['kg_veg_garden']
+
+
+def test_ntfp_limited_by_patch_and_settlement_households():
+    from seft.impact.projection import Projector
+    P = Projector()
+    S = [dict(name='Big', number_households=2000), dict(name='Small', number_households=20)]
+    ctx = dict(uid='x', precip_mean=1200, runoff_ratio=0.2, f_forest=0.3, f_shrub=0.1, f_barren=0.05)
+    def q(name):
+        w = dict(id='f', work_type='Forest', settlement=name, cc=dict(fp_area='lt10', fp_ntfp='sal', fpl_activities='ntfp'))
+        f = P.project([w], S, {'f': ctx})['works'][0]['forest']
+        return {p['product']: p['quantity'] for p in f['ntfp_products']}
+    big, small = q('Big'), q('Small')
+    assert big['sal_leaves'] == small['sal_leaves'] == round(P.C['fp_area_lt10'] * 200, 1)   # per-hectare only

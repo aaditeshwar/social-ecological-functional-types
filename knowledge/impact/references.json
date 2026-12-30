@@ -496,6 +496,62 @@
    "public": true,
    "used_for": "NTFP collected per household a year (200 collectors in Kabirdham, Kondagaon and Surguja): mahua flower 277.9 kg, sal seed 262.2, tamarind 113.9, mahua seed 100.8, tendu leaves 100.8, baheda 63.6, harra 43.6, amla 24.6, chironji 22.2.",
    "short": "Churpal et al. 2021"
+  },
+  {
+   "id": "jbb_ntfp2019",
+   "citation": "Jharkhand Biodiversity Board. Survey of important non-timber forest produces and estimation of productivity and production in Jharkhand (three-year study, 2015-16 to 2017-18).",
+   "url": "https://jbb.jharkhand.gov.in/wp-content/uploads/2024/12/96.-Survey-of-Important-Non-Timber-Forest-Produces-and-Estimation-of-Productivity-and-Production-in-Jharkhand.pdf",
+   "public": true,
+   "used_for": "NTFP productivity of Jharkhand forests: sal seed 531.52 kg/ha, mahua 684.97, tamarind with shell 388.46, karanj 77.28, chironji 21.54.",
+   "short": "Jharkhand Biodiversity Board"
+  },
+  {
+   "id": "odi_sal_leaves",
+   "citation": "Overseas Development Institute (2003). Livelihood diversification and non-timber forest products in Orissa: wider lessons on the scope for policy change? ODI Working Paper 223.",
+   "url": "http://cdn-odi-production.s3.amazonaws.com/media/documents/2460.pdf",
+   "public": true,
+   "used_for": "Odisha (2002) allowed only two quintals of sal leaves to be collected from a hectare of well-stocked forest.",
+   "short": "ODI 2003"
+  },
+  {
+   "id": "villagesquare_shg_fish",
+   "citation": "Village Square. Fish on their plate, money in their wallet for women fish farmers (Mayurbhanj, Odisha).",
+   "url": "https://www.villagesquare.in/women-groups-rear-fish-successfully-in-village-ponds-for-financial-and-nutritional-benefits/",
+   "public": true,
+   "used_for": "A women's SHG harvested around 10 quintals of fish in a year from a leased village pond.",
+   "short": "Village Square"
+  },
+  {
+   "id": "jpds_village_pond",
+   "citation": "Kumar N, Choudhary VK, Khaparde M. Economics of village pond fish culture under different management regimes (Chhattisgarh). Journal of Plant Development Sciences.",
+   "url": "https://jpds.co.in/wp-content/uploads/2025/11/33.-Narrotam-Kumar-V.K.-Choudhary-and-Manisha-Khaparde.pdf",
+   "public": true,
+   "used_for": "Village pond fish production: individual fishermen 20.59, cooperatives 28.80 and self-help groups 22.78 quintals per hectare.",
+   "short": "Kumar et al."
+  },
+  {
+   "id": "iifsr_kitchen_garden",
+   "citation": "ICAR-Indian Institute of Farming System Research, Modipuram. Year-round vegetable production in a kitchen garden model (2018-19). Indian Journal of Agricultural Sciences.",
+   "url": "https://epubs.icar.org.in/index.php/IJAgS/article/download/120804/46285/336719",
+   "public": true,
+   "used_for": "568.7 kg of vegetables a year from 62 m2 in 15 beds; about 163 kg short of the need of a five-member household.",
+   "short": "ICAR-IIFSR"
+  },
+  {
+   "id": "uas_kvk_nutrigarden",
+   "citation": "Yamuna N et al. Nutrition gardens of KVK households. Mysore Journal of Agricultural Sciences (UAS Bangalore), 2025.",
+   "url": "https://uasbangalore.edu.in/images/2025-1st-Issue/14.pdf",
+   "public": true,
+   "used_for": "Each household produced 135-200 kg of vegetables in summer, 213-243 kg in kharif and 117-132 kg in rabi, most of it eaten at home.",
+   "short": "UAS Bangalore KVK"
+  },
+  {
+   "id": "icmr_nin_veg",
+   "citation": "ICMR-National Institute of Nutrition (2024). Dietary Guidelines for Indians.",
+   "url": "https://www.nin.res.in/dietaryguidelines/pdfjs/locale/DGI24thJune2024fin.pdf",
+   "public": true,
+   "used_for": "At least 400 g of vegetables and 100 g of fruit a person a day.",
+   "short": "ICMR-NIN 2024"
   }
  ]
 }

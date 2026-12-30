@@ -1203,6 +1203,72 @@
    ],
    "group": "forest"
   },
+  "fish_kg_group": {
+   "value": 1000,
+   "unit": "kg per year",
+   "label": "Fish a group raises on a village pond",
+   "about": "Default when the form gives no fish a year: a group of 4-5 households fishing one village pond. A women's SHG in Mayurbhanj, Odisha harvested about 10 quintals in a year from its village pond; SHGs in Chhattisgarh village ponds produce about 23 quintals per hectare.",
+   "basis": "literature",
+   "sources": [
+    "villagesquare_shg_fish",
+    "jpds_village_pond"
+   ],
+   "group": "livelihood"
+  },
+  "group_hh": {
+   "value": 4.5,
+   "unit": "households",
+   "label": "Households in a community livelihood demand",
+   "about": "A community demand for livestock or fisheries with no cluster size: 4-5 households. An individual demand is one household; an individual fisheries demand gets fish_kg_group ÷ group_hh. Programme choice.",
+   "basis": "programme",
+   "sources": [],
+   "group": "livelihood"
+  },
+  "kg_veg_garden": {
+   "value": 500,
+   "unit": "kg per year",
+   "label": "Vegetables from one household's kitchen garden",
+   "about": "KVK households in Karnataka produced 465-575 kg of vegetables a year over three seasons; an ICAR-IIFSR year-round model gave 569 kg from 62 m2.",
+   "basis": "literature",
+   "sources": [
+    "uas_kvk_nutrigarden",
+    "iifsr_kitchen_garden"
+   ],
+   "group": "livelihood"
+  },
+  "kg_veg_m2": {
+   "value": 9.2,
+   "unit": "kg per m2 per year",
+   "label": "Vegetables from a square metre of kitchen garden",
+   "about": "ICAR-IIFSR year-round model: 568.7 kg from 62 m2. Caps a garden smaller than a household garden.",
+   "basis": "literature",
+   "sources": [
+    "iifsr_kitchen_garden"
+   ],
+   "group": "livelihood"
+  },
+  "veg_g_person_day": {
+   "value": 400,
+   "unit": "g per person per day",
+   "label": "Vegetables a person needs",
+   "about": "ICMR-NIN: at least 400 g of vegetables a day (and 100 g of fruit).",
+   "basis": "norm",
+   "sources": [
+    "icmr_nin_veg"
+   ],
+   "group": "livelihood"
+  },
+  "persons_hh": {
+   "value": 5,
+   "unit": "persons",
+   "label": "Persons in a household",
+   "about": "For the vegetable need of a kitchen-garden household (the ICAR-IIFSR model is sized for five). SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "iifsr_kitchen_garden"
+   ],
+   "group": "livelihood"
+  },
   "fish_price": {
    "value": 120,
    "unit": "₹ per kg",
@@ -2068,7 +2134,7 @@
   {
    "id": "drainage_channel",
    "label": "Drainage / soakage channels",
-   "family": "none",
+   "family": "trench",
    "cc_names": [
     "Drainage/soakage channels"
    ],
@@ -2077,13 +2143,14 @@
     "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
    ],
    "defaults_ft": {
+    "L": 164,
     "W": 3,
     "D": 2
    },
    "storage": null,
    "area": null,
    "treated": null,
-   "note": "No length on the form (request F1)."
+   "note": "No length on the form (request F1): 50 m (164 ft) is used. A soakage channel holds runoff and lets it soak in, like a trench."
   },
   {
    "id": "diversion_drain",
@@ -2097,13 +2164,14 @@
     "Propose_Maintenance_on_Existing_Water_Recharge_Structures_V1.1.1.xlsx"
    ],
    "defaults_ft": {
+    "L": 164,
     "W": 3,
     "D": 2
    },
    "storage": null,
    "area": null,
    "treated": null,
-   "note": "No length on the form (request F1)."
+   "note": "No length on the form (request F1): 50 m (164 ft) is used. A diversion drain leads runoff away from fields and adds no recharge; no method yet for the area it protects."
   },
   {
    "id": "canal",
@@ -2118,13 +2186,14 @@
     "Propose_Maintenance_on_Existing_Irrigation_Structures_V1.1.1.xlsx"
    ],
    "defaults_ft": {
+    "L": 164,
     "W": 5,
     "D": 3
    },
    "storage": null,
    "area": null,
    "treated": null,
-   "note": "No length on the form (request F2)."
+   "note": "No length on the form (request F2): 50 m (164 ft) is used. A canal carries water to fields; no method yet for the area it irrigates without its source and discharge."
   }
  ],
  "maintenance": {
@@ -2589,10 +2658,12 @@
     "yield_per_tree": 77.5,
     "trees_per_ha": 4,
     "per_hh": 277.9,
+    "yield_ha": 684.97,
     "sources": [
      "kumar2018_mahua",
      "worldbank_mahua2022",
-     "churpal2021"
+     "churpal2021",
+     "jbb_ntfp2019"
     ],
     "about": "277.9 kg collected per household a year (Chhattisgarh); 70-85 kg per tree (Jharkhand markets); support price ₹35/kg as in the World Bank case (the 2024 MSP list gives ₹30)."
    },
@@ -2617,10 +2688,12 @@
     "yield_per_tree": 75,
     "trees_per_ha": 2,
     "per_hh": 113.89,
+    "yield_ha": 388.46,
     "sources": [
      "tamarind_yield",
      "msp_mfp2024",
-     "churpal2021"
+     "churpal2021",
+     "jbb_ntfp2019"
     ],
     "about": "113.9 kg per household; 50-100 kg per tree; MSP ₹36/kg."
    },
@@ -2629,9 +2702,11 @@
     "unit": "kg",
     "price": 20,
     "per_hh": 262.22,
+    "yield_ha": 531.52,
     "sources": [
      "msp_mfp2024",
-     "churpal2021"
+     "churpal2021",
+     "jbb_ntfp2019"
     ],
     "about": "262.2 kg per household; MSP ₹20/kg."
    },
@@ -2639,10 +2714,12 @@
     "label": "Sal leaves",
     "unit": "kg",
     "price": 35,
+    "yield_ha": 200,
     "sources": [
-     "msp_mfp2024"
+     "msp_mfp2024",
+     "odi_sal_leaves"
     ],
-    "about": "MSP ₹35/kg; no per-household quantity in SEFT yet: give the quantity."
+    "about": "MSP ₹35/kg; at most 200 kg a hectare (Odisha's sustainable-harvest limit for well-stocked sal forest)."
    },
    "tendu": {
     "label": "Tendu leaves",
@@ -2661,9 +2738,11 @@
     "unit": "kg",
     "price": 126,
     "per_hh": 22.2,
+    "yield_ha": 21.54,
     "sources": [
      "msp_mfp2024",
-     "churpal2021"
+     "churpal2021",
+     "jbb_ntfp2019"
     ],
     "about": "22.2 kg per household; MSP ₹126/kg."
    },
@@ -2722,10 +2801,12 @@
     "label": "Karanj seed",
     "unit": "kg",
     "price": 22,
+    "yield_ha": 77.28,
     "sources": [
-     "msp_mfp2024"
+     "msp_mfp2024",
+     "jbb_ntfp2019"
     ],
-    "about": "MSP ₹22/kg; give the quantity."
+    "about": "MSP ₹22/kg; 77 kg a hectare (Jharkhand forests)."
    },
    "honey": {
     "label": "Wild honey",
@@ -2854,7 +2935,7 @@
     "moist_deciduous"
    ]
   },
-  "cc_about": "Forest works can be given as the Commons Connect forest forms' answers (work field \"cc\": the forest patch mapping form's fp_* and the planning form's fpl_* questions, by option id), and SEFT infers the projection's inputs from them. Area: the area class (fp_area_* constants). Activities: those planned (fpl_activities), each over the whole patch, except that restoration activities cover degraded_share of it when the community reports degraded areas. Forest type: the rainfall band, moved to the nearest type that every NTFP species named can grow in (species_types; after Champion and Seth, simplified), and thorn forest in the Western Dry zone. Starting condition: the micro-watershed's estimate (land cover and canopy), × cond_degraded_factor if degraded areas are reported, lowered by cond_driver_step for each distinct driver of degradation named (at most cond_driver_max), × cond_protected_factor for a protected, conserved or sacred patch and × cond_rules_factor where the community has rules. Fire: the CoRE Stack burnt share, at least fire_reported_floor where fire is named. Grazing management: closure with cut-and-carry where the patch is protected or conserved, else rotational; the settlements' livestock (settlement form) gives the fodder need (tlu_intake_t × commons_fodder_share per tropical livestock unit). NTFP: the three most important NTFPs named, each the households depending on the patch × the per-household quantity collected (Churpal et al. 2021), valued at MSP; collective marketing where the demand comes from an FPC, SHG, forest user group or CFR committee, or CFR rights are recognised or a CFR Management Committee manages the patch. Households: the planning form's estimated beneficiaries, else those depending on the patch.",
+  "cc_about": "Forest works can be given as the Commons Connect forest forms' answers (work field \"cc\": the forest patch mapping form's fp_* and the planning form's fpl_* questions, by option id), and SEFT infers the projection's inputs from them. Area: the area class (fp_area_* constants). Activities: those planned (fpl_activities), each over the whole patch, except that restoration activities cover degraded_share of it when the community reports degraded areas. Forest type: the rainfall band, moved to the nearest type that every NTFP species named can grow in (species_types; after Champion and Seth, simplified), and thorn forest in the Western Dry zone. Starting condition: the micro-watershed's estimate (land cover and canopy), × cond_degraded_factor if degraded areas are reported, lowered by cond_driver_step for each distinct driver of degradation named (at most cond_driver_max), × cond_protected_factor for a protected, conserved or sacred patch and × cond_rules_factor where the community has rules. Fire: the CoRE Stack burnt share, at least fire_reported_floor where fire is named. Grazing management: closure with cut-and-carry where the patch is protected or conserved, else rotational; the settlements' livestock (settlement form) gives the fodder need (tlu_intake_t × commons_fodder_share per tropical livestock unit). NTFP: the three most important NTFPs named, each the households depending on the patch (else the households of the settlement it is matched to) × the quantity a household collects a year (Churpal et al. 2021), at most the patch's area × what a hectare yields (yield_ha: Jharkhand Biodiversity Board survey; sal leaves Odisha's 200 kg/ha harvest limit), so that more households share a fixed patch; a product with only a per-hectare figure takes it; valued at MSP; collective marketing where the demand comes from an FPC, SHG, forest user group or CFR committee, or CFR rights are recognised or a CFR Management Committee manages the patch. Households: the planning form's estimated beneficiaries, else those depending on the patch, else the matched settlement's households.",
   "cc_area": {
    "lt10": "fp_area_lt10",
    "10_50": "fp_area_10_50",
@@ -3000,13 +3081,14 @@
   "form": "Planning ForestQuestionnaire.docx (Forest Patch – Planning Form)"
  },
  "livelihood": {
-  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries. The form records the kind of support asked for, the beneficiary or cluster and, for kitchen gardens only, an area; it records no herd sizes, yields or pond areas. These works are counted as activities: households (the cluster's members, or 1 for an individual demand) and kitchen-garden area, with no water, carbon or income, except a fisheries demand that gives the fish expected a year (below).",
+  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries, with the beneficiary or cluster and, for kitchen gardens, an area (acres). Households: the cluster's members, else 1 for an individual demand, else group_hh for a community demand. Livestock demands are counted as activities (the form records no herd or output). Kitchen gardens are for the household's own table and are measured in vegetables, not rupees: kg_veg_garden a household a year, less for a smaller plot (area × kg_veg_m2), and the share of the household's vegetable need this meets (persons_hh × veg_g_person_day). Fisheries: see below.",
+  "garden_about": "Kitchen gardens under Didi Badi and Poshan Vatika grow seasonal vegetables (leafy greens such as spinach, amaranth and fenugreek; tomato, brinjal, okra, chilli, beans, gourds, pumpkin; root crops such as radish and carrot) and a few fruit trees (papaya, drumstick or moringa, guava, lemon, banana). The metric counts the vegetables only; the trees add fruit and moringa leaves not counted here.",
   "types": {
    "livestock": "Livestock",
    "kitchen_garden": "Kitchen garden",
    "fisheries": "Fisheries"
   },
-  "fish_about": "Fish is valued from the volume the forms record: the NRM Livelihood form's fisheries demand (\"Promotion of fisheries in seasonal water bodies on public land\") with the fish expected a year (fish_kg_year_fisheries, requested), and a waterbody the waterbody form says is fished now (wbx_wbq_fishing \"group\", or Aquaculture among its uses) with the fish it gives a year (wbx_wbq_fish_kg, requested). Income each year = kg × fish_price, gross. The demand's fish is a new benefit; a waterbody's fish is a benefit of an existing work (the equity index of existing works). A demand for storage facilities, or with no volume, is counted as an activity. No pond is assumed and no seasonal water is read."
+  "fish_about": "Fish is valued from the volume the forms record, else a default: the NRM Livelihood form's fisheries demand (\"Promotion of fisheries in seasonal water bodies on public land\") with the fish expected a year (fish_kg_year_fisheries, requested), else fish_kg_group for a community demand and fish_kg_group ÷ group_hh for an individual one; and a waterbody the waterbody form says is fished now (wbx_wbq_fishing \"group\", or Aquaculture among its uses) with the fish it gives a year (wbx_wbq_fish_kg, requested), else fish_kg_group. Income each year = kg × fish_price, gross. The demand's fish is a new benefit; a waterbody's fish is a benefit of an existing work (the equity index of existing works). A demand for storage facilities is counted as an activity."
  },
  "timing": {
   "about": "Each work is projected year by year from its completion year (structures) or planting year (plantations) over the horizon. Structures decay exponentially: value(t) = value(0) × 0.5^(t / half-life). Maintenance restores the lost part; its own gain decays the same way. Plantations grow (see plantations).",
@@ -3087,7 +3169,8 @@
   "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
   "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
   "forest_cc": "The forest patch's area, activities, forest type, condition, grazing management, NTFP and households were inferred from the Commons Connect forest forms (see the rules: forest, Commons Connect answers); they are first estimates, to be corrected where the community gives better figures.",
-  "fisheries": "Fish income is the volume the community expects or reports a year at a farm-gate price, before the costs of seed, feed and nets.",
+  "fisheries": "Fish income is the volume the community expects or reports a year (else a typical village-pond harvest of a small group) at a farm-gate price, before the costs of seed, feed and nets.",
+  "kitchen_garden": "Kitchen-garden vegetables are for the household's own table: they are counted in kilograms and in the share of the household's vegetable need they meet (ICMR-NIN: 400 g a person a day), not in rupees.",
   "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
  "statement_sources": {
@@ -3107,7 +3190,14 @@
   "forest_cc": [
    "churpal2021"
   ],
-  "fisheries": []
+  "fisheries": [
+   "villagesquare_shg_fish",
+   "jpds_village_pond"
+  ],
+  "kitchen_garden": [
+   "iifsr_kitchen_garden",
+   "icmr_nin_veg"
+  ]
  },
  "templates": {
   "_about": "Illustrative starting plans for the atlas scoring tab (Commons Connect view): each is a list of works in the planning forms' fields. The user switches works on or off and edits counts and dimensions; they are not norms. \"wb\": n on a maintenance work means the n-th largest CoRE Stack waterbody in the chosen micro-watershed, whose area the atlas fills in as wb_area_ha.",

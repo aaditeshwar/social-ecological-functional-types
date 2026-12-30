@@ -63,7 +63,14 @@ def _cases():
            dict(id='c5', work_type='Fisheries', fish_kg_year=1200),
            dict(id='c6', work_type='Fisheries', cc=dict(fish_kg_year_fisheries='850'), support='Promotion_of_fisheries_in_seasonal_water_bodies_on_public_land'),
            dict(id='c7', work_type='Fisheries', fish_kg_year=600, support='Storage_facilities'),
-           dict(id='c8', work_type='Fisheries')]
+           dict(id='c8', work_type='Fisheries'),
+           dict(id='c9', work_type='Fisheries', demand_type='Individual_demand'),
+           dict(id='c10', work_type='Kitchen garden', total_cluster=12, area_acres=0.3),
+           dict(id='c11', work_type='Kitchen garden', demand_type='Individual_demand', area_acres=0.004),
+           dict(id='c12', work_type='Kitchen garden'),
+           dict(id='c13', work_type='Livestock'),
+           dict(id='c14', work_type='Forest', settlement='Bada Gaon', cc=dict(fp_area='gt100', fp_ntfp='mahua sal tamarind', fpl_activities='ntfp fire')),
+           dict(id='c15', work_type='Forest', settlement='Dom Tola', cc=dict(fp_area='10_50', fp_ntfp='char karanj tendu', fpl_activities='ntfp'))]
     for c in ('dry', 'semi', 'humid', 'wet'):
         cases.append(dict(name=f'commons connect/{c}', works=ccw, ctx={w['id']: CTX[c] for w in ccw}, settlements=S))
     # one plan across three micro-watersheds (and a work with none): per-MWS totals and runoff caps
@@ -73,7 +80,8 @@ def _cases():
     exf = [dict(id='E1', work_type='Community Pond', cc=dict(wbx_wbq_fishing='group', wbx_wbq_fish_kg=900), settlement='Dom Tola'),
            dict(id='E2', work_type='Farm pond', cc=dict(select_multiple_uses_structure='Irrigation Aquaculture'), fish_kg_year='300', settlement='Bada Gaon'),
            dict(id='E3', work_type='Check dam', cc=dict(wbx_wbq_fishing='interest', wbx_wbq_fish_kg=500)),
-           dict(id='E4', work_type='Fisheries', fish_kg_year=400, settlement='Dom Tola')]
+           dict(id='E4', work_type='Fisheries', fish_kg_year=400, settlement='Dom Tola'),
+           dict(id='E5', work_type='Community Pond', cc=dict(wbx_wbq_fishing='group'))]
     cases.append(dict(name='existing fished ponds', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw + exf}, settlements=S, existing=exf))
     cases.append(dict(name='commons connect/no settlements', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw}))
     cap = [dict(id=f'p{i}', work_type='Percolation tank') for i in range(6)]
