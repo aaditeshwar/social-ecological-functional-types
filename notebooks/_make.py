@@ -614,6 +614,34 @@ for w in ({}, {"sc": 2, "st": 2}):
     print(w or "default weights", "->", q["equity"]["index_demands"], q["equity"]["index_benefits"])
 # settlement matching: name, similar name, nearest within 2 km, or unmatched (then spread equally)
 pd.DataFrame(e["matches"]).how.value_counts()"""),
+    md("""### A plan that spans micro-watersheds
+
+A Commons Connect plan is made for a village, and its settlements, resources and demands can fall in several micro-watersheds; the village's extent need not match the CoRE Stack village boundary, so SEFT never uses that boundary. Score the whole plan in **one call**: each work is placed in the micro-watershed that holds its location and takes that landscape, the runoff check is made for each micro-watershed, and the settlements belong to the plan, so equity, households and the fodder need are counted once. `village.by_mws` gives the totals for each micro-watershed; filter `works` by `mws` for one micro-watershed's view.
+
+Below, the Godda plan again, with seven works moved about 3 km north or south, into three neighbouring micro-watersheds."""),
+    code("""spread = json.loads(json.dumps(plan))
+north, south = {"NR-2", "NI-2", "P-2", "F-1"}, {"NR-4", "NI-3", "X-1"}
+for w in spread["works"]:
+    if w["id"] in north: w["lat"] += 0.03
+    if w["id"] in south: w["lat"] -= 0.03
+rs = s.crude_projection(spread["works"], spread["settlements"], state=spread["state"], district=spread["district"], fetch=False)
+pd.DataFrame([{"mws": x["mws"], "works": x["works"], "households": x["households"], "recharge m3, year 1": x["first_year"]["recharge_m3"],
+               "income Rs, year 1": x["first_year"]["income_inr"], "carbon t CO2, horizon": x["over_horizon"]["carbon_tco2"]}
+              for x in rs["village"]["by_mws"]])"""),
+    code("""# the runoff check, one row per micro-watershed
+pd.DataFrame(rs["runoff_cap"])[["mws", "aquifer", "runoff_m3", "existing_m3", "new_m3", "share_total", "cap", "warning"]]"""),
+    code("""# one micro-watershed's view: filter the works
+[(x["id"], x["type"]) for x in rs["works"] if x["mws"] == "12_318701"][:5]"""),
+    md("""**Why not one call per micro-watershed?** Additive totals (recharge, income, carbon) would add up, but the equity index compares each caste group's share of benefits with its share of households: a part's index describes only that part's works, and the parts' indices cannot be added or averaged into the plan's. Households served from several parts would also be counted once per part, and a herd grazing patches in two parts would be credited twice. Scored separately, the same plan gives:"""),
+    code("""rows = [dict(scored="whole plan, one call", works=rs["village"]["works"], households=rs["village"]["households"],
+             equity_on_benefits=rs["equity"]["index_benefits"], landless_representation=rs["equity"]["landless"]["representation"])]
+for u in dict.fromkeys(x["mws"] for x in rs["works"]):
+    part = [w for w, x in zip(spread["works"], rs["works"]) if x["mws"] == u]
+    q = s.crude_projection(part, spread["settlements"], state=spread["state"], district=spread["district"], fetch=False)
+    rows.append(dict(scored=f"part in {u}", works=len(part), households=q["village"]["households"],
+                     equity_on_benefits=q["equity"]["index_benefits"], landless_representation=q["equity"]["landless"]["representation"]))
+pd.DataFrame(rows).set_index("scored")"""),
+    md("Runoff is local to each micro-watershed in both cases: water caught upstream is not taken off what reaches a micro-watershed downstream."),
     md("## 10. When structures capture too much runoff\n\nA small micro-watershed with many existing water bodies and new tanks crosses the cap: the projection warns, and does not scale the results."),
     code("""small = dict(uid="tiny", precip_mean=700, runoff_ratio=0.1, ctx_aquifer="hard_rock", ctx_terrain="undulating", area_ha=60, swb_frac=0.03)
 works = [dict(id=f"t{i}", work_type="Percolation tank") for i in range(6)]

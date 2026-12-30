@@ -2283,7 +2283,47 @@
   "kitchen_garden_ha": 0.202,
   "works": 18,
   "projected": 18,
-  "demand_reduction_m3": null
+  "demand_reduction_m3": null,
+  "by_mws": [
+   {
+    "mws": "12_318701",
+    "works": 18,
+    "projected": 18,
+    "households": 145.2,
+    "first_year": {
+     "recharge_m3": 5637.14,
+     "protect_ha": 13.7,
+     "income_inr": 207859.57,
+     "carbon_tco2": 114.46,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 3.04,
+     "sediment_m3": 0.65,
+     "runoff_reduced_m3": 17.7,
+     "forage_t": 0.0,
+     "habitat_ha": 0.4,
+     "ntfp_inr": 87007.22,
+     "fodder_inr": 0.0,
+     "es_low_inr": 77667.22,
+     "es_high_inr": 322040.65
+    },
+    "over_horizon": {
+     "recharge_m3": 39431.87,
+     "protect_ha": 112.6,
+     "income_inr": 2634375.64,
+     "carbon_tco2": 1294.8,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 248.37,
+     "sediment_m3": 53.23,
+     "runoff_reduced_m3": 20857.0,
+     "forage_t": 39.25,
+     "habitat_ha": 21.83,
+     "ntfp_inr": 1487797.18,
+     "fodder_inr": 196236.0,
+     "es_low_inr": 1357003.73,
+     "es_high_inr": 7530242.57
+    }
+   }
+  ]
  },
  "horizon": 10,
  "years": [
