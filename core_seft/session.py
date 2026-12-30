@@ -70,10 +70,10 @@ def fieldsheet(kind, *, state, district, tehsil=None, uid=None, out=None, answer
                                atlas_url=atlas_url, extra=extra)
 
 
-def project(works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True):
+def crude_projection(works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True):
     if _DEFAULT is None:
         configure()
-    return _DEFAULT.project(works, settlements, state=state, district=district, horizon=horizon, weights=weights,
+    return _DEFAULT.crude_projection(works, settlements, state=state, district=district, horizon=horizon, weights=weights,
                             fetch=fetch)
 
 
@@ -886,7 +886,7 @@ class Session:
             raise ValueError(f'as_ must be one of {FORMATS}, not {as_!r}')
         return as_
 
-    def project(self, works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True):
+    def crude_projection(self, works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True):
         """Impact projection of Commons Connect works (ex-ante): recharge, drought-protected area, households,
         income and plantation carbon per work and year, village totals, the runoff-cap check per micro-watershed
         and the caste-based equity index. See seft/impact/projection.py for the work and settlement fields and
@@ -903,7 +903,7 @@ class Session:
         self._activate()
         P = Projector(knowledge())
         contexts, mws_cache, wb_cache, out_works = {}, {}, {}, []
-        keep = ('precip_mean', 'runoff_ratio', 'ctx_aquifer', 'ctx_terrain', 'area_ha', 'swb_frac')
+        keep = ('precip_mean', 'runoff_ratio', 'ctx_aquifer', 'ctx_terrain', 'area_ha', 'swb_frac', 'f_forest', 'f_shrub', 'f_barren', 'fire_per_100km2')
         for i, w in enumerate(works):
             w = dict(w); w.setdefault('id', str(i + 1))
             st, di = w.get('state') or state, w.get('district') or district

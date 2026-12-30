@@ -1,6 +1,6 @@
 """Impact projection (seft/impact/projection.py, knowledge/impact/projection.json)."""
 import json, math
-from seft.impact.projection import Projector, project, works_rows, summary_lines
+from seft.impact.projection import Projector, crude_projection, works_rows, summary_lines
 from seft.util import ROOT, load_json
 
 CTX = {'uid': 'm1', 'precip_mean': 961, 'runoff_ratio': 0.14, 'ctx_aquifer': 'alluvium', 'ctx_terrain': 'plain',
@@ -54,47 +54,66 @@ def test_plantation_growth_matches_mango_stock():
     assert math.isclose(stock_c / r['trees_alive'] * 1000, 11 * 12, rel_tol=0.02)     # ~130 kg C per tree at 12 years
 
 def test_wells_have_no_water_and_carry_statement():
-    r = project([{'id': 'w', 'work_type': 'Well', 'demand_type': 'Individual_demand'}], contexts={'w': CTX})
+    r = crude_projection([{'id': 'w', 'work_type': 'Well', 'demand_type': 'Individual_demand'}], contexts={'w': CTX})
     assert r['works'][0]['first_year']['recharge_m3'] == 0 and 'wells_canals' in r['statements']
     assert r['works'][0]['households'] == 1
 
 def test_runoff_cap_warns_not_scales():
     ctx = dict(CTX, area_ha=10, swb_frac=0.2)
     works = [{'id': str(i), 'work_type': 'Percolation tank'} for i in range(5)]
-    r = project(works, contexts={str(i): ctx for i in range(5)})
+    r = crude_projection(works, contexts={str(i): ctx for i in range(5)})
     cap = r['runoff_cap'][0]
     assert cap['warning'] and 'not scaled' in cap['message']
-    one = project(works[:1], contexts={'0': ctx})
+    one = crude_projection(works[:1], contexts={'0': ctx})
     assert math.isclose(r['village']['first_year']['recharge_m3'], 5 * one['village']['first_year']['recharge_m3'], rel_tol=1e-6)
 
 def test_equity_and_unmatched():
     S = [dict(name='A', lat=24.0, lon=86.0, number_households=100, count_sc=50, count_st=0, count_obc=50, count_general=0, landless_farmers=20),
          dict(name='B', lat=24.1, lon=86.1, number_households=100, count_sc=0, count_st=100, count_obc=0, count_general=0, landless_farmers=0)]
     works = [{'id': '1', 'work_type': 'Check dam', 'settlement': 'a '}, {'id': '2', 'work_type': 'Check dam', 'settlement': 'nowhere'}]
-    r = project(works, S, contexts={'1': CTX, '2': CTX})
+    r = crude_projection(works, S, contexts={'1': CTX, '2': CTX})
     e = r['equity']
     assert [m['how'] for m in e['matches']] == ['name', 'unmatched']
     st = next(g for g in e['groups'] if g['id'] == 'st')
     assert math.isclose(st['demand_share'], 0.25, rel_tol=1e-6)        # half of the unmatched work, all of B
     assert e['index_demands'] < 1 and e['landless']['benefit_share'] == 0.0   # check dams are land-based
-    r2 = project(works, S, contexts={'1': CTX, '2': CTX}, weights={'st': 3})
+    r2 = crude_projection(works, S, contexts={'1': CTX, '2': CTX}, weights={'st': 3})
     assert r2['equity']['weights']['st'] == 3
 
 def test_example_plan_rows():
     plan = load_json(ROOT / 'examples' / 'projection' / 'godda_plan.json')
-    r = project(plan['works'], plan['settlements'])
+    r = crude_projection(plan['works'], plan['settlements'])
     rows = works_rows(r)
     assert len(rows) == len(plan['works']) and summary_lines(r)
     assert r['women']['individual_demands'] >= 1
 
-def test_forest_patch_largest_area_and_ntfp_income():
-    w = {'id': 'f', 'work_type': 'Forest', 'activities': [{'activity': 'ANR', 'area_ha': 20}, {'activity': 'Forest fire prevention / management', 'area_ha': 35},
-                                                          {'activity': 'Sustainable NTFP management', 'area_ha': 15}]}
-    r = P().project_work(w, CTX, 3)
-    assert r['forest_ha'] == 35 and r['first_year']['carbon_tco2'] == 140
-    assert r['first_year']['income_inr'] == 15 * 15000 + 20 * 12500 and r['households'] == 175
-    g = P().project_work({'id': 'g', 'work_type': 'Grazing management', 'area_ha': 10, 'beneficiary_hh': 30}, CTX, 2)
-    assert g['grassland'] and g['first_year']['carbon_tco2'] == 15 and g['households'] == 30
+def test_forest_patch_layers_and_ntfp_income():
+    w = {'id': 'f', 'work_type': 'Forest', 'condition': 'open', 'activities': [{'activity': 'ANR', 'area_ha': 20},
+         {'activity': 'Forest fire prevention / management', 'area_ha': 35}, {'activity': 'Sustainable NTFP management', 'area_ha': 15}]}
+    p = P(); r = p.project_work(w, dict(CTX, precip_mean=1000), 3); C = p.C; T = p.K['forest']['types']['dry_deciduous']
+    assert r['forest_ha'] == 35 and r['forest']['forest_type'] == 'dry_deciduous'
+    # 20 ha restored at the full rate, the other 15 ha protected at half; open forest starts at 0.25 of 130 t/ha (above the 20 t/ha threshold)
+    exp = (20 * T['growth'] + 15 * T['growth'] * C['rec_protection']) * (1 + T['r_high']) * C['c_fraction'] * C['c_to_co2']
+    assert abs(r['first_year']['carbon_tco2'] - round(exp, 3)) < 1e-6
+    assert r['first_year']['income_inr'] == 15 * C['ntfp_income_ha'] and r['households'] == 175   # no products: KPI fallback
+    q = p.project_work(dict(w, ntfp_products=['mahua_flower'], collective_marketing=True), dict(CTX, precip_mean=1000), 3)
+    gross = 4 * 77.5 * 15 * 35
+    assert q['forest']['ntfp_value_start_inr'] == gross and q['series'][0]['ntfp_inr'] > gross * 0.64
+    g = p.project_work({'id': 'g', 'work_type': 'Grazing management', 'area_ha': 10, 'beneficiary_hh': 30}, dict(CTX, precip_mean=800), 2)
+    assert g['grassland'] and g['households'] == 30
+    assert abs(g['first_year']['carbon_tco2'] - round(10 * C['grass_soc_tc_ha'] * C['c_to_co2'], 3)) < 1e-6
+    assert abs(g['first_year']['forage_t'] - round(10 * C['forage_semiarid'] * (C['graze_rotational'] - 1), 3)) < 1e-6
+    assert g['first_year']['runoff_reduced_m3'] > 0 and g['first_year']['es_high_inr'] > g['first_year']['es_low_inr'] > 0
+
+def test_forest_starting_condition_from_core_land_cover():
+    p = P(); C = p.C
+    ctx = dict(CTX, f_forest=0.3, f_shrub=0.1, f_barren=0.0)
+    r = p.project_work({'id': 'f', 'work_type': 'Forest', 'activities': [{'activity': 'ANR', 'area_ha': 5}]}, ctx, 2)
+    assert abs(r['forest']['start_condition'] - round((0.3 * C['cond_tree'] + 0.1 * C['cond_scrub']) / 0.4, 3)) < 1e-9
+    g = p.project_work({'id': 'g', 'work_type': 'Grazing management', 'area_ha': 5}, dict(ctx, f_barren=0.1), 2)
+    assert abs(g['forest']['start_condition'] - round((0.1 * C['cond_scrub'] + 0.1 * C['cond_barren']) / 0.2, 3)) < 1e-9
+    f = p.project_work({'id': 'x', 'work_type': 'Forest', 'activities': [{'activity': 'Forest fire prevention / management', 'area_ha': 10}]}, dict(ctx, fire_per_100km2=4), 1)
+    assert f['forest']['burnt_share'] == 0.01 and f['first_year']['fire_avoided_tco2'] > 0
 
 def test_livelihood_counted_as_activity():
     r = P().project_work({'id': 'k', 'work_type': 'Kitchen garden', 'area_acres': 1, 'total_cluster': 12}, CTX, 2)

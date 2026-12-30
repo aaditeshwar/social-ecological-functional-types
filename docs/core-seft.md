@@ -441,10 +441,10 @@ The forest settings (trees, leaf size, folds) are `heterogeneity` in `knowledge/
 
 ## Impact projection of planned works
 
-`project(works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True)` (0.5.11+) projects Commons Connect works ex-ante: increased recharge, drought-protected area, households, income and plantation carbon, per work and year, with village totals, a runoff-cap warning per micro-watershed and a caste-based equity index on demands and benefits. Each work's location is placed in its micro-watershed (landscape context); a maintenance work also takes the area of the CoRE Stack waterbody whose bounds hold it.
+`crude_projection(works, settlements=None, *, state=None, district=None, horizon=None, weights=None, fetch=True)` (0.5.11+) projects Commons Connect works ex-ante: increased recharge, drought-protected area, households, income, carbon from plantations, forests and commons, and other forest and commons services, per work and year, with village totals, a runoff-cap warning per micro-watershed and a caste-based equity index on demands and benefits. Each work's location is placed in its micro-watershed (landscape context); a maintenance work also takes the area of the CoRE Stack waterbody whose bounds hold it.
 
 ```python
-r = core_seft.project([{"work_type": "Check dam", "length_ft": 40, "height_ft": 5, "lat": 24.945, "lon": 87.184, "year": 2026}],
+r = core_seft.crude_projection([{"work_type": "Check dam", "length_ft": 40, "height_ft": 5, "lat": 24.945, "lon": 87.184, "year": 2026}],
                       state="Jharkhand", district="Godda")
 r["works"][0]["first_year"]      # {'recharge_m3': ..., 'protect_ha': ..., 'income_inr': ...}
 ```

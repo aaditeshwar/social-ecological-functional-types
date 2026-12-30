@@ -1,5 +1,5 @@
 {
- "_about": "Example plan for the impact projection (seft.cli project --works examples/projection/godda_plan.json): Commons Connect works and settlements around MWS 12_318701, Basantrai, Godda (Jharkhand). Locations are real; the works and settlements are illustrative. Field names follow the Commons Connect forms; dimensions in feet, areas in acres.",
+ "_about": "Example plan for the impact projection (seft.cli crude_projection --works examples/projection/godda_plan.json): Commons Connect works and settlements around MWS 12_318701, Basantrai, Godda (Jharkhand). Locations are real; the works and settlements are illustrative. Field names follow the Commons Connect forms; dimensions in feet, areas in acres.",
  "state": "Jharkhand",
  "district": "Godda",
  "works": [
@@ -210,7 +210,17 @@
    "lon": 87.169,
    "year": 2026,
    "demand_type": "Community_demand",
-   "settlement": "Pahartola"
+   "settlement": "Pahartola",
+   "ntfp_products": [
+    {
+     "product": "mahua_flower"
+    },
+    {
+     "product": "sal_seed",
+     "quantity": 300
+    }
+   ],
+   "collective_marketing": true
   },
   {
    "id": "F-2",
@@ -220,7 +230,8 @@
    "lon": 87.186,
    "year": 2027,
    "demand_type": "Community_demand",
-   "settlement": "Bhalsumbha"
+   "settlement": "Bhalsumbha",
+   "grazing_mode": "rotational"
   },
   {
    "id": "L-1",

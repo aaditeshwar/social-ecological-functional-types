@@ -22,7 +22,7 @@ the lined/unlined class in waterbody notes). The atlas's Impact assessment tab d
   ponds), `not_assessed` (river reaches, small on-stream ponds and canal-fed waterbodies, with the reason shown), `lining.types`
   (the lined/unlined split, farm ponds only), `effectiveness.min_group` (the percentile of an older structure among
   its type in its district) and `heterogeneity.ship_trees` (trees of the prediction model shipped with core_seft).
-* `projection.json` — the ex-ante impact projection of Commons Connect works (`seft.cli project`, `core_seft.project`,
+* `projection.json` — the ex-ante impact projection of Commons Connect works (`seft.cli crude_projection`, `core_seft.crude_projection`,
   `seft/impact/projection.py`): `constants` (value, unit, label, about, basis: norm, literature, empirical, programme,
   definition or assumption, and sources), `variables` (work inputs, MWS context, derived), `families` (the recharge and
   drought-protected-area rules, benefit kind, half-life), `work_types` (Commons Connect names and forms, default

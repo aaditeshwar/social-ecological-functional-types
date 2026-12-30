@@ -23,7 +23,7 @@ def main():
     works = doc if isinstance(doc, list) else doc.get('works', [])
     sets = json.load(open(a.settlements, encoding='utf-8-sig')) if a.settlements else (None if isinstance(doc, list) else doc.get('settlements'))
     weights = {k: float(v) for k, v in (x.split('=') for x in a.weights.split(','))} if a.weights else None
-    r = core_seft.project(works, sets, state=a.state or (None if isinstance(doc, list) else doc.get('state')),
+    r = core_seft.crude_projection(works, sets, state=a.state or (None if isinstance(doc, list) else doc.get('state')),
                           district=a.district or (None if isinstance(doc, list) else doc.get('district')),
                           horizon=a.horizon, weights=weights, fetch=not a.no_fetch)
     json.dump(r, open(a.out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

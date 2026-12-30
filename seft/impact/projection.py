@@ -9,7 +9,7 @@ Everything numeric lives in knowledge/impact/projection.json (constants with the
 families of rules, work types, maintenance, plantations, timing, runoff cap, equity). This module only applies it.
 
 project(works, settlements=None, contexts=None, ...) is pure: contexts maps a work id to its MWS context
-({uid, precip_mean, runoff_ratio, ctx_aquifer, ctx_terrain, area_ha, swb_frac}). core_seft's Session.project
+({uid, precip_mean, runoff_ratio, ctx_aquifer, ctx_terrain, area_ha, swb_frac}). core_seft's Session.crude_projection
 resolves the contexts from the cache (the MWS holding each work's location) and calls this.
 
 Work (one dict per Commons Connect form submission):
@@ -82,7 +82,9 @@ class Projector:
         aq = str(g('ctx_aquifer') or 'hard_rock'); aq = 'alluvium' if 'alluv' in aq.lower() else 'hard_rock'
         terr = str(g('ctx_terrain') or 'undulating').lower()
         env = dict(self.C, precip=precip, runoff_mm=rr * precip, aquifer=aq, terrain=terr,
-                   mws_area=ctx.get('area_ha'), swb_frac=ctx.get('swb_frac'))
+                   mws_area=ctx.get('area_ha'), swb_frac=ctx.get('swb_frac'),
+                   f_tree=ctx.get('f_forest'), f_shrub=ctx.get('f_shrub'), f_barren=ctx.get('f_barren'),
+                   fire_rate=ctx.get('fire_per_100km2'))
         for vid in ('fillings', 'wet_days', 'bed_slope'):
             env[vid] = evaluate(self.K['variables'][vid]['expr'], env)
         return env, used_default
@@ -102,7 +104,7 @@ class Projector:
         if t == 'plantation':
             return self._plantation(w, out, horizon)
         if t == 'forest':
-            return self._forest(w, out, horizon)
+            return self._forest(w, out, horizon, env)
         if t == 'livelihood':
             return self._livelihood(w, out, horizon)
         out.update(type=t['id'], type_label=t['label'], family=t['family'])
@@ -227,7 +229,9 @@ class Projector:
         incs = {s: self.growth_increments(P['species'][s]['t_mature'], horizon) for s in set(sp)}
         for i in range(horizon):
             tc = sum(per * P['species'][s]['kgc'] * P['species'][s]['t_mature'] / 0.9 / 1000 * incs[s][i] for s in sp)
-            series.append(dict(carbon_tco2=round(tc * C['c_to_co2'], 3), recharge_m3=0.0, protect_ha=0.0, income_inr=0.0))
+            ct = tc * C['c_to_co2']
+            series.append(dict(carbon_tco2=round(ct, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=0.0,
+                               es_low_inr=round(ct * C['carbon_price_low'] * C['usd_inr'], 2), es_high_inr=round(ct * C['carbon_price_high'] * C['usd_inr'], 2)))
         out['inputs'] = dict(species=sp, saplings=saplings, area_acres=area_ac, model=model)
         out['species_split'] = {s: round(per, 1) for s in sp}
         out['trees_alive'] = round(alive, 1); out['plantation_ha'] = round(area, 3)
@@ -239,35 +243,141 @@ class Projector:
         return out
 
     # ------------------------------------------------------------------ forests and livelihoods
-    def _forest(self, w, out, horizon):
-        F = self.K['forest']; C = self.C
+    def forest_type(self, w, env):
+        T = self.K['forest']['types']; n = _norm(w.get('forest_type'))
+        if n:
+            for k, t in T.items():
+                if n in (_norm(k), _norm(t['label'])) or (len(n) > 3 and n in _norm(t['label'])): return k, 'form'
+        for k, t in T.items():
+            if t['rain_max'] is None or env['precip'] < t['rain_max']: return k, 'rainfall'
+        return list(T)[-1], 'rainfall'
+
+    def _forest(self, w, out, horizon, env):
+        F = self.K['forest']; C = self.C; co2 = C['c_to_co2']; cf = C['c_fraction']
         out.update(type='forest', type_label='Forest patch', family='forest', kind='new')
         acts = w.get('activities')
         if not acts:      # one activity given as the work type
             acts = [dict(activity=w.get('work_type') or w.get('type'), area_ha=w.get('area_ha'))]
         if isinstance(acts, dict): acts = [dict(activity=k, **(v if isinstance(v, dict) else {'area_ha': v})) for k, v in acts.items()]
-        rows, kinds = [], set()
+        rows, kind_area = [], {}
         for a in acts:
             key = self.forest_activity(a.get('activity') or a.get('name'))
             if key is None:
                 out['flags'].append(f"unknown forest activity {a.get('activity')!r}"); continue
             area = _num(a.get('area_ha')) or 0.0
-            rows.append(dict(activity=key, label=F['activities'][key]['label'], area_ha=area))
-            if area > 0: kinds.add(F['activities'][key]['kind'])
+            kind = F['activities'][key]['kind']
+            rows.append(dict(activity=key, label=F['activities'][key]['label'], area_ha=area, kind=kind))
+            if area > 0: kind_area[kind] = max(kind_area.get(kind, 0.0), area)
             if not area: out['flags'].append(f"{F['activities'][key]['label']}: no area" + (f" ({F['activities'][key]['extra']})" if F['activities'][key].get('extra') else ''))
         area = max([r['area_ha'] for r in rows] or [0.0])
-        grassland = kinds == {'grazing'}
-        rate = C['grassland_tco2_ha'] if grassland else C['forest_tco2_ha']
-        ntfp = min(max([r['area_ha'] for r in rows if r['activity'] == 'ntfp'] or [0.0]), area)
-        income = area * C['grazing_income_ha'] if grassland else ntfp * C['ntfp_income_ha'] + (area - ntfp) * C['forest_income_ha']
-        row = dict(carbon_tco2=round(area * rate, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=round(income, 2))
+        grassland = set(kind_area) == {'grazing'}
+        fire_area = max([r['area_ha'] for r in rows if r['activity'] == 'fire'] or [0.0])
+        graze_area = kind_area.get('grazing', 0.0); ntfp_area = kind_area.get('ntfp', 0.0)
+        # forest type and starting condition
+        ft, ft_src = self.forest_type(w, env); T = F['types'][ft]
+        ref, G = T['agb_ref'], T['growth']
+        cond = _norm(w.get('condition'))
+        ck = next((k for k in F['conditions'] if _norm(k) == cond), None) if cond else None
+        a_, s_, b_ = (env.get('f_tree') or 0.0), (env.get('f_shrub') or 0.0), (env.get('f_barren') or 0.0)
+        if ck:
+            c0, c_src = C[F['conditions'][ck]], f'form ({ck})'
+        elif grassland and s_ + b_ > 0:
+            c0, c_src = (s_ * C['cond_scrub'] + b_ * C['cond_barren']) / (s_ + b_), 'CoRE Stack land cover (shrub/scrub, barren)'
+        elif not grassland and a_ + s_ + b_ > 0:
+            c0, c_src = (a_ * C['cond_tree'] + s_ * C['cond_scrub'] + b_ * C['cond_barren']) / (a_ + s_ + b_), 'CoRE Stack land cover (tree/forest, shrub/scrub, barren)'
+        else:
+            c0, c_src = (C['cond_scrub'] if grassland else C['cond_default']), 'default'
+            out['flags'].append('no condition on the form and no CoRE Stack land cover: default starting condition')
+        # layers: each part of the patch once, at the strongest activity covering it
+        layers, covered = [], 0.0
+        for kind in ('restoration', 'protection', 'ntfp', 'grazing'):
+            ak = kind_area.get(kind, 0.0)
+            if ak > covered:
+                fac = 0.0 if grassland else C[F['recovery'][kind]]
+                layers.append(dict(kind=kind, area_ha=ak - covered, factor=fac)); covered = ak
+        S0 = c0 * ref
+        # fire, grazing, NTFP
+        fr = env.get('fire_rate')
+        p_burn = min(1.0, fr * C['fire_ha_per_detection'] / 10000.0) if fr is not None else 0.0
+        if fire_area and fr is None: out['flags'].append('no CoRE Stack fire data: no fire emissions avoided')
+        fire_t = fire_area * p_burn * C['fire_fuel_t_ha'] * cf * co2 * C['fire_prevention_effect']
+        mode = _norm(w.get('grazing_mode')) or 'rotational'
+        if mode not in F['grazing_modes']: mode = 'rotational'
+        base = C['forage_arid'] if env['precip'] < 500 else (C['forage_semiarid'] if env['precip'] < 1000 else C['forage_humid'])
+        forage = graze_area * base * (C['graze_' + mode] - 1.0)
+        fodder = forage * 1000.0 * C['fodder_price']
+        soc = graze_area * C['grass_soc_tc_ha'] * co2
+        products, gross0 = [], 0.0
+        Pk = F['products']
+        for x in (w.get('ntfp_products') or []):
+            if isinstance(x, str): x = {'product': x}
+            pk = next((k for k in Pk if _norm(k) == _norm(x.get('product')) or _norm(Pk[k]['label']) == _norm(x.get('product'))), None)
+            if pk is None:
+                out['flags'].append(f"unknown NTFP product {x.get('product')!r}"); continue
+            P_ = Pk[pk]; qty = _num(x.get('quantity'))
+            if qty is None and P_.get('yield_per_tree'):
+                tph = _num(x.get('trees_per_ha')); tph = P_['trees_per_ha'] if tph is None else tph
+                qty = tph * P_['yield_per_tree'] * ntfp_area
+            if qty is None:
+                out['flags'].append(f"{P_['label']}: no quantity, not valued"); continue
+            val = qty * P_['price']; gross0 += val
+            products.append(dict(product=pk, label=P_['label'], quantity=round(qty, 1), unit=P_['unit'], price=P_['price'], value_inr=round(val, 2)))
+        premium = C['ntfp_premium_collective'] if w.get('collective_marketing') else 0.0
+        if ntfp_area and not products:
+            out['flags'].append("NTFP management names no products: the KPI calculator's ntfp_income_ha is used")
+        def pw(pts, x):
+            if x <= pts[0][0]: return pts[0][1]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                if x <= x1: return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            return pts[-1][1]
+        ep = [[x, C[k]] for x, k in F['erosion_points']]
+        cnw = F['curve_numbers']['woods']; cnp = F['curve_numbers']['pasture']
+        m = env['precip'] / max(env['wet_days'], 1.0)
+        def runoff_mm(cn):
+            S = 25400.0 / cn - 254.0; ia = 0.2 * S; q = 0.0
+            for k in range(40):
+                P = -m * math.log(1.0 - (k + 0.5) / 40.0)
+                if P > ia: q += (P - ia) * (P - ia) / (P + 0.8 * S)
+            return env['wet_days'] * q / 40.0
+        e0 = pw(ep, c0); q0 = runoff_mm(pw(cnw, c0))
+        graze_eros = graze_area * e0 * C['eros_graze_' + mode] if grassland else 0.0
+        graze_runoff = graze_area * 10.0 * (runoff_mm(cnp['open']) - runoff_mm(cnp[mode])) if grassland else 0.0
+        series = []
+        for i in range(horizon):
+            seq = 0.0; cw = 0.0
+            for L in layers:
+                sp = min(ref, S0 + G * L['factor'] * i); sn = min(ref, S0 + G * L['factor'] * (i + 1))
+                R = T['r_low'] if sn < T['r_threshold'] else T['r_high']
+                seq += L['area_ha'] * (sn - sp) * (1.0 + R) * cf * co2
+                cw += L['area_ha'] * sn / ref
+            ci = cw / area if area else c0
+            ratio = min(C['ntfp_stock_cap'], ci / c0) if c0 else 1.0
+            ntfp = gross0 * ((1.0 + premium) * ratio - 1.0) if products else ntfp_area * C['ntfp_income_ha']
+            eros = (area * (e0 - pw(ep, ci)) if not grassland else 0.0) + graze_eros
+            sed = eros * C['sediment_delivery'] / C['sediment_density']
+            roff = (area * 10.0 * (q0 - runoff_mm(pw(cnw, ci))) if not grassland else 0.0) + graze_runoff
+            hab = area * (ci - c0) if not grassland else 0.0
+            carbon = seq + soc
+            lo = (carbon + fire_t) * C['carbon_price_low'] * C['usd_inr'] + sed * C['silt_cost_low'] + forage * 1000.0 * C['fodder_price_low'] + hab * C['es_other_low'] * C['usd_inr']
+            hi = (carbon + fire_t) * C['carbon_price_high'] * C['usd_inr'] + sed * C['silt_cost_high'] + forage * 1000.0 * C['fodder_price_high'] + hab * C['es_other_high'] * C['usd_inr']
+            series.append(dict(carbon_tco2=round(carbon, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=round(ntfp + fodder, 2),
+                               fire_avoided_tco2=round(fire_t, 3), erosion_avoided_t=round(eros, 2), sediment_m3=round(sed, 2),
+                               runoff_reduced_m3=round(roff, 1), forage_t=round(forage, 3), habitat_ha=round(hab, 3),
+                               ntfp_inr=round(ntfp, 2), fodder_inr=round(fodder, 2), es_low_inr=round(lo, 2), es_high_inr=round(hi, 2)))
         out['inputs'] = dict(activities=rows)
         out['forest_ha'] = round(area, 3); out['grassland'] = grassland
-        out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
+        out['forest'] = dict(forest_type=ft, forest_type_label=T['label'], forest_type_source=ft_src, start_condition=round(c0, 3),
+                             condition_source=c_src, reference_agb_t_ha=ref, growth_t_ha_yr=G,
+                             layers=[dict(L, area_ha=round(L['area_ha'], 3)) for L in layers],
+                             end_condition=round((sum(L['area_ha'] * min(ref, S0 + G * L['factor'] * horizon) / ref for L in layers) / area) if area else c0, 3),
+                             burnt_share=round(p_burn, 4), grazing_mode=mode if graze_area else None, forage_base_t_ha=base if graze_area else None,
+                             ntfp_products=products, ntfp_value_start_inr=round(gross0, 2), collective_marketing=bool(w.get('collective_marketing')))
+        out['first_year'] = dict(series[0]) if series else {}; out['series'] = series
         hh = _num(w.get('beneficiary_hh'))
         out['households'] = hh if hh is not None else round(area * C['hh_per_forest_ha'], 1)
         out['capture_m3'] = 0.0
-        if len(rows) > 1: out['flags'].append('activities on one patch overlap: the largest area is counted')
+        out['statements'] = ['forest_water', 'forest_soil', 'es_value'] + (['women_ntfp'] if ntfp_area else [])
+        if len(rows) > 1: out['flags'].append('activities on one patch overlap: each part is credited once, at the strongest activity')
         return out
 
     def _livelihood(self, w, out, horizon):
@@ -293,7 +403,7 @@ class Projector:
         start = min([int(w['year']) for w in works if _num(w.get('year'))] or [None]) if any(_num(w.get('year')) for w in works) else None
         # calendar alignment: each work's series starts at its own year
         years = list(range(start, start + horizon)) if start else list(range(horizon))
-        tot = {m: [0.0] * horizon for m in ('recharge_m3', 'protect_ha', 'income_inr', 'carbon_tco2')}
+        tot = {m: [0.0] * horizon for m in METRICS}
         for w, r in zip(works, res):
             if not r.get('series'): continue
             off = (int(_num(w.get('year'))) - start) if (start and _num(w.get('year'))) else 0
@@ -319,12 +429,12 @@ class Projector:
                    layer=self.K.get('layer'))
         if settlements:
             out['equity'] = self.equity(works, res, settlements, weights)
-        out['women'] = self.women(works)
+        out['women'] = self.women(works, village)
         return out
 
     def _statements(self, res):
         S = self.K['statements']
-        keys = ['ex_ante', 'demand'] + sorted({r['statement'] for r in res if r.get('statement')})
+        keys = ['ex_ante', 'demand'] + sorted({r['statement'] for r in res if r.get('statement')} | {x for r in res for x in (r.get('statements') or [])})
         return {k: S[k] for k in keys if k in S}
 
     def runoff_cap(self, res, contexts, works):
@@ -432,11 +542,17 @@ class Projector:
             landless_marginal_benefit_share=round(ben_lm / ben_tot, 3) if ben_tot else None,
             matches=matches, unmatched=sum(1 for m in matches if m['how'] == 'unmatched'))
 
-    def women(self, works):
+    def women(self, works, village=None):
         ind = [w for w in works if _norm(w.get('demand_type')).startswith('individual')]
         fem = [w for w in ind if _norm(w.get('gender')) in ('female', 'f', 'woman')]
+        ntfp = (village or {}).get('over_horizon', {}).get('ntfp_inr') or 0.0
         return dict(individual_demands=len(ind), female=len(fem), share=round(len(fem) / len(ind), 3) if ind else None,
+                    ntfp_women_inr=round(ntfp * self.C['women_ntfp_share'], 2), ntfp_women_share=self.C['women_ntfp_share'],
+                    ntfp_statement=self.K['statements']['women_ntfp'] if ntfp else None,
                     about=self.K['equity']['women_about'])
+
+METRICS = ('recharge_m3', 'protect_ha', 'income_inr', 'carbon_tco2', 'fire_avoided_tco2', 'erosion_avoided_t', 'sediment_m3',
+           'runoff_reduced_m3', 'forage_t', 'habitat_ha', 'ntfp_inr', 'fodder_inr', 'es_low_inr', 'es_high_inr')
 
 def _km(a, b, c, d):
     p = math.pi / 180
@@ -448,7 +564,7 @@ def works_rows(r):
     rows = []
     for x in r['works']:
         fy = x.get('first_year') or {}
-        tot = {m: round(sum((row.get(m) or 0) for row in x.get('series') or []), 2) for m in ('recharge_m3', 'protect_ha', 'income_inr', 'carbon_tco2')}
+        tot = {m: round(sum((row.get(m) or 0) for row in x.get('series') or []), 2) for m in METRICS}
         rows.append(dict(id=x.get('id'), work_type=x.get('work_type'), type=x.get('type'), family=x.get('family'), kind=x.get('kind'),
                          mws=x.get('mws'), storage_m3=x.get('storage_m3'), restored_share=x.get('restored_share'),
                          recharge_m3_first_year=fy.get('recharge_m3'), protect_ha_first_year=fy.get('protect_ha'),
@@ -464,13 +580,18 @@ def summary_lines(r):
          f"Drought-protected area: {fy['protect_ha']:,.1f} ha in the first year; households {v['households']:,.0f}",
          f"Income gain: Rs {fy['income_inr']:,.0f} in the first year, Rs {oh['income_inr']:,.0f} over the horizon",
          f"Carbon: {oh['carbon_tco2']:,.1f} t CO2 over the horizon; trees alive {v['trees_alive']:,.0f}; forest and commons {v.get('forest_ha', 0):,.1f} ha"]
+    if v.get('forest_ha'):
+        L.append(f"Forests and commons: soil loss avoided {oh['erosion_avoided_t']:,.0f} t ({oh['sediment_m3']:,.0f} m3 of silt kept out of waterbodies), storm runoff reduced {oh['runoff_reduced_m3']:,.0f} m3, "
+                 f"fire emissions avoided {oh['fire_avoided_tco2']:,.1f} t CO2, extra forage {oh['forage_t']:,.1f} t, NTFP income Rs {oh['ntfp_inr']:,.0f}")
+    if oh.get('es_high_inr'):
+        L.append(f"Ecosystem services, money value (separate range, not income): Rs {oh['es_low_inr']:,.0f} to Rs {oh['es_high_inr']:,.0f} over the horizon")
     for x in r.get('runoff_cap') or []:
         if x.get('warning'): L.append(f"WARNING MWS {x['mws']}: {x['message']}")
     e = r.get('equity')
     if e: L.append(f"Equity index: demands {e['index_demands']}, benefits {e['index_benefits']}; landless representation {e['landless']['representation']}; unmatched works {e['unmatched']}")
     return L
 
-def project(works, settlements=None, contexts=None, horizon=None, weights=None, K=None):
+def crude_projection(works, settlements=None, contexts=None, horizon=None, weights=None, K=None):
     """Project a list of Commons Connect works (see the module docstring). Returns per-work results, village totals,
     the runoff-cap check per MWS, the equity index (when settlements are given), the women share and statements."""
     return Projector(K).project(works, settlements, contexts, horizon, weights)

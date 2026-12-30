@@ -434,7 +434,7 @@ The notebook uses the cached Godda data in this repo for the sections that need 
 import json
 import pandas as pd
 import core_seft
-from seft.impact.projection import Projector, project, works_rows
+from seft.impact.projection import Projector, crude_projection, works_rows
 
 s = Session(data_dir=ROOT / "data", knowledge_dir=ROOT / "knowledge")
 P = Projector()
@@ -512,19 +512,34 @@ for w in [dict(species=["Mango", "Guava"], saplings=120, model="Orchard_developm
                      area_ha=r["plantation_ha"], carbon_y1=r["series"][0]["carbon_tco2"], carbon_y5=r["series"][4]["carbon_tco2"],
                      carbon_10yr=round(sum(x["carbon_tco2"] for x in r["series"]), 1)))
 pd.DataFrame(rows)"""),
-    md("## 7. Forest patches and commons\n\nThe activities of one patch overlap on the same land, so the patch counts the largest area. NTFP area earns more; a patch with only grazing management is taken as grassland."),
-    code("""patches = {
-    "ANR + fire protection + NTFP": [dict(activity="Assisted Natural Regeneration (ANR)", area_ha=20),
-                                     dict(activity="Forest fire prevention / management", area_ha=35),
-                                     dict(activity="Sustainable NTFP management", area_ha=15)],
-    "sacred grove":                 [dict(activity="Protection of sacred groves", area_ha=4)],
-    "grazing land only":            [dict(activity="Grazing management", area_ha=12)],
-    "fencing only (no area)":       [dict(activity="Boundary protection / fencing", area_ha=0)],
+    md("""## 7. Forest patches and commons
+
+The forest type comes from rainfall (or the form); the starting condition (woody stock as a share of the type's mature stock) from the form or the CoRE Stack land cover of the micro-watershed. Each part of a patch is credited once, at its strongest activity: restoration recovers at the full IPCC Tier 1 growth rate, protection at half, managed use at a quarter. Grazing commons earn soil carbon, forage, soil loss and storm-runoff benefits; NTFP is valued product by product."""),
+    code("""lc = dict(ctx, f_forest=0.25, f_shrub=0.10, f_barren=0.01, fire_per_100km2=3.2)   # land cover and fire, as the CoRE Stack gives them
+patches = {
+    "ANR + fire + NTFP (mahua, tamarind; collective)": dict(activities=[dict(activity="Assisted Natural Regeneration (ANR)", area_ha=20),
+                                     dict(activity="Forest fire prevention / management", area_ha=35), dict(activity="Sustainable NTFP management", area_ha=15)],
+                                     ntfp_products=["mahua_flower", "tamarind"], collective_marketing=True),
+    "ANR on scrub":                 dict(activities=[dict(activity="ANR", area_ha=20)], condition="scrub"),
+    "protection only":              dict(activities=[dict(activity="Protection from illegal tree cutting", area_ha=20)]),
+    "sacred grove, dense":          dict(activities=[dict(activity="Protection of sacred groves", area_ha=4)], condition="dense"),
+    "grazing commons, rotational":  dict(work_type="Grazing management", area_ha=12, grazing_mode="rotational"),
+    "grazing commons, closed":      dict(work_type="Grazing management", area_ha=12, grazing_mode="protected"),
 }
 rows = []
-for name, acts in patches.items():
-    r = P.project_work(dict(id="f", work_type="Forest", activities=acts), ctx, 10)
-    rows.append(dict(patch=name, forest_ha=r["forest_ha"], grassland=r["grassland"], households=r["households"], **r["first_year"]))
+for name, w in patches.items():
+    r = P.project_work(dict(dict(id="f", work_type="Forest"), **w), lc, 10); f = r["forest"]
+    S = lambda k: round(sum(x[k] for x in r["series"]), 1)
+    rows.append({"patch": name, "type": f["forest_type"], "condition": f"{f['start_condition']} -> {f['end_condition']}", "ha": r["forest_ha"],
+                 "carbon t (10 yr)": S("carbon_tco2"), "fire avoided t": S("fire_avoided_tco2"), "soil kept t": S("erosion_avoided_t"),
+                 "runoff reduced m3": S("runoff_reduced_m3"), "forage t": S("forage_t"), "income Rs": S("income_inr"),
+                 "services Rs (low-high)": f"{S('es_low_inr'):,.0f} - {S('es_high_inr'):,.0f}"})
+pd.DataFrame(rows).set_index("patch")"""),
+    code("""# the same restoration in each forest type: reference stock and growth from IPCC Tier 1
+rows = []
+for ft in K["forest"]["types"]:
+    r = P.project_work(dict(id="f", work_type="Forest", activities=[dict(activity="ANR", area_ha=10)], condition="open", forest_type=ft), lc, 30)
+    rows.append(dict(type=ft, year1=r["series"][0]["carbon_tco2"], year10=r["series"][9]["carbon_tco2"], year30=r["series"][29]["carbon_tco2"], end_condition=r["forest"]["end_condition"]))
 pd.DataFrame(rows)"""),
     md("""## 8. Three kinds of intervention, compared
 
@@ -542,26 +557,28 @@ The same projection serves different programmes. Below: a **watershed developmen
     dict(work_type="Kitchen garden", area_acres=1, total_cluster=20)],
   "forest restoration": [
     dict(work_type="Forest", activities=[dict(activity="ANR", area_ha=40), dict(activity="Forest fire prevention / management", area_ha=60)], beneficiary_hh=120),
-    dict(work_type="Forest", activities=[dict(activity="Sustainable NTFP management", area_ha=25)]),
-    dict(work_type="Grazing management", area_ha=15),
+    dict(work_type="Forest", activities=[dict(activity="Sustainable NTFP management", area_ha=25)], ntfp_products=["mahua_flower", "mahua_seed", "tamarind"], collective_marketing=True),
+    dict(work_type="Grazing management", area_ha=15, grazing_mode="rotational"),
     dict(work_type="Continuous contour trenches (CCT)", length_ft=5000),
     dict(work_type="Plantation", species=["Mahua", "Tamarind", "Bamboo"], saplings=900, model="Block_plantation")],
 }
 rows = []
 for name, works in plans.items():
     works = [dict(w, id=f"{name[:3]}{i}", year=2026) for i, w in enumerate(works)]
-    r = project(works, contexts={w["id"]: ctx for w in works}, horizon=10)
+    r = crude_projection(works, contexts={w["id"]: lc for w in works}, horizon=10)
     v = r["village"]
     rows.append({"plan": name, "works": v["works"], "recharge m3 (yr 1)": v["first_year"]["recharge_m3"],
                  "recharge m3 (10 yr)": v["over_horizon"]["recharge_m3"], "protected ha (yr 1)": v["first_year"]["protect_ha"],
                  "households": v["households"], "income Rs (10 yr)": v["over_horizon"]["income_inr"],
-                 "carbon tCO2 (10 yr)": v["over_horizon"]["carbon_tco2"], "forest ha": v["forest_ha"], "trees alive": v["trees_alive"]})
+                 "carbon tCO2 (10 yr)": v["over_horizon"]["carbon_tco2"], "forest ha": v["forest_ha"], "trees alive": v["trees_alive"],
+                 "soil kept t (10 yr)": v["over_horizon"]["erosion_avoided_t"], "storm runoff reduced m3 (10 yr)": v["over_horizon"]["runoff_reduced_m3"],
+                 "services Rs low (10 yr)": v["over_horizon"]["es_low_inr"], "services Rs high (10 yr)": v["over_horizon"]["es_high_inr"]})
 pd.DataFrame(rows).set_index("plan").T"""),
     md("""## 9. A real plan: locations, the runoff cap and equity
 
-`core_seft.project` places each work in the cached micro-watershed that holds it and, for maintenance works, finds the CoRE Stack waterbody at the location. The example plan in `examples/projection/godda_plan.json` has 18 works and three settlements."""),
+`core_seft.crude_projection` places each work in the cached micro-watershed that holds it and, for maintenance works, finds the CoRE Stack waterbody at the location. The example plan in `examples/projection/godda_plan.json` has 18 works and three settlements."""),
     code("""plan = json.loads((ROOT / "examples" / "projection" / "godda_plan.json").read_text())
-r = s.project(plan["works"], plan["settlements"], state=plan["state"], district=plan["district"], fetch=False)
+r = s.crude_projection(plan["works"], plan["settlements"], state=plan["state"], district=plan["district"], fetch=False)
 pd.DataFrame(works_rows(r))[["id", "type", "kind", "mws", "recharge_m3_first_year", "protect_ha_first_year",
                             "income_inr_first_year", "carbon_tco2_over_horizon", "households", "flags"]]"""),
     code("""print(json.dumps(r["village"]["first_year"], indent=1))
@@ -570,20 +587,20 @@ pd.DataFrame(r["village"]["by_year"]).set_index("year")"""),
     code("""e = r["equity"]
 print("index on demands", e["index_demands"], "| on benefits", e["index_benefits"])
 print("landless:", e["landless"], "| landless + marginal share of benefits", e["landless_marginal_benefit_share"])
-print("women:", r["women"]["share"], "of individual demands")
+print("women:", r["women"]["share"], "of individual demands; NTFP income credited to women (70%, an attribution):", r["women"]["ntfp_women_inr"])
 pd.DataFrame(e["groups"]).set_index("label")[["household_share", "demand_share", "benefit_share", "demand_representation", "benefit_representation"]]"""),
     code("""# priority weights change the index, not the shares
 for w in ({}, {"sc": 2, "st": 2}):
-    q = s.project(plan["works"], plan["settlements"], state=plan["state"], district=plan["district"], weights=w, fetch=False)
+    q = s.crude_projection(plan["works"], plan["settlements"], state=plan["state"], district=plan["district"], weights=w, fetch=False)
     print(w or "default weights", "->", q["equity"]["index_demands"], q["equity"]["index_benefits"])
 # settlement matching: name, similar name, nearest within 2 km, or unmatched (then spread equally)
 pd.DataFrame(e["matches"]).how.value_counts()"""),
     md("## 10. When structures capture too much runoff\n\nA small micro-watershed with many existing water bodies and new tanks crosses the cap: the projection warns, and does not scale the results."),
     code("""small = dict(uid="tiny", precip_mean=700, runoff_ratio=0.1, ctx_aquifer="hard_rock", ctx_terrain="undulating", area_ha=60, swb_frac=0.03)
 works = [dict(id=f"t{i}", work_type="Percolation tank") for i in range(6)]
-q = project(works, contexts={w["id"]: small for w in works})
+q = crude_projection(works, contexts={w["id"]: small for w in works})
 q["runoff_cap"]"""),
-    md("## 11. Save the results\n\n`python -m seft.cli project --works plan.json --csv works.csv` does the same from the command line."),
+    md("## 11. Save the results\n\n`python -m seft.cli crude_projection --works plan.json --csv works.csv` does the same from the command line."),
     code("""out = ROOT / "examples" / "projection"
 pd.DataFrame(works_rows(r)).to_csv(out / "godda_projection_notebook.csv", index=False)
 print("wrote", out / "godda_projection_notebook.csv")"""),

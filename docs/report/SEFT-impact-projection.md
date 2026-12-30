@@ -1,12 +1,12 @@
 # SEFT addendum: impact projection of Commons Connect works
 
-December 30, 2026 · addendum to *SEFT: Social-Ecological Functional Types for Watershed Diagnosis — Technical Report* (section 7)
+December 30, 2026 (revised: forests and commons) · addendum to *SEFT: Social-Ecological Functional Types for Watershed Diagnosis — Technical Report* (section 7)
 
 ## Abstract
 
-Stewardship institutions and their funders need a number before works are built: how much water a village plan should recharge, how much farmland it should protect in a dry spell, how many households it should reach, and whether the benefits reach the groups that most need them. This addendum describes the impact projection module of SEFT. It turns the works a village plans in Commons Connect (water structures, maintenance, plantations, forest patches and livelihood works) into crude, per-site estimates of increased recharge, drought-protected area, households, income and carbon from plantations, forests and commons, year by year over a horizon. It then adds the estimates up for the village, checks that the structures in each micro-watershed do not capture too much of its runoff, and computes a caste-based equity index on demands and on benefits.
+Stewardship institutions and their funders need a number before works are built: how much water a village plan should recharge, how much farmland it should protect in a dry spell, how many households it should reach, and whether the benefits reach the groups that most need them. This addendum describes the impact projection module of SEFT. It turns the works a village plans in Commons Connect (water structures, maintenance, plantations, forest patches and livelihood works) into crude, per-site estimates of increased recharge, drought-protected area, households, income and carbon from plantations, forests and commons, and, for forests and commons, soil loss avoided, silt kept out of waterbodies, storm runoff reduced, fire emissions avoided, forage and NTFP income, year by year over a horizon, with a separate money range for these ecosystem services. It then adds the estimates up for the village, checks that the structures in each micro-watershed do not capture too much of its runoff, and computes a caste-based equity index on demands and on benefits.
 
-The projection reads only what the Commons Connect forms record (work type, dimensions, location, demand type, beneficiary settlement, repairs and silt class, plantation species and saplings) and the landscape context SEFT already holds for each micro-watershed (rainfall, runoff, aquifer, terrain, surface water). Its recharge rules follow the official norms of India's groundwater assessment (GEC-2015); the use of water follows the stewardship KPI calculator; plantations follow a Chapman-Richards growth curve fitted to per-tree rates from Indian agroforestry studies. Every number the rules use is a named constant with its basis (official norm, literature, SEFT's own data, programme choice, definition, or SEFT assumption) and its sources, editable in one knowledge file.
+The projection reads only what the Commons Connect forms record (work type, dimensions, location, demand type, beneficiary settlement, repairs and silt class, plantation species and saplings) and the landscape context SEFT already holds for each micro-watershed from the CoRE Stack (rainfall, runoff, aquifer, terrain, surface water, land cover and fire detections). Its recharge rules follow the official norms of India's groundwater assessment (GEC-2015); the use of water follows the stewardship KPI calculator; plantations follow a Chapman-Richards growth curve fitted to per-tree rates from Indian agroforestry studies; forests follow IPCC Tier 1 stocks and growth rates from a starting condition read from the CoRE Stack land cover, with grazing, NTFP, soil and water services from Indian field studies, support prices and TR-55 curve numbers. Every number the rules use is a named constant with its basis (official norm, literature, SEFT's own data, programme choice, definition, or SEFT assumption) and its sources, editable in one knowledge file.
 
 These are ex-ante projections, the outcome layer of stewardship reporting. They are not measured changes and finance should not be pegged to them; SEFT's impact assessment of desilting and new farm ponds (technical report, section 7) measures additionality after the fact.
 
@@ -110,7 +110,27 @@ so that the stock reaches 90% of its asymptote at *t*ₘ, and sequestration in y
 
 ### 3.6 Forests and commons
 
-A forest patch carries the activities its community plans, each with an area. The activities of one patch overlap on the same land, so the patch counts the largest of their areas, not their sum. Protected or restored forest sequesters 4 t CO₂ per hectare per year and earns ₹12,500 per hectare per year in NTFP and livestock benefits; the area under NTFP management earns ₹15,000. A patch whose only area-based activity is grazing management is taken as grassland or commons, at 1.5 t CO₂ and ₹10,000 per hectare per year. These are the stewardship KPI calculator's figures (CoRE Stack / ACT4D, 2026), which take 4 of the 4–5 t CO₂ that tropical forests sequester each year and 1.5 of the 1.5–2 t of grasslands, over 20 years of protection. The benefits hold over the horizon as long as protection continues and are not decayed. Households are the form's estimated number of beneficiary households, otherwise 5 per hectare (the calculator's figure). Fire lines and fencing have lengths but no area and are recorded, not quantified. Forest works are common-pool benefits.
+A forest patch carries the activities its community plans, each with an area. The activities overlap on the same land: the patch area is the largest of them, and each part of the patch is credited once, at the strongest activity that covers it. Active restoration (ANR, native planting, bamboo management, habitat improvement, invasive removal) recovers at the full growth rate, protection alone (fire, cutting, patrolling, fencing, sacred groves) at half and managed use (NTFP and grazing management inside a forest) at a quarter; these recovery factors are SEFT assumptions. A patch whose only area-based activity is grazing management is a grazing commons, treated in its own way below.
+
+**Forest type, reference stock and growth.** The forest type comes from the micro-watershed's rainfall, unless the form names one: thorn below 750 mm, dry deciduous to 1,300 mm, moist deciduous to 2,500 mm, semi-evergreen above (bands after Champion & Seth, 1968, simplified). Each type takes its reference above-ground biomass and Tier 1 net growth from the IPCC guidelines for continental Asia (IPCC, 2006, Vol. 4, Tables 4.7 and 4.12): 60 and 1.0 t dry matter per hectare (per year for growth) for thorn forest (tropical shrubland), 130 and 2.4 for dry deciduous, 180 and 5.0 for moist deciduous and 280 and 7.0 for semi-evergreen and evergreen forest (tropical rain forest). Below-ground biomass follows with the root-to-shoot ratios of Table 4.4 (0.56 below 20 t/ha and 0.28 above for dry forest; 0.37 below 125 t/ha and 0.24 above for moist forest), and carbon is 0.47 of dry matter. India's own inventory gives lower stocks: very dense dry deciduous forest holds 35.8 t C/ha above ground (ISFR 2023, Table 6.4), about half the IPCC figure, so the reference stocks are upper bounds and a degraded landscape will stay below them for decades.
+
+**Starting condition from the CoRE Stack land cover.** The starting stock is a share of the reference stock: the patch's condition. The form can give it (dense 0.90, moderately dense 0.56, open 0.25, scrub 0.10, barren 0.02). The moderately dense and open shares come from the Forest Survey of India's strata, where moderately dense and open forest hold 0.56 and 0.25 of the above-ground carbon per hectare of very dense forest of the same type (ISFR 2019, tropical moist deciduous forest of the Andaman and Nicobar Islands). Where the form says nothing, the condition comes from the CoRE Stack land cover of the micro-watershed: its shares of tree/forest, shrub/scrub and barren land weight the conditions 0.40 (the CoRE Stack tree/forest class spans open to dense canopy, so the midpoint of open and moderately dense), 0.10 and 0.02. A grazing commons is weighted over shrub/scrub and barren only. The patch's own location is not yet intersected with the land cover; the micro-watershed's mix stands for it.
+
+**Carbon.** Each part of the patch grows at the type's rate times its recovery factor until it reaches the reference stock; the sequestration of a year is the change in above-ground stock × (1 + root-to-shoot) × 0.47 × 44/12. Restoring open dry deciduous forest sequesters about 5.3 t CO₂ per hectare per year and protecting it about 2.6 (the KPI calculator's flat rate was 4); restoring scrub starts at 6.5 while the stock is below 20 t/ha. A field study of assisted natural regeneration in dry forest found 5.6 t C/ha stored, 20.7 t CO₂ (Trees, Forests and People, 2024). Soil carbon under restored forest, the largest pool in India's forests (56%, ISFR 2021), is not projected.
+
+**Fire.** The CoRE Stack fire layer gives active-fire detections per year; each is taken to stand for 25 ha burnt (between a VIIRS and a MODIS pixel), so the burnt share of the patch is detections per 100 km² × 25 ÷ 10,000. Fire management on the area the form gives avoids half of the expected burning, at 17.56 t of biomass burnt per hectare (Kumaun, 2024). The avoided emissions are gross, because litter that burns also regrows, and are reported apart from sequestration.
+
+**Grazing commons.** Improved grazing raises soil carbon by 0.28 t C/ha per year (Conant et al., 2017; 0.2–0.5 at moderate use, FAO, 2021). Forage under open grazing depends on rainfall: 0.63 t dry matter/ha below 500 mm (0.36–0.9 in arid Rajasthan), 2.37 between 500 and 1,000 mm (continuous grazing at IGFRI Jhansi, Mahanta et al., 2012) and 3.3 above (the low end of Western Ghats grasslands, Lele & Hegde, 1997). Rotational or deferred grazing multiplies it by 1.23 (2,910 against 2,365 kg/ha at IGFRI), and closure with cut-and-carry by 2.5 (2–3 times in arid Rajasthan). The extra forage is valued at ₹5 per kg of dry matter, the low end of 2024 mandi prices for dry fodder (₹4.2–9.6).
+
+**NTFP.** NTFP management is valued product by product at the Ministry of Tribal Affairs' minimum support prices (mahua seed ₹29, tamarind ₹36, sal seed ₹20, sal leaves ₹35, karanj ₹22, honey ₹225 per kg) and state collection rates for tendu (₹4,000–5,500 per standard bag). Quantities come from the form or, for products with a per-tree yield, from trees per hectare × yield × the NTFP area: mahua flowers 77.5 kg and seed 12.5 kg per tree (Kumar et al., 2018), tamarind 75 kg (50–100). Mahua flowers are priced at ₹35, the state support price in the World Bank case where collectives obtained ₹55–60; collective marketing adds that 64% premium. The income gain is the starting value × ((1 + premium) × the growth of the patch's stock, at most twofold) − the starting value. Without products, the KPI calculator's ₹15,000 per hectare is used. Women make up 60–80% of NTFP collectors (Mongabay, 2026), so 70% of NTFP income is credited to women; the report states this as an attribution.
+
+**Soil, silt and storm runoff.** Soil loss falls with condition, linearly from barren land (16.35 t/ha per year, the national average of Dhruvanarayana & Ram Babu, 1983, taken as a floor) through scrub (3.37) to forest (1.07; Malaprabha sub-basin). Rotational grazing avoids 30% of a commons' soil loss and closure 60% (SEFT assumptions). Thirty percent of the soil kept in place would have reached drains and ponds, at 1.4 t per m³: the silt kept out of waterbodies, which links forests to the desilting works of Section 3.3. Storm runoff uses TR-55 curve numbers for soil group B (USDA, 1986): woods fall from 66 (poor) through 60 (fair) to 55 (good) as condition rises, from brush (67) and bare soil (86) below; a commons moves from poor pasture (79) to fair (69) under rotation or good (61) under closure. Daily rain on a wet day is taken as exponential with the micro-watershed's mean, and runoff is summed over the wet days. The runoff reduced is not counted as recharge: forest soils take in water about three times faster than cropland (20 against 7 mm/h in the Central Indian Highlands), but trees also use more water, and evidence that forests raise dry-season flows is rare.
+
+**Condition-weighted hectares.** The patch area × the rise in condition is a habitat and biodiversity proxy.
+
+**Money value of ecosystem services.** A separate range, never added to income: carbon (sequestered and fire emissions avoided, plantations included) at the $7–24 per tonne of nature-based carbon credits in 2025; silt kept out at ₹50–150 per m³ of desilting (SEFT assumption until MGNREGA or ATECF costs are used); forage at ₹4.2–9.6 per kg; and other regulating and cultural services by benefit transfer at $204–2,296 per condition-weighted hectare per year (Ninan & Kontoleon, 2016), at ₹88 per dollar. The range overlaps with the income figures by design and is for comparison only.
+
+Households are the form's estimated number of beneficiary households, otherwise 5 per hectare (KPI calculator). Fire lines and fencing have lengths but no area and are recorded, not quantified. Forest works are common-pool benefits.
 
 ### 3.7 Livelihoods
 
@@ -157,11 +177,11 @@ Landless households cannot benefit from protective irrigation on land they do no
 | P-1 | Mango and guava orchard (120 saplings) | – | – | – | 1 | – | 24.5 |
 | P-2 | Teak, bamboo and neem block (600 saplings) | – | – | – | – | – | 60.7 |
 | X-1 | Diversion drain | not quantified | | | | | |
-| F-1 | Forest patch: ANR 18 ha, fire protection 25 ha, NTFP 10 ha | 25 ha | – | – | 70 (form) | 337,500 | 1,000 |
-| F-2 | Grazing management, 8 ha (from 2027) | 8 ha | – | – | 40 | 80,000 | 120 |
+| F-1 | Forest patch: ANR 18 ha, fire protection 25 ha, NTFP 10 ha (mahua flowers, 300 kg sal seed, collective marketing) | 25 ha, dry deciduous, condition 0.33 → 0.49 | – | – | 70 (form) | 82,262 | 1,138 |
+| F-2 | Grazing management, 8 ha, rotational (from 2027) | 8 ha commons, condition 0.10 | – | – | 40 | 21,804 (4.4 t forage) | 82 |
 | L-1, L-2 | Kitchen-garden cluster (0.5 acre, 15 members); fisheries demand | – | – | – | 15, 1 | – | – |
 
-The village plan projects 5,637 m³ of increased recharge and 13.7 ha of drought protection in its first year (39,432 m³ over ten years), 33 ha of forest and commons under protection, 145 households, and ₹4.6 lakh of income in the first year (₹50 lakh over ten years). Carbon reaches 1,191 t CO₂ over the ten calendar years 2026–2035, most of it from the forest patch; the village totals count only the years of works that start in 2027 that fall inside that window, so they are less than the sum of the per-work ten-year figures. The existing structures of the MWS already hold about 8% of its annual runoff and the plan adds 2%, well below the 70% cap for alluvium. On demands the equity index is 0.86: ST households (41% of households) raise 51% of the demands, while SC, OBC and General households are below their shares (0.91, 0.82 and 0.72). On benefits it is 0.70: the forest patch, whose income goes to Pahartola, an ST settlement, lifts the ST share of benefits to 65% and lowers the others' (SC 0.61, OBC 0.60, General 0.58). The landless (24% of households) receive 27% of the benefits (representation 1.15), because forest and common-pool works reach them; landless and marginal households receive 72%. Four of the six individual demands are from women.
+The village plan projects 5,637 m³ of increased recharge and 13.7 ha of drought protection in its first year (39,432 m³ over ten years), 33 ha of forest and commons under protection, 145 households, and ₹2.0 lakh of income in the first year (₹23.7 lakh over ten years, ₹12.3 lakh of it NTFP and ₹2.0 lakh fodder). Carbon reaches 1,295 t CO₂ over the ten calendar years 2026–2035, most of it from the forest patch; the village totals count only the years of works that start in 2027 that fall inside that window. The forest patch starts at a condition of 0.33 (the micro-watershed is 10% tree/forest and 2% shrub/scrub in the CoRE Stack land cover) and reaches 0.49 after ten years; the grazing commons starts at 0.10. Together they keep 190 t of soil in place (41 m³ of silt out of waterbodies) and reduce storm runoff by 20,656 m³ over ten years, most of it on the commons; there are no fire detections in this micro-watershed, so no fire emissions are avoided. The money value of the ecosystem services is ₹13.6 lakh to ₹75.3 lakh over ten years, a separate range. Women are credited with ₹8.6 lakh of the NTFP income (70%). The existing structures of the MWS already hold about 8% of its annual runoff and the plan adds 2%, well below the 70% cap for alluvium. On demands the equity index is 0.86: ST households (41% of households) raise 51% of the demands, while SC, OBC and General households are below their shares (0.91, 0.82 and 0.72). On benefits it is 0.73: the forest patch, whose income goes to Pahartola, an ST settlement, lifts the ST share of benefits to 62% and lowers the others' (SC 0.73, OBC 0.64, General 0.54). The landless (24% of households) receive 25% of the benefits (representation 1.06); landless and marginal households receive 71%. Four of the six individual demands are from women.
 
 ## 5 Constants
 
@@ -272,23 +292,65 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 
 | Constant | Value | Basis | Source |
 |---|---|---|---|
-| Carbon in protected or restored forest (`forest_tco2_ha`) | 4 t CO₂ per ha per year | Programme choice | KPI calculator |
-| Carbon in restored grassland (`grassland_tco2_ha`) | 1.5 t CO₂ per ha per year | Programme choice | KPI calculator |
-| Income from protected forest or commons (`forest_income_ha`) | 12500 ₹ per ha per year | Programme choice | KPI calculator |
-| Income from NTFP management (`ntfp_income_ha`) | 15000 ₹ per ha per year | Programme choice | KPI calculator |
-| Income from grazing land (`grazing_income_ha`) | 10000 ₹ per ha per year | Programme choice | KPI calculator |
+| Carbon fraction of biomass (`c_fraction`) | 0.47 t C per t dry matter | Official norm | IPCC 2006 |
+| Starting stock: dense forest (`cond_dense`) | 0.9 share of reference stock | SEFT assumption | – |
+| Starting stock: moderately dense forest (`cond_moderate`) | 0.56 share of reference stock | From data | ISFR 2019 strata (Andaman) |
+| Starting stock: open forest (`cond_open`) | 0.25 share of reference stock | From data | ISFR 2019 strata (Andaman) |
+| Starting stock: CoRE Stack tree/forest land cover (`cond_tree`) | 0.4 share of reference stock | SEFT assumption | – |
+| Starting stock: shrub/scrub land cover (`cond_scrub`) | 0.1 share of reference stock | SEFT assumption | – |
+| Starting stock: barren land cover (`cond_barren`) | 0.02 share of reference stock | SEFT assumption | – |
+| Starting stock without land cover (`cond_default`) | 0.25 share of reference stock | SEFT assumption | – |
+| Recovery under active restoration (`rec_restoration`) | 1 share of the growth rate | SEFT assumption | IPCC 2006 |
+| Recovery under protection only (`rec_protection`) | 0.5 share of the growth rate | SEFT assumption | – |
+| Recovery under managed use (`rec_use`) | 0.25 share of the growth rate | SEFT assumption | – |
+| Area burnt per fire detection (`fire_ha_per_detection`) | 25 ha per detection | SEFT assumption | – |
+| Biomass burnt per hectare of fire (`fire_fuel_t_ha`) | 17.56 t dry matter per ha | Literature | Kumaun fire biomass (2024) |
+| Fires avoided by fire management (`fire_prevention_effect`) | 0.5 share | SEFT assumption | – |
+| Soil carbon gain under improved grazing (`grass_soc_tc_ha`) | 0.28 t C per ha per year | Literature | Conant et al. 2017; FAO RECSOIL compendium |
+| Forage under open grazing, arid (<500 mm) (`forage_arid`) | 0.63 t dry matter per ha per year | Literature | Arid pasture productivity (Indian Farming) |
+| Forage under open grazing, semi-arid (500-1000 mm) (`forage_semiarid`) | 2.37 t dry matter per ha per year | Literature | Mahanta et al. 2012 |
+| Forage under open grazing, humid (>1000 mm) (`forage_humid`) | 3.3 t dry matter per ha per year | Literature | Lele and Hegde 1997 |
+| Forage under rotational or deferred grazing (`graze_rotational`) | 1.23 times open grazing | Literature | Mahanta et al. 2012 |
+| Forage under protection with cut-and-carry (`graze_protected`) | 2.5 times open grazing | Literature | Arid pasture productivity (Indian Farming) |
+| Value of dry fodder (`fodder_price`) | 5 ₹ per kg dry matter | SEFT assumption | Dry fodder mandi prices 2024 |
+| Price gain from collective marketing of NTFP (`ntfp_premium_collective`) | 0.64 share of the base price | Literature | World Bank 2022, mahua |
+| Most NTFP yield can grow with recovery (`ntfp_stock_cap`) | 2 times the starting yield | SEFT assumption | – |
+| Women's share of NTFP benefits (`women_ntfp_share`) | 0.7 share of NTFP income | Literature | Mongabay 2026, NTFP |
+| Soil loss under forest (`eros_forest`) | 1.07 t per ha per year | Literature | Malaprabha soil loss |
+| Soil loss under shrubs (`eros_scrub`) | 3.37 t per ha per year | Literature | Malaprabha soil loss |
+| Soil loss on barren land (`eros_barren`) | 16.35 t per ha per year | SEFT assumption | Dhruvanarayana and Ram Babu 1983 |
+| Soil loss avoided by rotational grazing (`eros_graze_rotational`) | 0.3 share of soil loss avoided | SEFT assumption | – |
+| Soil loss avoided by protection with cut-and-carry (`eros_graze_protected`) | 0.6 share of soil loss avoided | SEFT assumption | – |
+| Sediment delivery ratio (`sediment_delivery`) | 0.3 share of soil loss | SEFT assumption | – |
+| Bulk density of deposited silt (`sediment_density`) | 1.4 t per m³ | SEFT assumption | – |
+| Soil group for curve numbers (`hsg_b`) | B hydrologic soil group | SEFT assumption | USDA TR-55 |
 | Households per hectare of forest (`hh_per_forest_ha`) | 5 households per ha | Programme choice | KPI calculator |
+| NTFP income without product details (`ntfp_income_ha`) | 15000 ₹ per ha per year | Programme choice | KPI calculator |
+
+**Money ranges of ecosystem services**
+
+| Constant | Value | Basis | Source |
+|---|---|---|---|
+| Exchange rate (`usd_inr`) | 88 ₹ per US$ | SEFT assumption | – |
+| Carbon value, low (`carbon_price_low`) | 7 US$ per t CO₂ | Literature | Carbon credit prices 2025 |
+| Carbon value, high (`carbon_price_high`) | 24 US$ per t CO₂ | Literature | Carbon credit prices 2025 |
+| Cost of removing silt, low (`silt_cost_low`) | 50 ₹ per m³ | SEFT assumption | – |
+| Cost of removing silt, high (`silt_cost_high`) | 150 ₹ per m³ | SEFT assumption | – |
+| Fodder value, low (`fodder_price_low`) | 4.2 ₹ per kg dry matter | From data | Dry fodder mandi prices 2024 |
+| Fodder value, high (`fodder_price_high`) | 9.6 ₹ per kg dry matter | From data | Dry fodder mandi prices 2024 |
+| Other forest services, low (`es_other_low`) | 204 US$ per condition-weighted ha per year | Literature | Ninan and Kontoleon 2016 |
+| Other forest services, high (`es_other_high`) | 2296 US$ per condition-weighted ha per year | Literature | Ninan and Kontoleon 2016 |
 
 *Table 4. Plantation species: planting density (trees/ha), mean kg C per tree per year to maturity, years to 90% of the stock.* Mango 100, 11, 12; Guava 278, 7.5, 8; Cashew 175, 10, 10; Tamarind 100, 12, 15; Mahua 100, 12, 15; Teak 1,100, 2.7, 12; Neem 400, 5, 12; Subabul 2,500, 1.6, 5; Bamboo 400 clumps, 8, 6; Moringa 1,100, 1.5, 4; Banana not counted (herbaceous); Other 400, 5, 12.
 
 ## 6 Limitations and next steps
 
-- **Assumptions to replace with field evidence.** Thirty-four of the 62 constants are SEFT assumptions; the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most. The ex-post methodology, with primary data collection, should calibrate them.
+- **Assumptions to replace with field evidence.** Fifty-five of the 99 constants are SEFT assumptions; for water the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most, and for forests the recovery factors, the starting condition of the CoRE Stack tree/forest class, the area per fire detection and the sediment delivery ratio. The ex-post methodology, with primary data collection, should calibrate them.
 - **Missing inputs.** Several dimensions are missing from the forms (lengths of channels, drains, rock-fill dams and canals; spacing or area of bunds and trenches), the desilting volume is not recorded, and three recharge structures are missing from the XLSForm. The requests are in `docs/commons_connect_requests.md`.
 - **No demand side.** Reduced withdrawal needs a demand-side work form: type of change, area per season, crop before and after, water source, irrigations before and after, adopters (request Q4).
 - **Additivity.** Areas, households and income are summed. Two works serving the same field are counted twice; zones of influence of new structures would allow a union.
-- **Income.** The KPI calculator's conversion credits both water and protected area and has no fruit or timber income; plantation income is not projected. Forest income uses the calculator's per-hectare averages.
-- **Forests and livelihoods.** Forest carbon and income are flat per-hectare rates with no growth or degradation curve, and the forest form is still a Word draft. Livelihood works are counted as activities only, because the form records no quantities.
+- **Income.** The KPI calculator's conversion credits both water and protected area and has no fruit or timber income; plantation income is not projected. Forest income is NTFP and fodder only; pure protection earns no income, only services in the money range.
+- **Forests and commons.** The starting condition comes from the micro-watershed's land-cover mix, not the patch's own pixels; the CoRE Stack canopy density and height layers, or a condition question on the form, would replace it. The IPCC reference stocks are above India's inventory values; avoided degradation (the tree-cover loss the CoRE Stack records) is flagged but not credited; forest soil carbon and fuelwood are not projected; NTFP yields per tree exist only for mahua and tamarind; the money range relies on benefit transfer from one protected area. The forest form is still a Word draft. Livelihood works are counted as activities only, because the form records no quantities.
 - **Equity.** Caste shares of beneficiaries are inferred from their settlement; individual demands are attributed to their settlement's composition, not to the beneficiary's household.
 
 ## References
@@ -296,6 +358,8 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 Alam, M. F., McClain, M. E., Sikka, A., Daniel, D., & Pande, S. (2022). Benefits, equity, and sustainability of community rainwater harvesting structures: An assessment based on farm scale social survey. *Frontiers in Environmental Science, 10*, 1043896. https://doi.org/10.3389/fenvs.2022.1043896
 
 BAIF Development Research Foundation. (n.d.). *Wadi (agri-horti-forestry) model*. Described in LEISA India and the MoEFCC SLEM best-practice flyer on the wadi system. https://www.leisaindia.org/?p=4985
+
+Calder, I., et al. (2005). *Forest and water policies: The need to reconcile public and science perceptions* (Final technical report R8171, DFID Forestry Research Programme). https://assets.publishing.service.gov.uk/media/57a08c31ed915d622c0011ad/R8171_FTR.pdf
 
 Central Ground Water Board. (2007). *Manual on artificial recharge of ground water*. Ministry of Water Resources, Government of India.
 
@@ -305,7 +369,11 @@ Central Ground Water Board. (2020). *Master plan for artificial recharge to grou
 
 Central Ground Water Board. (n.d.). *Detailed guidelines for implementing the Ground Water Resource Estimation Methodology 2015*. Ministry of Water Resources, Government of India. https://cgwb.gov.in/cgwbpnm/public/uploads/documents/16871635141564318654file.pdf
 
+Champion, H. G., & Seth, S. K. (1968). *A revised survey of the forest types of India*. Manager of Publications.
+
 Coleman, E. A., Schultz, B., Ramprasad, V., Fischer, H., Rana, P., Filippi, A. M., Güneralp, B., Ma, A., Rodriguez Solorzano, C., Guleria, V., Rana, R., & Fleischman, F. (2021). Limited effects of tree planting on forest canopy cover and rural livelihoods in Northern India. *Nature Sustainability, 4*(11). https://doi.org/10.1038/s41893-021-00761-z
+
+Conant, R. T., Cerri, C. E. P., Osborne, B. B., & Paustian, K. (2017). Grassland management impacts on soil carbon stocks: A new synthesis. *Ecological Applications, 27*(2), 662–668. https://doi.org/10.1002/eap.1473
 
 CoRE Stack / ACT4D. (2026). *Stewardship sustainability: KPIs and milestones (KPI calculator)* [Unpublished worksheet].
 
@@ -313,7 +381,13 @@ Dashora, Y., Dillon, P., Maheshwari, B., et al. (2018). A simple method using fa
 
 Dashora, Y., Dillon, P., Maheshwari, B., et al. (2019). Hydrologic and cost benefit analysis at local scale of streambed recharge structures in Rajasthan (India) and their value for securing irrigation water supplies. *Hydrogeology Journal, 27*, 1889–1909. https://doi.org/10.1007/s10040-019-01951-y
 
+Dhruvanarayana, V. V. N., & Ram Babu. (1983). Estimation of soil erosion in India. *Journal of Irrigation and Drainage Engineering, 109*(4), 419–434.
+
 Dhyani, S. K., Ram, A., & Dev, I. (2016). Potential of agroforestry systems in carbon sequestration in India. *Indian Journal of Agricultural Sciences, 86*(9), 1103–1112.
+
+FAO. (2021). *Recarbonizing global soils: A technical manual of recommended management practices, Vol. 3* (Practice 34: improved pasture management). https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1137235/1/v3-cap34.pdf
+
+Forest Survey of India. (2019, 2021, 2023). *India state of forest report*. FSI.
 
 Glendenning, C. J., van Ogtrop, F. F., Mishra, A. K., & Vervoort, R. W. (2012). Balancing watershed and local scale impacts of rain water harvesting in India: A review. *Agricultural Water Management, 107*, 1–13.
 
@@ -325,7 +399,19 @@ IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Vol
 
 Kaur, R., Bansal, K., Garg, D., Sardana, R., Vishnubhatla, S., Agrawal, S., Kumari, S., Singla, P., & Seth, A. (2024). Assessing the impact of farm ponds on agricultural productivity in Northern India. In *Proceedings of the ACM SIGCAS/SIGCHI Conference on Computing and Sustainable Societies (COMPASS '24)*. https://doi.org/10.1145/3674829.3675085
 
+Kumar, R., Kumar, J., & Siddiqui, M. H. (2018). Studies on production and collection aspects of Mahua (*Madhuca latifolia*) in Jharkhand. *Journal of Pharmacognosy and Phytochemistry, 7*(1S). https://phytojournal.com/archives/2018/vol7issue1S/PartAF/SP-7-1-634-816.pdf
+
+Lele, S., & Hegde, G. T. (1997). Potential herblayer production and grazing effects in anthropogenic savanna-grasslands in the moist tropical forests of the Western Ghats of India. *Tropical Grasslands, 31*(6), 574–587.
+
+Mahanta, S. K., Pailan, G. H., & Verma, N. C. (2012). Nutritional status of herbage and goats under different grazing management practices on semi-arid rangeland vegetation. *Indian Journal of Animal Sciences, 82*(9). https://doi.org/10.56093/ijans.v82i9.23664
+
+Ministry of Tribal Affairs. (2024). *List of minor forest produce with notified minimum support price under PMJVM* (Lok Sabha unstarred question 1701, Annexure 1). https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/aug/doc202481362301.pdf
+
+Mongabay. (2026, October). How Indian communities earn a living from more than forest timber. https://news.mongabay.com/2026/10/how-indian-communities-earn-a-living-from-more-than-forest-timber/
+
 NABARD. (n.d.). *Model profile for 1.0 ha cashew cultivation*. https://agritech.tnau.ac.in/banking/nabard_pdf/Plantation%20and%20Horticulture/2.%20Cashewnut_Cultivation.pdf
+
+Ninan, K. N., & Kontoleon, A. (2016). Valuing forest ecosystem services and disservices: Case study of a protected area in India. *Ecosystem Services, 20*, 1–14.
 
 Oweis, T., & Hachum, A. (2006). Water harvesting and supplemental irrigation for improved water productivity of dry farming systems in West Asia and North Africa. *Agricultural Water Management, 80*(1–3), 57–73. https://doi.org/10.1016/j.agwat.2005.07.004
 
@@ -340,3 +426,9 @@ Richards, F. J. (1959). A flexible growth function for empirical use. *Journal o
 Singh, M. K., Yadav, S. K., Rajput, B. S., & Sharma, P. (2024). Carbon storage and economic efficiency of fruit-based systems in semi-arid region: A symbiotic approach for sustainable agriculture and climate resilience. *Carbon Research, 3*, 33. https://doi.org/10.1007/s44246-024-00114-3
 
 Singh, T., Gujar, S., Kaur, R., & Seth, A. (2026). *Use of satellite data for impact assessment of desilting interventions in waterbodies* [Manuscript]. IIT Delhi and Plaksha University.
+
+Sylvera. (2026). *State of carbon credits 2025* (reported by Carbon Herald, January 2026). https://carbonherald.com/carbon-credit-market-tilts-toward-quality-as-prices-rise-despite-lower-volumes-sylvera-says/
+
+USDA Soil Conservation Service. (1986). *Urban hydrology for small watersheds* (Technical Release 55, 2nd ed.).
+
+World Bank. (2022, December 7). *Preventing forest fires: One flower at a time*. https://www.worldbank.org/en/news/feature/2022/12/07/preventing-forest-fires-one-flower-at-a-time

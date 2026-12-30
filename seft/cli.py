@@ -359,7 +359,7 @@ def cmd_fieldsheet(a):
           + (f", {r['left_out']} lower-priority left out" if r['left_out'] else '')
           + (f", {r['community']} of {r['community_must_ask']} must-ask community questions" if r['community_must_ask'] else ''))
 
-def cmd_project(a):
+def cmd_crude_projection(a):
     import core_seft, json, csv
     from .util import data_root
     from .impact.projection import summary_lines, works_rows
@@ -371,7 +371,7 @@ def cmd_project(a):
     district = a.district or (None if isinstance(doc, list) else doc.get('district'))
     weights = {k: float(v) for k, v in (x.split('=') for x in a.weights.split(','))} if a.weights else (None if isinstance(doc, list) else doc.get('weights') or None)
     horizon = a.horizon or (None if isinstance(doc, list) else doc.get('horizon'))
-    r = core_seft.project(works, settlements, state=state, district=district, horizon=horizon, weights=weights,
+    r = core_seft.crude_projection(works, settlements, state=state, district=district, horizon=horizon, weights=weights,
                           fetch=not a.no_fetch)
     out = a.out or 'projection.json'
     with open(out, 'w', encoding='utf-8') as f: json.dump(r, f, indent=1, ensure_ascii=False)
@@ -536,7 +536,7 @@ def main(argv=None):
     p.add_argument('--no-community', action='store_true',
                    help='leave out the must-ask community questions (by default added where they fit without a new page)')
     p.add_argument('--no-fetch', action='store_true', help='use cached data only')
-    p = sub.add_parser('project', help='impact projection of Commons Connect works: recharge, drought-protected area, income, carbon, equity')
+    p = sub.add_parser('crude_projection', help='impact projection of Commons Connect works: recharge, drought-protected area, income, carbon, equity')
     p.add_argument('--works', required=True, help='JSON: a list of works, or {"works": [...], "settlements": [...], "state", "district"}')
     p.add_argument('--settlements', help='JSON list of settlements (settlement form) for the equity index')
     p.add_argument('--state'); p.add_argument('--district')
@@ -623,7 +623,7 @@ def main(argv=None):
     elif a.cmd == 'run': cmd_run(a)
     elif a.cmd == 'groundtruth': cmd_groundtruth(a)
     elif a.cmd == 'fieldsheet': cmd_fieldsheet(a)
-    elif a.cmd == 'project': cmd_project(a)
+    elif a.cmd == 'crude_projection': cmd_crude_projection(a)
     elif a.cmd == 'wb-add': cmd_add(a)
     elif a.cmd == 'wb-fetch': cmd_wb_fetch(a)
     elif a.cmd == 'wb-audit': cmd_wb_audit(a)

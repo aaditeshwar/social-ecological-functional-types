@@ -1,6 +1,6 @@
 {
  "_about": "References cited by the impact assessment (knowledge/impact/settings.json, farmponds.json and the atlas's Impact assessment tab). Each entry: id, short (how it is cited in text), citation, url (a public copy where one exists), doi where known, and what it is used for.",
- "version": "0.2.0",
+ "version": "0.3.0",
  "references": [
   {
    "id": "singh2026desilting",
@@ -237,7 +237,7 @@
    "citation": "IPCC (2006). 2006 IPCC Guidelines for National Greenhouse Gas Inventories, Volume 4: Agriculture, Forestry and Other Land Use (2019 Refinement).",
    "url": "https://www.ipcc-nggip.iges.or.jp/public/2019rf/vol4.html",
    "public": true,
-   "used_for": "Impact projection: carbon to CO₂ (44/12)."
+   "used_for": "Impact projection: carbon to CO₂ (44/12). Forest reference stocks (Table 4.7), Tier 1 growth (Tables 4.9, 4.12), root-to-shoot ratios (Table 4.4), carbon fraction (Table 4.3)."
   },
   {
    "id": "coleman2021",
@@ -288,6 +288,198 @@
    "url": null,
    "public": false,
    "used_for": "Impact projection: 400 mm of water per hectare for rabi; base income ₹10,000 per acre; 25% income gain from drought protection; 2.5 acres per hectare and per household."
+  },
+  {
+   "id": "isfr2019_strata",
+   "short": "ISFR 2019 strata (Andaman)",
+   "citation": "Forest Survey of India. India State of Forest Report 2019: forest carbon by type and density stratum (tropical moist deciduous VDF, MDF and OF, Andaman and Nicobar Islands), as tabulated in IJARCCE 11(3), 2022.",
+   "url": "https://ijarcce.com/wp-content/uploads/2022/04/IJARCCE.2022.11336.pdf",
+   "public": true,
+   "used_for": "Impact projection: starting stock of moderately dense and open forest relative to very dense forest."
+  },
+  {
+   "id": "isfr2021",
+   "short": "ISFR 2021",
+   "citation": "Forest Survey of India. India State of Forest Report 2021. Dehradun: FSI, 2021.",
+   "url": "https://fsi.nic.in/forest-report-2021-details",
+   "public": true,
+   "used_for": "Impact projection: soil organic carbon is the largest forest carbon pool (56%)."
+  },
+  {
+   "id": "isfr2023",
+   "short": "ISFR 2023",
+   "citation": "Forest Survey of India. India State of Forest Report 2023, Vol. 1, Table 6.4: forest type and density-wise carbon stock per hectare.",
+   "url": "https://fsi.nic.in/forest-report-2023-details",
+   "public": true,
+   "used_for": "Impact projection: Indian cross-check of reference stocks (very dense dry deciduous forest 35.8 t C/ha above ground)."
+  },
+  {
+   "id": "champion_seth1968",
+   "short": "Champion and Seth 1968",
+   "citation": "Champion HG, Seth SK. A Revised Survey of the Forest Types of India. Delhi: Manager of Publications, 1968.",
+   "url": "",
+   "public": true,
+   "used_for": "Impact projection: forest type groups (the rainfall bands are a SEFT simplification)."
+  },
+  {
+   "id": "kumaun_fire2024",
+   "short": "Kumaun fire biomass (2024)",
+   "citation": "Estimation of burnt above-ground biomass in the forests of Kumaun, Uttarakhand, from satellite data and machine learning. Fire Ecology 20 (2024), article s42408-024-00293-9.",
+   "url": "https://link.springer.com/article/10.1186/s42408-024-00293-9",
+   "public": true,
+   "used_for": "Impact projection: biomass burnt per hectare of forest fire (17.56 t/ha)."
+  },
+  {
+   "id": "conant2017",
+   "short": "Conant et al. 2017",
+   "citation": "Conant RT, Cerri CEP, Osborne BB, Paustian K. Grassland management impacts on soil carbon stocks: a new synthesis. Ecological Applications 27(2): 662-668, 2017.",
+   "url": "https://doi.org/10.1002/eap.1473",
+   "public": true,
+   "used_for": "Impact projection: soil carbon gain under improved grazing."
+  },
+  {
+   "id": "fao_recsoil2021",
+   "short": "FAO RECSOIL compendium",
+   "citation": "FAO. Recarbonizing global soils: a technical manual of recommended management practices, Vol. 3 (Cropland, grassland, integrated systems), practice 34: improved pasture management. Rome, 2021.",
+   "url": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1137235/1/v3-cap34.pdf",
+   "public": true,
+   "used_for": "Impact projection: range of soil carbon gain (0.2-0.5 t C/ha/yr) at moderate use."
+  },
+  {
+   "id": "icar_arid_pasture",
+   "short": "Arid pasture productivity (Indian Farming)",
+   "citation": "Rangeland productivity and its improvement in arid Rajasthan. Indian Farming (ICAR), article 84428.",
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/84428/34738/215669",
+   "public": true,
+   "used_for": "Impact projection: forage under open grazing and protected cut-and-carry in arid zones."
+  },
+  {
+   "id": "mahanta2012",
+   "short": "Mahanta et al. 2012",
+   "citation": "Mahanta SK, Pailan GH, Verma NC. Nutritional status of herbage and goats under different grazing management practices on semi-arid rangeland vegetation. Indian Journal of Animal Sciences 82(9), 2012.",
+   "url": "https://doi.org/10.56093/ijans.v82i9.23664",
+   "public": true,
+   "used_for": "Impact projection: herbage mass under continuous, rotational and deferred rotational grazing."
+  },
+  {
+   "id": "lele1997",
+   "short": "Lele and Hegde 1997",
+   "citation": "Lele S, Hegde GT. Potential herblayer production and grazing effects in anthropogenic savanna-grasslands in the moist tropical forests of the Western Ghats of India. Tropical Grasslands 31(6): 574-587, 1997.",
+   "url": "https://eprints.iisc.ac.in/38360/",
+   "public": true,
+   "used_for": "Impact projection: forage in humid zones."
+  },
+  {
+   "id": "napanta_fodder2024",
+   "short": "Dry fodder mandi prices 2024",
+   "citation": "NaPanta, AMC mandi prices of dry fodder, Haryana, 2024 (₹420-980 per quintal across the year).",
+   "url": "https://www.napanta.com/agri-commodity-prices/haryana/dry-fodder/17-Oct-2024/",
+   "public": true,
+   "used_for": "Impact projection: value of fodder and its range."
+  },
+  {
+   "id": "worldbank_mahua2022",
+   "short": "World Bank 2022, mahua",
+   "citation": "World Bank. Preventing forest fires: one flower at a time. Feature story, 7 December 2022.",
+   "url": "https://www.worldbank.org/en/news/feature/2022/12/07/preventing-forest-fires-one-flower-at-a-time",
+   "public": true,
+   "used_for": "Impact projection: collective-marketing price of mahua flowers and the state support price."
+  },
+  {
+   "id": "kumar2018_mahua",
+   "short": "Kumar et al. 2018",
+   "citation": "Kumar R, Kumar J, Siddiqui MH. Studies on production and collection aspects of Mahua (Madhuca latifolia) in Jharkhand. Journal of Pharmacognosy and Phytochemistry 7(1S), 2018.",
+   "url": "https://phytojournal.com/archives/2018/vol7issue1S/PartAF/SP-7-1-634-816.pdf",
+   "public": true,
+   "used_for": "Impact projection: mahua flowers and seed collected per tree."
+  },
+  {
+   "id": "msp_mfp2024",
+   "short": "MSP for minor forest produce",
+   "citation": "Ministry of Tribal Affairs. List of minor forest produce with notified minimum support prices under PMJVM. Lok Sabha reply, 1 August 2024 (Annexure 1).",
+   "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/aug/doc202481362301.pdf",
+   "public": true,
+   "used_for": "Impact projection: NTFP prices."
+  },
+  {
+   "id": "tendu_rates",
+   "short": "Tendu collection rates",
+   "citation": "Collection rates of tendu leaves per standard bag: ₹4,000 in Madhya Pradesh (Business Standard, December 2023) and ₹5,500 in Chhattisgarh (Daily Pioneer, 2024).",
+   "url": "https://business-standard.com/india-news/tendu-leaf-collection-rates-raised-to-rs-4-000-a-bag-in-madhya-pradesh-123121500747_1.html",
+   "public": true,
+   "used_for": "Impact projection: tendu value."
+  },
+  {
+   "id": "tamarind_yield",
+   "short": "Tamarind yield (Indian Horticulture)",
+   "citation": "Tamarind: a promising tree crop. Indian Horticulture (ICAR), article 114620: an established tree yields 50-100 kg of collectable fruit.",
+   "url": "https://epubs.icar.org.in/index.php/IndHort/article/download/114620/44687/473228",
+   "public": true,
+   "used_for": "Impact projection: tamarind yield per tree."
+  },
+  {
+   "id": "mongabay_ntfp2026",
+   "short": "Mongabay 2026, NTFP",
+   "citation": "How Indian communities earn a living from more than forest timber. Mongabay, October 2026.",
+   "url": "https://news.mongabay.com/2026/10/how-indian-communities-earn-a-living-from-more-than-forest-timber/",
+   "public": true,
+   "used_for": "Impact projection: women are 60-80% of the NTFP collection workforce."
+  },
+  {
+   "id": "malaprabha_erosion",
+   "short": "Malaprabha soil loss",
+   "citation": "Soil loss by land cover in the Malaprabha sub-basin (USLE and a second method): forest 0.86-1.27, shrubs 3.37, agriculture 12.37 t/ha/yr. ISPRS / Resource and environmental monitoring proceedings.",
+   "url": "https://goobi.tib.eu/viewer/fulltext/1663668795/725",
+   "public": true,
+   "used_for": "Impact projection: soil loss under forest and shrubs."
+  },
+  {
+   "id": "dhruva1983",
+   "short": "Dhruvanarayana and Ram Babu 1983",
+   "citation": "Dhruvanarayana VVN, Ram Babu. Estimation of soil erosion in India. Journal of Irrigation and Drainage Engineering 109(4): 419-434, 1983.",
+   "url": "https://doi.org/10.1061/(ASCE)0733-9437(1983)109:4(419)",
+   "public": true,
+   "used_for": "Impact projection: national average soil loss (16.35 t/ha/yr)."
+  },
+  {
+   "id": "tr55",
+   "short": "USDA TR-55",
+   "citation": "USDA Soil Conservation Service. Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed., 1986: runoff curve numbers (Tables 2-2a to 2-2c).",
+   "url": "https://ehs.umich.edu/wp-content/uploads/2017/01/TR-55_curve_numbers.pdf",
+   "public": true,
+   "used_for": "Impact projection: curve numbers for woods, brush, pasture and bare soil."
+  },
+  {
+   "id": "carbon_prices2025",
+   "short": "Carbon credit prices 2025",
+   "citation": "Sylvera, State of Carbon Credits 2025 (via Carbon Herald, January 2026) and Sylvera Q3 2025 snapshot (via carboncredits.com): nature-based credits $7-24 per tonne; ARR $14-26.",
+   "url": "https://carbonherald.com/carbon-credit-market-tilts-toward-quality-as-prices-rise-despite-lower-volumes-sylvera-says/",
+   "public": true,
+   "used_for": "Impact projection: carbon value range."
+  },
+  {
+   "id": "ninan2016",
+   "short": "Ninan and Kontoleon 2016",
+   "citation": "Ninan KN, Kontoleon A. Valuing forest ecosystem services and disservices: case study of a protected area in India. Ecosystem Services 20: 1-14, 2016.",
+   "url": "https://www.repository.cam.ac.uk/bitstream/1810/256298/1/Ninan_et_al-2016-Ecosystem_Services-AM.pdf",
+   "public": true,
+   "used_for": "Impact projection: benefit transfer for other forest services (US$204-2,296 per ha per year)."
+  },
+  {
+   "id": "krishnaswamy_cih2021",
+   "short": "Central India Highlands 2021",
+   "citation": "India's commitments to increase tree and forest cover: consequences for water supply and agriculture production within the Central Indian Highlands. Water 13(7): 959, 2021.",
+   "url": "https://www.mdpi.com/2073-4441/13/7/959",
+   "public": true,
+   "used_for": "Impact projection: infiltration under forest and cropland; infiltration-evapotranspiration trade-off."
+  },
+  {
+   "id": "calder_dfid",
+   "short": "DFID forests and water (Calder)",
+   "citation": "Calder I et al. Forest and water policies: final technical report R8171, DFID Forestry Research Programme (Calder, Blue Revolution, 2005, quoted).",
+   "url": "https://assets.publishing.service.gov.uk/media/57a08c31ed915d622c0011ad/R8171_FTR.pdf",
+   "public": true,
+   "used_for": "Impact projection: evidence for forests raising dry-season flows is rare."
   }
  ]
 }

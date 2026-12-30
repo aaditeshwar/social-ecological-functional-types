@@ -1,6 +1,6 @@
 {
- "_about": "Impact projection of Commons Connect works: crude per-site estimates of recharge, drought-protected area, households, income and carbon (plantations, forests and commons), summed by village, with a runoff-cap check per micro-watershed and a caste-based equity index. Read by seft/impact/projection.py (seft.cli project, core_seft Session.project). Every constant gives its value, unit, basis (norm, literature, empirical, programme choice, definition or SEFT assumption) and sources (knowledge/impact/references.json, knowledge/sources.json). Expressions use the syntax of the other knowledge files. The atlas's Commons Connect view shows all of it on the Impact projection tab; docs/report/SEFT-impact-projection.md is the addendum report.",
- "version": "0.2.0",
+ "_about": "Impact projection of Commons Connect works: crude per-site estimates of recharge, drought-protected area, households, income and carbon (plantations, forests and commons), summed by village, with a runoff-cap check per micro-watershed and a caste-based equity index. Read by seft/impact/projection.py (seft.cli crude_projection, core_seft Session.crude_projection). Every constant gives its value, unit, basis (norm, literature, empirical, programme choice, definition or SEFT assumption) and sources (knowledge/impact/references.json, knowledge/sources.json). Expressions use the syntax of the other knowledge files. The atlas's Commons Connect view shows all of it on the Impact projection tab; docs/report/SEFT-impact-projection.md is the addendum report.",
+ "version": "0.3.0",
  "layer": "Ex-ante, outcome layer: projections of what the works should deliver, not measured changes. Additionality (comparison with untreated places) and ex-post assessment are separate modules.",
  "metrics": [
   {
@@ -37,7 +37,67 @@
    "id": "carbon_tco2",
    "label": "Carbon sequestered",
    "unit": "t CO₂/yr",
-   "about": "Plantations: surviving trees × species rate × growth curve × 44/12."
+   "about": "Plantations: surviving trees × species rate × growth curve × 44/12. Forests: growth of above- and below-ground biomass towards the forest type's reference stock, plus soil carbon under grazing management."
+  },
+  {
+   "id": "fire_avoided_tco2",
+   "label": "Fire emissions avoided",
+   "unit": "t CO₂/yr",
+   "about": "Fire management: burnt share (CoRE Stack fire detections) × biomass burnt per hectare × fires prevented. Gross: litter burnt also regrows, so it is reported apart from sequestration."
+  },
+  {
+   "id": "erosion_avoided_t",
+   "label": "Soil loss avoided",
+   "unit": "t/yr",
+   "about": "Patch area × (soil loss at the starting condition − soil loss now)."
+  },
+  {
+   "id": "sediment_m3",
+   "label": "Silt kept out of waterbodies",
+   "unit": "m³/yr",
+   "about": "Soil loss avoided × sediment delivery ratio ÷ bulk density: the volume that would otherwise settle in drains and ponds."
+  },
+  {
+   "id": "runoff_reduced_m3",
+   "label": "Storm runoff reduced",
+   "unit": "m³/yr",
+   "about": "Curve-number storm runoff at the starting condition minus now. Not counted as recharge: forests also use more water (see the statement)."
+  },
+  {
+   "id": "forage_t",
+   "label": "Extra forage",
+   "unit": "t dry matter/yr",
+   "about": "Grazing management: area × forage under open grazing × (multiplier − 1)."
+  },
+  {
+   "id": "habitat_ha",
+   "label": "Condition-weighted hectares gained",
+   "unit": "ha",
+   "about": "Patch area × the rise in condition (stock ÷ reference stock): a biodiversity and habitat proxy."
+  },
+  {
+   "id": "ntfp_inr",
+   "label": "NTFP income gain",
+   "unit": "₹/yr",
+   "about": "Part of income_inr: NTFP value growth and collective-marketing premium."
+  },
+  {
+   "id": "fodder_inr",
+   "label": "Fodder income gain",
+   "unit": "₹/yr",
+   "about": "Part of income_inr: extra forage × fodder_price."
+  },
+  {
+   "id": "es_low_inr",
+   "label": "Ecosystem services, money value (low)",
+   "unit": "₹/yr",
+   "about": "Carbon (sequestered and fire emissions avoided) at carbon_price_low, silt kept out at silt_cost_low, forage at fodder_price_low and other forest services by benefit transfer (es_other_low). A separate range: never added to income."
+  },
+  {
+   "id": "es_high_inr",
+   "label": "Ecosystem services, money value (high)",
+   "unit": "₹/yr",
+   "about": "As es_low_inr with the high values."
   },
   {
    "id": "trees_alive",
@@ -650,58 +710,328 @@
    "sources": [],
    "group": "plantation"
   },
-  "forest_tco2_ha": {
-   "value": 4.0,
-   "unit": "t CO₂ per ha per year",
-   "label": "Carbon in protected or restored forest",
-   "about": "KPI calculator: tropical forests sequester 4-5 t CO₂ per hectare per year; the calculator takes 4, over 20 years of protection.",
-   "basis": "programme",
+  "c_fraction": {
+   "value": 0.47,
+   "unit": "t C per t dry matter",
+   "label": "Carbon fraction of biomass",
+   "about": "IPCC 2006 default carbon fraction of dry matter (Vol. 4, Table 4.3, used in its worked examples); tropical wood is 0.47-0.49.",
+   "basis": "norm",
    "sources": [
-    "kpi_calculator"
+    "ipcc2006"
    ],
    "group": "forest"
   },
-  "grassland_tco2_ha": {
-   "value": 1.5,
-   "unit": "t CO₂ per ha per year",
-   "label": "Carbon in restored grassland",
-   "about": "KPI calculator: grasslands sequester 1.5-2 t CO₂ per hectare per year; the calculator takes 1.5.",
-   "basis": "programme",
+  "cond_dense": {
+   "value": 0.9,
+   "unit": "share of reference stock",
+   "label": "Starting stock: dense forest",
+   "about": "Above-ground stock of dense, closed forest as a share of the forest type's mature (reference) stock. SEFT assumption: near the reference.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_moderate": {
+   "value": 0.56,
+   "unit": "share of reference stock",
+   "label": "Starting stock: moderately dense forest",
+   "about": "ISFR strata: moderately dense forest holds about 0.56 of the above-ground carbon per hectare of very dense forest of the same type (ISFR 2019, tropical moist deciduous, Andaman and Nicobar: 28.0 against 50.1 t C/ha).",
+   "basis": "empirical",
    "sources": [
-    "kpi_calculator"
+    "isfr2019_strata"
    ],
    "group": "forest"
   },
-  "forest_income_ha": {
-   "value": 12500,
-   "unit": "₹ per ha per year",
-   "label": "Income from protected forest or commons",
-   "about": "KPI calculator: NTFP and livestock benefits from better protection, the mean of ₹15,000 (NTFP, Odisha) and ₹10,000 (grazing land, Rajasthan). Used for forest activities other than NTFP and grazing management.",
-   "basis": "programme",
+  "cond_open": {
+   "value": 0.25,
+   "unit": "share of reference stock",
+   "label": "Starting stock: open forest",
+   "about": "ISFR strata: open forest (10-40% canopy) holds about 0.25 of the above-ground carbon per hectare of very dense forest of the same type (12.3 against 50.1 t C/ha).",
+   "basis": "empirical",
    "sources": [
-    "kpi_calculator"
+    "isfr2019_strata"
    ],
    "group": "forest"
   },
-  "ntfp_income_ha": {
-   "value": 15000,
-   "unit": "₹ per ha per year",
-   "label": "Income from NTFP management",
-   "about": "KPI calculator: NTFP in Odisha, ₹15,000 per hectare per year.",
-   "basis": "programme",
+  "cond_tree": {
+   "value": 0.4,
+   "unit": "share of reference stock",
+   "label": "Starting stock: CoRE Stack tree/forest land cover",
+   "about": "The CoRE Stack land-cover class \"tree/forest\" spans open to dense canopy; the starting stock takes the midpoint of open and moderately dense forest. SEFT assumption until canopy density is read from the CoRE Stack canopy layers or the form.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_scrub": {
+   "value": 0.1,
+   "unit": "share of reference stock",
+   "label": "Starting stock: shrub/scrub land cover",
+   "about": "Scrub (canopy below 10%, ISFR definition) holds little woody biomass. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_barren": {
+   "value": 0.02,
+   "unit": "share of reference stock",
+   "label": "Starting stock: barren land cover",
+   "about": "Barren land: almost no woody biomass. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "cond_default": {
+   "value": 0.25,
+   "unit": "share of reference stock",
+   "label": "Starting stock without land cover",
+   "about": "Used when neither the form nor the CoRE Stack land cover of the micro-watershed gives the patch's condition: open forest.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "rec_restoration": {
+   "value": 1.0,
+   "unit": "share of the growth rate",
+   "label": "Recovery under active restoration",
+   "about": "ANR, native planting, bamboo management, habitat improvement and invasive removal: the forest type's full Tier 1 growth rate.",
+   "basis": "assumption",
    "sources": [
-    "kpi_calculator"
+    "ipcc2006"
    ],
    "group": "forest"
   },
-  "grazing_income_ha": {
-   "value": 10000,
-   "unit": "₹ per ha per year",
-   "label": "Income from grazing land",
-   "about": "KPI calculator: grazing lands in Rajasthan, ₹10,000 per hectare per year.",
-   "basis": "programme",
+  "rec_protection": {
+   "value": 0.5,
+   "unit": "share of the growth rate",
+   "label": "Recovery under protection only",
+   "about": "Protection from fire, cutting and grazing, patrolling, fencing and sacred groves let the forest regenerate on its own: half the full growth rate. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "rec_use": {
+   "value": 0.25,
+   "unit": "share of the growth rate",
+   "label": "Recovery under managed use",
+   "about": "Sustainable NTFP management and grazing management inside a forest patch: a quarter of the growth rate. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "fire_ha_per_detection": {
+   "value": 25,
+   "unit": "ha per detection",
+   "label": "Area burnt per fire detection",
+   "about": "Converts the CoRE Stack fire layer (active-fire detections per year) into a burnt share of the micro-watershed. SEFT assumption between a VIIRS pixel (about 14 ha) and a MODIS pixel (about 100 ha).",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "fire_fuel_t_ha": {
+   "value": 17.56,
+   "unit": "t dry matter per ha",
+   "label": "Biomass burnt per hectare of fire",
+   "about": "Biomass burnt per hectare estimated for forest fires in Kumaun (2024).",
+   "basis": "literature",
    "sources": [
-    "kpi_calculator"
+    "kumaun_fire2024"
+   ],
+   "group": "forest"
+  },
+  "fire_prevention_effect": {
+   "value": 0.5,
+   "unit": "share",
+   "label": "Fires avoided by fire management",
+   "about": "Share of the expected burning that fire lines, watchers and community rules prevent. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "grass_soc_tc_ha": {
+   "value": 0.28,
+   "unit": "t C per ha per year",
+   "label": "Soil carbon gain under improved grazing",
+   "about": "Improved grassland management could raise soil carbon by up to 0.28 Mg C per hectare per year (Conant et al. 2017); a wider review gives 0.2-0.5 t C at moderate use.",
+   "basis": "literature",
+   "sources": [
+    "conant2017",
+    "fao_recsoil2021"
+   ],
+   "group": "forest"
+  },
+  "forage_arid": {
+   "value": 0.63,
+   "unit": "t dry matter per ha per year",
+   "label": "Forage under open grazing, arid (<500 mm)",
+   "about": "Open grazing in arid Rajasthan: 0.36-0.9 t/ha; the mean of the two ends.",
+   "basis": "literature",
+   "sources": [
+    "icar_arid_pasture"
+   ],
+   "group": "forest"
+  },
+  "forage_semiarid": {
+   "value": 2.37,
+   "unit": "t dry matter per ha per year",
+   "label": "Forage under open grazing, semi-arid (500-1000 mm)",
+   "about": "Herbage mass under continuous grazing on semi-arid rangeland at IGFRI Jhansi: 2,365 kg DM/ha.",
+   "basis": "literature",
+   "sources": [
+    "mahanta2012"
+   ],
+   "group": "forest"
+  },
+  "forage_humid": {
+   "value": 3.3,
+   "unit": "t dry matter per ha per year",
+   "label": "Forage under open grazing, humid (>1000 mm)",
+   "about": "Peak herb-layer biomass of 3.3-5.9 t/ha on favourable sites of Western Ghats savanna-grasslands; the low end, for grazed commons.",
+   "basis": "literature",
+   "sources": [
+    "lele1997"
+   ],
+   "group": "forest"
+  },
+  "graze_rotational": {
+   "value": 1.23,
+   "unit": "times open grazing",
+   "label": "Forage under rotational or deferred grazing",
+   "about": "IGFRI: herbage mass of 2,910 kg DM/ha under deferred rotational grazing against 2,365 under continuous grazing.",
+   "basis": "literature",
+   "sources": [
+    "mahanta2012"
+   ],
+   "group": "forest"
+  },
+  "graze_protected": {
+   "value": 2.5,
+   "unit": "times open grazing",
+   "label": "Forage under protection with cut-and-carry",
+   "about": "Arid Rajasthan: protected pastures under cut-and-carry yielded 1.4-2.9 t/ha against 0.36-0.9 under open grazing; improved pastures 2-3 times natural grazing land. The middle of 2-3.",
+   "basis": "literature",
+   "sources": [
+    "icar_arid_pasture"
+   ],
+   "group": "forest"
+  },
+  "fodder_price": {
+   "value": 5.0,
+   "unit": "₹ per kg dry matter",
+   "label": "Value of dry fodder",
+   "about": "Dry fodder in mandis: about ₹4.2-9.6 per kg in 2024, by season; SEFT takes ₹5 for village commons (low end, farm-gate). Range in valuation: fodder_price_low to fodder_price_high.",
+   "basis": "assumption",
+   "sources": [
+    "napanta_fodder2024"
+   ],
+   "group": "forest"
+  },
+  "ntfp_premium_collective": {
+   "value": 0.64,
+   "unit": "share of the base price",
+   "label": "Price gain from collective marketing of NTFP",
+   "about": "Collectives of mahua collectors negotiated ₹55-60 per kg against the state's ₹35 support price (World Bank, 2022): (57.5 / 35) − 1.",
+   "basis": "literature",
+   "sources": [
+    "worldbank_mahua2022"
+   ],
+   "group": "forest"
+  },
+  "ntfp_stock_cap": {
+   "value": 2.0,
+   "unit": "times the starting yield",
+   "label": "Most NTFP yield can grow with recovery",
+   "about": "NTFP yield grows with the patch's woody stock, up to this multiple of the starting yield. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "women_ntfp_share": {
+   "value": 0.7,
+   "unit": "share of NTFP income",
+   "label": "Women's share of NTFP benefits",
+   "about": "Women make up 60-80% of the NTFP collection and primary-processing workforce; SEFT credits 70% of NTFP income to women.",
+   "basis": "literature",
+   "sources": [
+    "mongabay_ntfp2026"
+   ],
+   "group": "forest"
+  },
+  "eros_forest": {
+   "value": 1.07,
+   "unit": "t per ha per year",
+   "label": "Soil loss under forest",
+   "about": "Malaprabha sub-basin: 0.86 and 1.27 t/ha/yr under forest by two methods; their mean.",
+   "basis": "literature",
+   "sources": [
+    "malaprabha_erosion"
+   ],
+   "group": "forest"
+  },
+  "eros_scrub": {
+   "value": 3.37,
+   "unit": "t per ha per year",
+   "label": "Soil loss under shrubs",
+   "about": "Malaprabha sub-basin: 3.37 t/ha/yr under shrubs.",
+   "basis": "literature",
+   "sources": [
+    "malaprabha_erosion"
+   ],
+   "group": "forest"
+  },
+  "eros_barren": {
+   "value": 16.35,
+   "unit": "t per ha per year",
+   "label": "Soil loss on barren land",
+   "about": "National average soil loss of 16.35 t/ha/yr (Dhruvanarayana and Ram Babu 1983), taken as a floor for barren and degraded land. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "dhruva1983"
+   ],
+   "group": "forest"
+  },
+  "eros_graze_rotational": {
+   "value": 0.3,
+   "unit": "share of soil loss avoided",
+   "label": "Soil loss avoided by rotational grazing",
+   "about": "SEFT assumption: better grass cover under rotation.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "eros_graze_protected": {
+   "value": 0.6,
+   "unit": "share of soil loss avoided",
+   "label": "Soil loss avoided by protection with cut-and-carry",
+   "about": "SEFT assumption: closed to grazing, grass cover recovers.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "sediment_delivery": {
+   "value": 0.3,
+   "unit": "share of soil loss",
+   "label": "Sediment delivery ratio",
+   "about": "Share of the soil eroded on the patch that reaches drains and waterbodies downstream. SEFT assumption for small catchments.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "sediment_density": {
+   "value": 1.4,
+   "unit": "t per m³",
+   "label": "Bulk density of deposited silt",
+   "about": "Converts tonnes of sediment into the volume it fills in a pond. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "forest"
+  },
+  "hsg_b": {
+   "value": "B",
+   "unit": "hydrologic soil group",
+   "label": "Soil group for curve numbers",
+   "about": "TR-55 curve numbers are taken for hydrologic soil group B (moderate infiltration) until the CoRE Stack soil layer is used.",
+   "basis": "assumption",
+   "sources": [
+    "tr55"
    ],
    "group": "forest"
   },
@@ -715,6 +1045,110 @@
     "kpi_calculator"
    ],
    "group": "forest"
+  },
+  "ntfp_income_ha": {
+   "value": 15000,
+   "unit": "₹ per ha per year",
+   "label": "NTFP income without product details",
+   "about": "KPI calculator: NTFP in Odisha, ₹15,000 per hectare per year. Used only when an NTFP activity names no products.",
+   "basis": "programme",
+   "sources": [
+    "kpi_calculator"
+   ],
+   "group": "forest"
+  },
+  "usd_inr": {
+   "value": 88.0,
+   "unit": "₹ per US$",
+   "label": "Exchange rate",
+   "about": "Converts the dollar ranges below. SEFT assumption for 2026.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "valuation"
+  },
+  "carbon_price_low": {
+   "value": 7.0,
+   "unit": "US$ per t CO₂",
+   "label": "Carbon value, low",
+   "about": "Nature-based carbon credits typically traded at $7-24 per tonne in 2025.",
+   "basis": "literature",
+   "sources": [
+    "carbon_prices2025"
+   ],
+   "group": "valuation"
+  },
+  "carbon_price_high": {
+   "value": 24.0,
+   "unit": "US$ per t CO₂",
+   "label": "Carbon value, high",
+   "about": "Nature-based carbon credits: $7-24 per tonne; high-quality ARR credits about $24-26 in late 2025.",
+   "basis": "literature",
+   "sources": [
+    "carbon_prices2025"
+   ],
+   "group": "valuation"
+  },
+  "silt_cost_low": {
+   "value": 50.0,
+   "unit": "₹ per m³",
+   "label": "Cost of removing silt, low",
+   "about": "Replacement cost of silt kept out of ponds: what desilting it later would cost. SEFT assumption until desilting costs are taken from MGNREGA or ATECF records.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "valuation"
+  },
+  "silt_cost_high": {
+   "value": 150.0,
+   "unit": "₹ per m³",
+   "label": "Cost of removing silt, high",
+   "about": "As above, with machine hire and haulage.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "valuation"
+  },
+  "fodder_price_low": {
+   "value": 4.2,
+   "unit": "₹ per kg dry matter",
+   "label": "Fodder value, low",
+   "about": "Lowest 2024 mandi price of dry fodder in the series used.",
+   "basis": "empirical",
+   "sources": [
+    "napanta_fodder2024"
+   ],
+   "group": "valuation"
+  },
+  "fodder_price_high": {
+   "value": 9.6,
+   "unit": "₹ per kg dry matter",
+   "label": "Fodder value, high",
+   "about": "Highest 2024 mandi price of dry fodder in the series used.",
+   "basis": "empirical",
+   "sources": [
+    "napanta_fodder2024"
+   ],
+   "group": "valuation"
+  },
+  "es_other_low": {
+   "value": 204.0,
+   "unit": "US$ per condition-weighted ha per year",
+   "label": "Other forest services, low",
+   "about": "Benefit transfer for regulating and cultural services not counted elsewhere: the net value of a protected forest in the Western Ghats was US$204-2,296 per ha per year (Ninan and Kontoleon 2016). Applied to the condition-weighted hectares gained, so a patch earns it as it recovers.",
+   "basis": "literature",
+   "sources": [
+    "ninan2016"
+   ],
+   "group": "valuation"
+  },
+  "es_other_high": {
+   "value": 2296.0,
+   "unit": "US$ per condition-weighted ha per year",
+   "label": "Other forest services, high",
+   "about": "As above, high end.",
+   "basis": "literature",
+   "sources": [
+    "ninan2016"
+   ],
+   "group": "valuation"
   }
  },
  "variables": {
@@ -1725,7 +2159,207 @@
   "growth": "Carbon held by a surviving tree t years after planting: stock(t) = S_max × f(t), f(t) = (1 − e^(−k t))^c (Chapman-Richards), with k = −ln(1 − 0.9^(1/c)) / t_mature so that the stock reaches 90% of S_max at t_mature, and S_max = rate × t_mature / 0.9, where rate is the species' mean sequestration per tree over its first t_mature years (the per-hectare rates of field studies are such means). Sequestration in year t is stock(t + 1) − stock(t): slow at first, fastest at about a third of t_mature, slowing towards maturity."
  },
  "forest": {
-  "about": "Forest Patch – Planning Form (Word draft, not yet an ODK form): for one forest patch, the activities the community plans, each with its own area. The activities of one patch overlap on the same land, so the patch counts the largest area among them, not their sum. Protected or restored forest sequesters forest_tco2_ha and earns forest_income_ha, except the area under NTFP management, which earns ntfp_income_ha; a patch whose only area-based activity is grazing management is taken as grassland or commons (grassland_tco2_ha, grazing_income_ha). The benefits hold for the horizon as long as protection continues; they do not decay. Households: the form's estimated number of beneficiary households, otherwise hh_per_forest_ha per hectare. Forest works are common-pool benefits.",
+  "about": "Forest Patch – Planning Form (Word draft, not yet an ODK form): for one forest patch, the activities the community plans, each with its own area. The activities of one patch overlap on the same land: the patch area is the largest of them, and each part of it is credited once, at the strongest activity that covers it (restoration, then protection, then managed use). The forest type comes from the micro-watershed's rainfall (or the form); its reference stock and growth rate are IPCC Tier 1 values. The starting stock is a share of the reference stock, from the patch's condition (form) or the CoRE Stack land cover of the micro-watershed (tree/forest, shrub/scrub, barren). Each part of the patch then grows at the type's rate times the activity's recovery factor until it reaches the reference stock; below-ground biomass follows with the type's root-to-shoot ratio. Fire management avoids part of the expected burning (CoRE Stack fire detections). Grazing management adds soil carbon and forage; NTFP management is valued product by product at support prices. Soil loss avoided, sediment kept out of waterbodies, storm runoff reduced and condition-weighted hectares follow the change in condition. Households: the form's estimated number of beneficiary households, otherwise hh_per_forest_ha per hectare. Forest works are common-pool benefits.",
+  "types": {
+   "thorn": {
+    "label": "Tropical thorn forest",
+    "rain_max": 750,
+    "agb_ref": 60,
+    "growth": 1.0,
+    "r_low": 0.56,
+    "r_high": 0.28,
+    "r_threshold": 20,
+    "ipcc": "tropical shrubland"
+   },
+   "dry_deciduous": {
+    "label": "Tropical dry deciduous forest",
+    "rain_max": 1300,
+    "agb_ref": 130,
+    "growth": 2.4,
+    "r_low": 0.56,
+    "r_high": 0.28,
+    "r_threshold": 20,
+    "ipcc": "tropical dry forest"
+   },
+   "moist_deciduous": {
+    "label": "Tropical moist deciduous forest",
+    "rain_max": 2500,
+    "agb_ref": 180,
+    "growth": 5.0,
+    "r_low": 0.37,
+    "r_high": 0.24,
+    "r_threshold": 125,
+    "ipcc": "tropical moist deciduous forest"
+   },
+   "semi_evergreen": {
+    "label": "Tropical semi-evergreen and evergreen forest",
+    "rain_max": null,
+    "agb_ref": 280,
+    "growth": 7.0,
+    "r_low": 0.37,
+    "r_high": 0.24,
+    "r_threshold": 125,
+    "ipcc": "tropical rain forest"
+   }
+  },
+  "types_about": "Forest type by mean annual rainfall (bands after Champion and Seth: thorn below 750 mm, dry deciduous to 1,300, moist deciduous to 2,500, semi-evergreen above; SEFT assumption) unless the form names one. agb_ref: IPCC 2006 Table 4.7, above-ground biomass of natural forest, Asia (continental), t dry matter per ha; growth: IPCC Tier 1 above-ground net growth of natural forest, t dry matter per ha per year (Table 4.12; Table 4.9 gives 6 for young and 1.5 for old dry forest in continental Asia); r_low and r_high: root-to-shoot ratios of Table 4.4 below and above r_threshold t/ha above-ground. Thorn forest uses the shrubland stock and growth and the dry-forest ratios. India's inventory (ISFR) gives lower stocks for its very dense dry deciduous forest (35.8 t C/ha above ground), so these reference stocks are upper bounds for degraded landscapes.",
+  "type_sources": [
+   "ipcc2006",
+   "champion_seth1968"
+  ],
+  "conditions": {
+   "dense": "cond_dense",
+   "moderate": "cond_moderate",
+   "open": "cond_open",
+   "scrub": "cond_scrub",
+   "barren": "cond_barren"
+  },
+  "recovery": {
+   "restoration": "rec_restoration",
+   "protection": "rec_protection",
+   "ntfp": "rec_use",
+   "grazing": "rec_use"
+  },
+  "erosion_points": [
+   [
+    0.02,
+    "eros_barren"
+   ],
+   [
+    0.1,
+    "eros_scrub"
+   ],
+   [
+    0.4,
+    "eros_forest"
+   ]
+  ],
+  "erosion_about": "Soil loss falls with the patch's condition: linear between barren (condition 0.02), scrub (0.10) and forest (0.40 and above). Grazing management avoids a share of the starting soil loss.",
+  "curve_numbers": {
+   "woods": [
+    [
+     0.02,
+     86
+    ],
+    [
+     0.1,
+     67
+    ],
+    [
+     0.25,
+     66
+    ],
+    [
+     0.56,
+     60
+    ],
+    [
+     0.9,
+     55
+    ]
+   ],
+   "pasture": {
+    "open": 79,
+    "rotational": 69,
+    "protected": 61
+   }
+  },
+  "curve_numbers_about": "TR-55 runoff curve numbers for hydrologic soil group B: fallow bare soil 86, brush in poor condition 67, woods poor 66, fair 60, good 55; pasture poor 79, fair 69, good 61. The woods curve number falls with condition; a grazed commons moves from poor pasture to fair (rotation) or good (protection). Storm runoff each year is the curve-number runoff of daily rains that follow an exponential distribution with the mean rain of a wet day, summed over the wet days.",
+  "grazing_modes": {
+   "rotational": "Rotational or deferred grazing",
+   "protected": "Closed to grazing, cut-and-carry"
+  },
+  "products": {
+   "mahua_flower": {
+    "label": "Mahua flowers (dried)",
+    "unit": "kg",
+    "price": 35,
+    "yield_per_tree": 77.5,
+    "trees_per_ha": 4,
+    "sources": [
+     "kumar2018_mahua",
+     "worldbank_mahua2022"
+    ],
+    "about": "70-85 kg collected per tree (Jharkhand markets); support price ₹35/kg as in the World Bank case."
+   },
+   "mahua_seed": {
+    "label": "Mahua seed",
+    "unit": "kg",
+    "price": 29,
+    "yield_per_tree": 12.5,
+    "trees_per_ha": 4,
+    "sources": [
+     "kumar2018_mahua",
+     "msp_mfp2024"
+    ],
+    "about": "10-15 kg collected per tree; MSP ₹29/kg."
+   },
+   "tamarind": {
+    "label": "Tamarind (with seeds)",
+    "unit": "kg",
+    "price": 36,
+    "yield_per_tree": 75,
+    "trees_per_ha": 2,
+    "sources": [
+     "tamarind_yield",
+     "msp_mfp2024"
+    ],
+    "about": "An established tree yields 50-100 kg of collectable fruit; MSP ₹36/kg."
+   },
+   "sal_seed": {
+    "label": "Sal seed",
+    "unit": "kg",
+    "price": 20,
+    "sources": [
+     "msp_mfp2024"
+    ],
+    "about": "MSP ₹20/kg; no per-tree yield in SEFT yet: give the quantity."
+   },
+   "sal_leaves": {
+    "label": "Sal leaves",
+    "unit": "kg",
+    "price": 35,
+    "sources": [
+     "msp_mfp2024"
+    ],
+    "about": "MSP ₹35/kg; give the quantity."
+   },
+   "karanj_seed": {
+    "label": "Karanj seed",
+    "unit": "kg",
+    "price": 22,
+    "sources": [
+     "msp_mfp2024"
+    ],
+    "about": "MSP ₹22/kg; give the quantity."
+   },
+   "honey": {
+    "label": "Wild honey",
+    "unit": "kg",
+    "price": 225,
+    "sources": [
+     "msp_mfp2024"
+    ],
+    "about": "MSP ₹225/kg; give the quantity."
+   },
+   "tendu": {
+    "label": "Tendu leaves",
+    "unit": "standard bag",
+    "price": 4000,
+    "sources": [
+     "tendu_rates"
+    ],
+    "about": "Collection rate per standard bag (1,000 bundles of 50 leaves): ₹4,000 in Madhya Pradesh, ₹5,500 in Chhattisgarh; give the number of bags."
+   },
+   "other": {
+    "label": "Other NTFP",
+    "unit": "₹",
+    "price": 1,
+    "sources": [],
+    "about": "Give the value collected in rupees."
+   }
+  },
+  "products_about": "NTFP management is valued product by product: quantity × price. The quantity is the form's (kg, bags or ₹ a year) or, for products with a per-tree yield, trees per hectare × yield × the NTFP area. Prices are the Ministry of Tribal Affairs' minimum support prices (state collection rates for tendu). The income gain is the starting value × ((1 + ntfp_premium_collective, if marketed collectively) × the growth of the patch's stock, at most ntfp_stock_cap) − the starting value. Without products, the KPI calculator's ntfp_income_ha is used.",
   "activities": {
    "anr": {
     "label": "Assisted Natural Regeneration (ANR)",
@@ -1864,7 +2498,7 @@
    "min_similarity": 0.8,
    "max_km": 2.0
   },
-  "women_about": "Reported only: the share of individual demands whose beneficiary's gender is female. Community demands do not record gender. There is no equity index on this dimension."
+  "women_about": "Reported only: the share of individual demands whose beneficiary's gender is female, and the NTFP income credited to women (women_ntfp_share of NTFP income, an attribution stated as such). Community demands do not record gender. There is no equity index on this dimension."
  },
  "context_defaults": {
   "about": "Used for a work whose micro-watershed is not known (no location, or no cached MWS holds it); the work is flagged.",
@@ -1879,11 +2513,25 @@
  "statements": {
   "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is.",
   "demand": "Reduced withdrawal (demand-side changes) is not projected: Commons Connect does not yet record demand-side works.",
-  "ex_ante": "These are ex-ante projections from work dimensions and landscape context, not measured outcomes. Finance should not be pegged to them."
+  "ex_ante": "These are ex-ante projections from work dimensions and landscape context, not measured outcomes. Finance should not be pegged to them.",
+  "forest_water": "Restored forest soaks up rain faster than farmland or scrub (field infiltration of about 20 mm/h under forest against 7 mm/h on cropland in the Central Indian Highlands), which reduces storm runoff and soil loss; but trees also use more water, and evidence that forests raise dry-season flows is rare. The storm runoff reduced is therefore not counted as recharge.",
+  "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
+  "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
+  "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
  "statement_sources": {
   "wells_canals": [
    "grafton2018"
+  ],
+  "forest_water": [
+   "krishnaswamy_cih2021",
+   "calder_dfid"
+  ],
+  "forest_soil": [
+   "isfr2021"
+  ],
+  "women_ntfp": [
+   "mongabay_ntfp2026"
   ]
  },
  "templates": {
@@ -1997,7 +2645,7 @@
   },
   "forest_restoration": {
    "label": "Forest and commons restoration",
-   "about": "Community protection and regeneration of a forest patch, NTFP management, grazing management of a commons, trenches and gully treatment on the slopes, and a native block plantation.",
+   "about": "Community protection and regeneration of a forest patch with fire management, NTFP management with collective marketing of mahua and tamarind, rotational grazing on a commons, trenches and gully treatment on the slopes, and a native block plantation.",
    "works": [
     {
      "work_type": "Forest",
@@ -2023,11 +2671,24 @@
        "activity": "Sustainable NTFP management",
        "area_ha": 25
       }
-     ]
+     ],
+     "ntfp_products": [
+      {
+       "product": "mahua_flower"
+      },
+      {
+       "product": "mahua_seed"
+      },
+      {
+       "product": "tamarind"
+      }
+     ],
+     "collective_marketing": true
     },
     {
      "work_type": "Grazing management",
-     "area_ha": 15
+     "area_ha": 15,
+     "grazing_mode": "rotational"
     },
     {
      "work_type": "Staggered Contour trenches(SCT)",

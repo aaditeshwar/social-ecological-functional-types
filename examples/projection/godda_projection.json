@@ -1026,68 +1026,90 @@
     "carbon_tco2": 0.64,
     "recharge_m3": 0.0,
     "protect_ha": 0.0,
-    "income_inr": 0.0
+    "income_inr": 0.0,
+    "es_low_inr": 394.26,
+    "es_high_inr": 1351.74
    },
    "series": [
     {
      "carbon_tco2": 0.64,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 394.26,
+     "es_high_inr": 1351.74
     },
     {
      "carbon_tco2": 2.514,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 1548.58,
+     "es_high_inr": 5309.41
     },
     {
      "carbon_tco2": 3.657,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 2252.41,
+     "es_high_inr": 7722.56
     },
     {
      "carbon_tco2": 3.879,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 2389.32,
+     "es_high_inr": 8191.95
     },
     {
      "carbon_tco2": 3.569,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 2198.42,
+     "es_high_inr": 7537.46
     },
     {
      "carbon_tco2": 3.044,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 1874.81,
+     "es_high_inr": 6427.92
     },
     {
      "carbon_tco2": 2.482,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 1529.11,
+     "es_high_inr": 5242.66
     },
     {
      "carbon_tco2": 1.969,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 1212.99,
+     "es_high_inr": 4158.83
     },
     {
      "carbon_tco2": 1.534,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 945.08,
+     "es_high_inr": 3240.28
     },
     {
      "carbon_tco2": 1.181,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 727.61,
+     "es_high_inr": 2494.66
     }
    ],
    "households": 1.0,
@@ -1134,68 +1156,90 @@
     "carbon_tco2": 2.519,
     "recharge_m3": 0.0,
     "protect_ha": 0.0,
-    "income_inr": 0.0
+    "income_inr": 0.0,
+    "es_low_inr": 1551.92,
+    "es_high_inr": 5320.87
    },
    "series": [
     {
      "carbon_tco2": 2.519,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 1551.92,
+     "es_high_inr": 5320.87
     },
     {
      "carbon_tco2": 8.256,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 5085.77,
+     "es_high_inr": 17436.92
     },
     {
      "carbon_tco2": 10.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 6291.47,
+     "es_high_inr": 21570.76
     },
     {
      "carbon_tco2": 9.636,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 5935.74,
+     "es_high_inr": 20351.11
     },
     {
      "carbon_tco2": 8.206,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 5054.63,
+     "es_high_inr": 17330.17
     },
     {
      "carbon_tco2": 6.675,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 4111.55,
+     "es_high_inr": 14096.75
     },
     {
      "carbon_tco2": 5.303,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 3266.39,
+     "es_high_inr": 11199.04
     },
     {
      "carbon_tco2": 4.154,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 2558.96,
+     "es_high_inr": 8773.59
     },
     {
      "carbon_tco2": 3.224,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 1986.29,
+     "es_high_inr": 6810.12
     },
     {
      "carbon_tco2": 2.486,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 0.0,
+     "es_low_inr": 1531.61,
+     "es_high_inr": 5251.25
     }
    ],
    "households": 0.0,
@@ -1295,24 +1339,27 @@
    "id": "F-1",
    "work_type": "Forest",
    "flags": [
-    "activities on one patch overlap: the largest area is counted"
+    "activities on one patch overlap: each part is credited once, at the strongest activity"
    ],
    "inputs": {
     "activities": [
      {
       "activity": "anr",
       "label": "Assisted Natural Regeneration (ANR)",
-      "area_ha": 18.0
+      "area_ha": 18.0,
+      "kind": "restoration"
      },
      {
       "activity": "fire",
       "label": "Forest fire prevention / management",
-      "area_ha": 25.0
+      "area_ha": 25.0,
+      "kind": "protection"
      },
      {
       "activity": "ntfp",
       "label": "Sustainable NTFP management",
-      "area_ha": 10.0
+      "area_ha": 10.0,
+      "kind": "ntfp"
      }
     ]
    },
@@ -1332,76 +1379,237 @@
    "kind": "new",
    "forest_ha": 25.0,
    "grassland": false,
+   "forest": {
+    "forest_type": "dry_deciduous",
+    "forest_type_label": "Tropical dry deciduous forest",
+    "forest_type_source": "rainfall",
+    "start_condition": 0.332,
+    "condition_source": "CoRE Stack land cover (tree/forest, shrub/scrub, barren)",
+    "reference_agb_t_ha": 130,
+    "growth_t_ha_yr": 2.4,
+    "layers": [
+     {
+      "kind": "restoration",
+      "area_ha": 18.0,
+      "factor": 1.0
+     },
+     {
+      "kind": "protection",
+      "area_ha": 7.0,
+      "factor": 0.5
+     }
+    ],
+    "end_condition": 0.491,
+    "burnt_share": 0.0,
+    "grazing_mode": null,
+    "forage_base_t_ha": null,
+    "ntfp_products": [
+     {
+      "product": "mahua_flower",
+      "label": "Mahua flowers (dried)",
+      "quantity": 3100.0,
+      "unit": "kg",
+      "price": 35,
+      "value_inr": 108500.0
+     },
+     {
+      "product": "sal_seed",
+      "label": "Sal seed",
+      "quantity": 300.0,
+      "unit": "kg",
+      "price": 20,
+      "value_inr": 6000.0
+     }
+    ],
+    "ntfp_value_start_inr": 114500.0,
+    "collective_marketing": true
+   },
    "first_year": {
-    "carbon_tco2": 100.0,
+    "carbon_tco2": 113.823,
     "recharge_m3": 0.0,
     "protect_ha": 0.0,
-    "income_inr": 337500.0
+    "income_inr": 82262.18,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 3.04,
+    "sediment_m3": 0.65,
+    "runoff_reduced_m3": 34.6,
+    "forage_t": 0.0,
+    "habitat_ha": 0.397,
+    "ntfp_inr": 82262.18,
+    "fodder_inr": 0.0,
+    "es_low_inr": 77272.96,
+    "es_high_inr": 320688.91
    },
    "series": [
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 82262.18,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 3.04,
+     "sediment_m3": 0.65,
+     "runoff_reduced_m3": 34.6,
+     "forage_t": 0.0,
+     "habitat_ha": 0.397,
+     "ntfp_inr": 82262.18,
+     "fodder_inr": 0.0,
+     "es_low_inr": 77272.96,
+     "es_high_inr": 320688.91
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 91244.35,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 6.09,
+     "sediment_m3": 1.3,
+     "runoff_reduced_m3": 67.3,
+     "forage_t": 0.0,
+     "habitat_ha": 0.794,
+     "ntfp_inr": 91244.35,
+     "fodder_inr": 0.0,
+     "es_low_inr": 84431.13,
+     "es_high_inr": 400984.24
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 100226.53,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.13,
+     "sediment_m3": 1.96,
+     "runoff_reduced_m3": 98.3,
+     "forage_t": 0.0,
+     "habitat_ha": 1.191,
+     "ntfp_inr": 100226.53,
+     "fodder_inr": 0.0,
+     "es_low_inr": 91589.3,
+     "es_high_inr": 481279.57
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 109208.7,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 12.17,
+     "sediment_m3": 2.61,
+     "runoff_reduced_m3": 127.5,
+     "forage_t": 0.0,
+     "habitat_ha": 1.588,
+     "ntfp_inr": 109208.7,
+     "fodder_inr": 0.0,
+     "es_low_inr": 98747.47,
+     "es_high_inr": 561574.89
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 118190.88,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 13.05,
+     "sediment_m3": 2.8,
+     "runoff_reduced_m3": 154.9,
+     "forage_t": 0.0,
+     "habitat_ha": 1.985,
+     "ntfp_inr": 118190.88,
+     "fodder_inr": 0.0,
+     "es_low_inr": 105882.42,
+     "es_high_inr": 641800.57
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 127173.06,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 13.05,
+     "sediment_m3": 2.8,
+     "runoff_reduced_m3": 180.5,
+     "forage_t": 0.0,
+     "habitat_ha": 2.382,
+     "ntfp_inr": 127173.06,
+     "fodder_inr": 0.0,
+     "es_low_inr": 113007.98,
+     "es_high_inr": 721998.09
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 136155.23,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 13.05,
+     "sediment_m3": 2.8,
+     "runoff_reduced_m3": 204.4,
+     "forage_t": 0.0,
+     "habitat_ha": 2.778,
+     "ntfp_inr": 136155.23,
+     "fodder_inr": 0.0,
+     "es_low_inr": 120133.54,
+     "es_high_inr": 802195.6
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 145137.41,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 13.05,
+     "sediment_m3": 2.8,
+     "runoff_reduced_m3": 226.5,
+     "forage_t": 0.0,
+     "habitat_ha": 3.175,
+     "ntfp_inr": 145137.41,
+     "fodder_inr": 0.0,
+     "es_low_inr": 127259.11,
+     "es_high_inr": 882393.11
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 154119.58,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 13.05,
+     "sediment_m3": 2.8,
+     "runoff_reduced_m3": 246.8,
+     "forage_t": 0.0,
+     "habitat_ha": 3.572,
+     "ntfp_inr": 154119.58,
+     "fodder_inr": 0.0,
+     "es_low_inr": 134384.67,
+     "es_high_inr": 962590.63
     },
     {
-     "carbon_tco2": 100.0,
+     "carbon_tco2": 113.823,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 337500.0
+     "income_inr": 163101.76,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 13.05,
+     "sediment_m3": 2.8,
+     "runoff_reduced_m3": 265.4,
+     "forage_t": 0.0,
+     "habitat_ha": 3.969,
+     "ntfp_inr": 163101.76,
+     "fodder_inr": 0.0,
+     "es_low_inr": 141510.23,
+     "es_high_inr": 1042788.14
     }
    ],
    "households": 70.0,
-   "capture_m3": 0.0
+   "capture_m3": 0.0,
+   "statements": [
+    "forest_water",
+    "forest_soil",
+    "es_value",
+    "women_ntfp"
+   ]
   },
   {
    "id": "F-2",
@@ -1412,7 +1620,8 @@
      {
       "activity": "grazing",
       "label": "Grazing management",
-      "area_ha": 8.0
+      "area_ha": 8.0,
+      "kind": "grazing"
      }
     ]
    },
@@ -1432,76 +1641,214 @@
    "kind": "new",
    "forest_ha": 8.0,
    "grassland": true,
+   "forest": {
+    "forest_type": "dry_deciduous",
+    "forest_type_label": "Tropical dry deciduous forest",
+    "forest_type_source": "rainfall",
+    "start_condition": 0.098,
+    "condition_source": "CoRE Stack land cover (shrub/scrub, barren)",
+    "reference_agb_t_ha": 130,
+    "growth_t_ha_yr": 2.4,
+    "layers": [
+     {
+      "kind": "grazing",
+      "area_ha": 8.0,
+      "factor": 0.0
+     }
+    ],
+    "end_condition": 0.098,
+    "burnt_share": 0.0,
+    "grazing_mode": "rotational",
+    "forage_base_t_ha": 2.37,
+    "ntfp_products": [],
+    "ntfp_value_start_inr": 0.0,
+    "collective_marketing": false
+   },
    "first_year": {
-    "carbon_tco2": 12.0,
+    "carbon_tco2": 8.213,
     "recharge_m3": 0.0,
     "protect_ha": 0.0,
-    "income_inr": 80000.0
+    "income_inr": 21804.0,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 9.0,
+    "sediment_m3": 1.93,
+    "runoff_reduced_m3": 2116.6,
+    "forage_t": 4.361,
+    "habitat_ha": 0.0,
+    "ntfp_inr": 0.0,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 23471.25,
+    "es_high_inr": 59499.66
    },
    "series": [
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     },
     {
-     "carbon_tco2": 12.0,
+     "carbon_tco2": 8.213,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 80000.0
+     "income_inr": 21804.0,
+     "fire_avoided_tco2": 0.0,
+     "erosion_avoided_t": 9.0,
+     "sediment_m3": 1.93,
+     "runoff_reduced_m3": 2116.6,
+     "forage_t": 4.361,
+     "habitat_ha": 0.0,
+     "ntfp_inr": 0.0,
+     "fodder_inr": 21804.0,
+     "es_low_inr": 23471.25,
+     "es_high_inr": 59499.66
     }
    ],
    "households": 40.0,
-   "capture_m3": 0.0
+   "capture_m3": 0.0,
+   "statements": [
+    "forest_water",
+    "forest_soil",
+    "es_value"
+   ]
   },
   {
    "id": "L-1",
@@ -1698,85 +2045,205 @@
   "first_year": {
    "recharge_m3": 5637.14,
    "protect_ha": 13.7,
-   "income_inr": 458352.35,
-   "carbon_tco2": 100.64
+   "income_inr": 203114.53,
+   "carbon_tco2": 114.46,
+   "fire_avoided_tco2": 0.0,
+   "erosion_avoided_t": 3.04,
+   "sediment_m3": 0.65,
+   "runoff_reduced_m3": 34.6,
+   "forage_t": 0.0,
+   "habitat_ha": 0.4,
+   "ntfp_inr": 82262.18,
+   "fodder_inr": 0.0,
+   "es_low_inr": 77667.22,
+   "es_high_inr": 322040.65
   },
   "over_horizon": {
    "recharge_m3": 39431.87,
    "protect_ha": 112.6,
-   "income_inr": 5045342.46,
-   "carbon_tco2": 1190.65
+   "income_inr": 2373398.14,
+   "carbon_tco2": 1294.8,
+   "fire_avoided_tco2": 0.0,
+   "erosion_avoided_t": 189.73,
+   "sediment_m3": 40.69,
+   "runoff_reduced_m3": 20655.6,
+   "forage_t": 39.25,
+   "habitat_ha": 21.83,
+   "ntfp_inr": 1226819.68,
+   "fodder_inr": 196236.0,
+   "es_low_inr": 1356375.37,
+   "es_high_inr": 7528357.49
   },
   "by_year": [
    {
     "year": 2026,
     "recharge_m3": 5637.14,
     "protect_ha": 13.7,
-    "income_inr": 458352.35,
-    "carbon_tco2": 100.64
+    "income_inr": 203114.53,
+    "carbon_tco2": 114.46,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 3.04,
+    "sediment_m3": 0.65,
+    "runoff_reduced_m3": 34.6,
+    "forage_t": 0.0,
+    "habitat_ha": 0.4,
+    "ntfp_inr": 82262.18,
+    "fodder_inr": 0.0,
+    "es_low_inr": 77667.22,
+    "es_high_inr": 322040.65
    },
    {
     "year": 2027,
     "recharge_m3": 5487.17,
     "protect_ha": 14.65,
-    "income_inr": 543321.26,
-    "carbon_tco2": 117.03
+    "income_inr": 238869.61,
+    "carbon_tco2": 127.07,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 15.09,
+    "sediment_m3": 3.23,
+    "runoff_reduced_m3": 2183.9,
+    "forage_t": 4.36,
+    "habitat_ha": 0.79,
+    "ntfp_inr": 91244.35,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 111002.88,
+    "es_high_inr": 471114.18
    },
    {
     "year": 2028,
     "recharge_m3": 4932.78,
     "protect_ha": 13.54,
-    "income_inr": 532994.74,
-    "carbon_tco2": 123.91
+    "income_inr": 237525.27,
+    "carbon_tco2": 133.95,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 18.13,
+    "sediment_m3": 3.89,
+    "runoff_reduced_m3": 2214.9,
+    "forage_t": 4.36,
+    "habitat_ha": 1.19,
+    "ntfp_inr": 100226.53,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 122398.73,
+    "es_high_inr": 565938.71
    },
    {
     "year": 2029,
     "recharge_m3": 4440.23,
     "protect_ha": 12.53,
-    "income_inr": 523620.12,
-    "carbon_tco2": 126.09
+    "income_inr": 237132.82,
+    "carbon_tco2": 136.13,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 21.17,
+    "sediment_m3": 4.54,
+    "runoff_reduced_m3": 2244.1,
+    "forage_t": 4.36,
+    "habitat_ha": 1.59,
+    "ntfp_inr": 109208.7,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 130899.51,
+    "es_high_inr": 650837.26
    },
    {
     "year": 2030,
     "recharge_m3": 4002.13,
     "protect_ha": 11.6,
-    "income_inr": 515098.92,
-    "carbon_tco2": 125.2
+    "income_inr": 237593.8,
+    "carbon_tco2": 135.24,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 22.05,
+    "sediment_m3": 4.73,
+    "runoff_reduced_m3": 2271.5,
+    "forage_t": 4.36,
+    "habitat_ha": 1.99,
+    "ntfp_inr": 118190.88,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 137487.83,
+    "es_high_inr": 729188.8
    },
    {
     "year": 2031,
     "recharge_m3": 3611.97,
     "protect_ha": 10.76,
-    "income_inr": 507343.83,
-    "carbon_tco2": 123.25
+    "income_inr": 238820.89,
+    "carbon_tco2": 133.29,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 22.05,
+    "sediment_m3": 4.73,
+    "runoff_reduced_m3": 2297.1,
+    "forage_t": 4.36,
+    "habitat_ha": 2.38,
+    "ntfp_inr": 127173.06,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 143408.67,
+    "es_high_inr": 805255.84
    },
    {
     "year": 2032,
     "recharge_m3": 3264.05,
     "protect_ha": 9.99,
-    "income_inr": 500277.43,
-    "carbon_tco2": 121.16
+    "income_inr": 240736.66,
+    "carbon_tco2": 131.19,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 22.05,
+    "sediment_m3": 4.73,
+    "runoff_reduced_m3": 2321.0,
+    "forage_t": 4.36,
+    "habitat_ha": 2.78,
+    "ntfp_inr": 136155.23,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 149245.45,
+    "es_high_inr": 881034.67
    },
    {
     "year": 2033,
     "recharge_m3": 2953.43,
     "protect_ha": 9.27,
-    "income_inr": 493830.94,
-    "carbon_tco2": 119.27
+    "income_inr": 243272.35,
+    "carbon_tco2": 129.31,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 22.05,
+    "sediment_m3": 4.73,
+    "runoff_reduced_m3": 2343.1,
+    "forage_t": 4.36,
+    "habitat_ha": 3.17,
+    "ntfp_inr": 145137.41,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 155209.74,
+    "es_high_inr": 957250.64
    },
    {
     "year": 2034,
     "recharge_m3": 2675.76,
     "protect_ha": 8.59,
-    "income_inr": 487943.21,
-    "carbon_tco2": 117.69
+    "income_inr": 246366.79,
+    "carbon_tco2": 127.72,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 22.05,
+    "sediment_m3": 4.73,
+    "runoff_reduced_m3": 2363.4,
+    "forage_t": 4.36,
+    "habitat_ha": 3.57,
+    "ntfp_inr": 154119.58,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 161359.96,
+    "es_high_inr": 1034104.16
    },
    {
     "year": 2035,
     "recharge_m3": 2427.21,
     "protect_ha": 7.97,
-    "income_inr": 482559.66,
-    "carbon_tco2": 116.41
+    "income_inr": 249965.42,
+    "carbon_tco2": 126.44,
+    "fire_avoided_tco2": 0.0,
+    "erosion_avoided_t": 22.05,
+    "sediment_m3": 4.73,
+    "runoff_reduced_m3": 2382.0,
+    "forage_t": 4.36,
+    "habitat_ha": 3.97,
+    "ntfp_inr": 163101.76,
+    "fodder_inr": 21804.0,
+    "es_low_inr": 167695.38,
+    "es_high_inr": 1111592.58
    }
   ],
   "households": 145.2,
@@ -1818,9 +2285,13 @@
  "statements": {
   "ex_ante": "These are ex-ante projections from work dimensions and landscape context, not measured outcomes. Finance should not be pegged to them.",
   "demand": "Reduced withdrawal (demand-side changes) is not projected: Commons Connect does not yet record demand-side works.",
-  "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is."
+  "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
+  "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
+  "forest_water": "Restored forest soaks up rain faster than farmland or scrub (field infiltration of about 20 mm/h under forest against 7 mm/h on cropland in the Central Indian Highlands), which reduces storm runoff and soil loss; but trees also use more water, and evidence that forests raise dry-season flows is rare. The storm runoff reduced is therefore not counted as recharge.",
+  "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is.",
+  "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
- "knowledge_version": "0.1.0",
+ "knowledge_version": "0.3.0",
  "layer": "Ex-ante, outcome layer: projections of what the works should deliver, not measured changes. Additionality (comparison with untreated places) and ex-post assessment are separate modules.",
  "equity": {
   "groups": [
@@ -1830,9 +2301,9 @@
     "households": 55.0,
     "household_share": 0.162,
     "demand_share": 0.147,
-    "benefit_share": 0.099,
+    "benefit_share": 0.118,
     "demand_representation": 0.91,
-    "benefit_representation": 0.613,
+    "benefit_representation": 0.731,
     "weight": 1
    },
    {
@@ -1841,9 +2312,9 @@
     "households": 140.0,
     "household_share": 0.412,
     "demand_share": 0.514,
-    "benefit_share": 0.648,
+    "benefit_share": 0.618,
     "demand_representation": 1.248,
-    "benefit_representation": 1.574,
+    "benefit_representation": 1.501,
     "weight": 1
    },
    {
@@ -1852,9 +2323,9 @@
     "households": 108.0,
     "household_share": 0.318,
     "demand_share": 0.261,
-    "benefit_share": 0.19,
+    "benefit_share": 0.205,
     "demand_representation": 0.821,
-    "benefit_representation": 0.597,
+    "benefit_representation": 0.644,
     "weight": 1
    },
    {
@@ -1863,14 +2334,14 @@
     "households": 37.0,
     "household_share": 0.109,
     "demand_share": 0.078,
-    "benefit_share": 0.063,
+    "benefit_share": 0.059,
     "demand_representation": 0.719,
-    "benefit_representation": 0.577,
+    "benefit_representation": 0.544,
     "weight": 1
    }
   ],
   "index_demands": 0.863,
-  "index_benefits": 0.697,
+  "index_benefits": 0.73,
   "weights": {
    "sc": 1,
    "st": 1,
@@ -1880,10 +2351,10 @@
   "landless": {
    "households": 80.0,
    "household_share": 0.235,
-   "benefit_share": 0.271,
-   "representation": 1.153
+   "benefit_share": 0.249,
+   "representation": 1.057
   },
-  "landless_marginal_benefit_share": 0.718,
+  "landless_marginal_benefit_share": 0.707,
   "matches": [
    {
     "id": "NR-1",
@@ -2000,7 +2471,10 @@
   "individual_demands": 6,
   "female": 4,
   "share": 0.667,
-  "about": "Reported only: the share of individual demands whose beneficiary's gender is female. Community demands do not record gender. There is no equity index on this dimension."
+  "ntfp_women_inr": 858773.78,
+  "ntfp_women_share": 0.7,
+  "ntfp_statement": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries.",
+  "about": "Reported only: the share of individual demands whose beneficiary's gender is female, and the NTFP income credited to women (women_ntfp_share of NTFP income, an attribution stated as such). Community demands do not record gender. There is no equity index on this dimension."
  },
  "library_version": "0.5.11",
  "knowledge_version_pack": "0.5.8"

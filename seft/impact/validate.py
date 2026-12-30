@@ -72,7 +72,11 @@ def projection_errors():
     P = load_json(pp)
     refs = {r['id'] for r in load_json(knowledge_dir() / 'impact' / 'references.json')['references']}
     cited = [x for c in P['constants'].values() for x in c.get('sources', [])] + [x for f in P['families'] for x in f.get('sources', [])] + \
-            [x for s in P['plantations']['species'].values() for x in s.get('sources', [])] + [x for v in P.get('statement_sources', {}).values() for x in v]
+            [x for s in P['plantations']['species'].values() for x in s.get('sources', [])] + [x for v in P.get('statement_sources', {}).values() for x in v] + \
+            list(P['forest'].get('type_sources', [])) + [x for pr in P['forest'].get('products', {}).values() for x in pr.get('sources', [])]
+    C = P['constants']
+    for name, ref in list(P['forest'].get('conditions', {}).items()) + list(P['forest'].get('recovery', {}).items()) + [(str(x), k) for x, k in P['forest'].get('erosion_points', [])]:
+        if ref not in C: errs.append(f'projection.json forest: "{name}" names constant "{ref}", which is missing')
     for c in sorted(set(cited) - refs): errs.append(f'projection.json cites "{c}", not in references.json')
     fams = {f['id'] for f in P['families']}
     exprs = [r for f in P['families'] for r in f['rules'].values()] + [v['expr'] for v in P['variables'].values() if v.get('expr')] + \

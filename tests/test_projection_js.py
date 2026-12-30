@@ -15,9 +15,13 @@ def _js_source():
     return html[i:j] + '\n' + html[a:b]
 
 CTX = {
-    'dry': dict(uid='dry', precip_mean=650, runoff_ratio=0.08, ctx_aquifer='hard_rock', ctx_terrain='plain', area_ha=900, swb_frac=0.01),
-    'semi': dict(uid='semi', precip_mean=900, runoff_ratio=0.15, ctx_aquifer='hard_rock', ctx_terrain='undulating', area_ha=1500, swb_frac=0.02),
-    'humid': dict(uid='humid', precip_mean=1400, runoff_ratio=0.3, ctx_aquifer='alluvium', ctx_terrain='hilly', area_ha=2500, swb_frac=0.05),
+    'dry': dict(uid='dry', precip_mean=650, runoff_ratio=0.08, ctx_aquifer='hard_rock', ctx_terrain='plain', area_ha=900, swb_frac=0.01,
+                f_forest=0.05, f_shrub=0.2, f_barren=0.05, fire_per_100km2=0.5),
+    'semi': dict(uid='semi', precip_mean=900, runoff_ratio=0.15, ctx_aquifer='hard_rock', ctx_terrain='undulating', area_ha=1500, swb_frac=0.02,
+                 f_forest=0.25, f_shrub=0.1, f_barren=0.01, fire_per_100km2=3.2),
+    'humid': dict(uid='humid', precip_mean=1400, runoff_ratio=0.3, ctx_aquifer='alluvium', ctx_terrain='hilly', area_ha=2500, swb_frac=0.05,
+                  f_forest=0.6, f_shrub=0.05, f_barren=0.0, fire_per_100km2=None),
+    'wet': dict(uid='wet', precip_mean=2900, runoff_ratio=0.4, ctx_aquifer='hard_rock', ctx_terrain='hilly', area_ha=800, swb_frac=0.01),
     'tiny': dict(uid='tiny', precip_mean=700, runoff_ratio=0.1, ctx_aquifer='hard_rock', ctx_terrain='undulating', area_ha=60, swb_frac=0.03),
 }
 
@@ -34,6 +38,18 @@ def _cases():
             cases.append(dict(name=f'{name}/{c}', works=works, ctx={w['id']: CTX[c] for w in works}))
     every = [dict(id=f"t{i}", work_type=t['cc_names'][0]) for i, t in enumerate(K['work_types'])]
     cases.append(dict(name='every type', works=every, ctx={w['id']: CTX['semi'] for w in every}))
+    A = [{'activity': 'Assisted Natural Regeneration (ANR)', 'area_ha': 12}, {'activity': 'Forest fire prevention / management', 'area_ha': 30},
+         {'activity': 'Sustainable NTFP management', 'area_ha': 18}, {'activity': 'Grazing management', 'area_ha': 35}, {'activity': 'Boundary protection / fencing', 'area_ha': 0}]
+    fw = [dict(id='f1', work_type='Forest', activities=A, ntfp_products=['mahua_flower', {'product': 'tamarind', 'trees_per_ha': 3}, {'product': 'tendu', 'quantity': 40}, {'product': 'sal_seed'}, 'nonsense'], collective_marketing=True, year=2026),
+          dict(id='f2', work_type='Forest', activities=A[:1], condition='scrub', forest_type='Tropical thorn forest', year=2027),
+          dict(id='f3', work_type='Grazing management', area_ha=20, grazing_mode='protected', beneficiary_hh=12, year=2026),
+          dict(id='f4', work_type='Grazing management', area_ha=9),
+          dict(id='f5', work_type='Forest', activities={'Sacred groves': {'area_ha': 3}, 'Bamboo': 2}, condition='Dense'),
+          dict(id='f6', work_type='Forest', activities=[{'activity': 'Forest fire prevention / management', 'area_ha': 50}], ntfp_products=['honey']),
+          dict(id='f7', work_type='Plantation', species=['Teak', 'Mango'], saplings=300)]
+    for c in ('dry', 'semi', 'humid', 'wet'):
+        cases.append(dict(name=f'forest/{c}', works=fw, ctx={w['id']: CTX[c] for w in fw}, horizon=25))
+    cases.append(dict(name='forest/no context', works=fw, ctx={}))
     cap = [dict(id=f'p{i}', work_type='Percolation tank') for i in range(6)]
     cases.append(dict(name='runoff cap', works=cap, ctx={w['id']: CTX['tiny'] for w in cap}))
     plan = json.loads((ROOT / 'examples' / 'projection' / 'godda_plan.json').read_text())
@@ -68,9 +84,9 @@ def test_js_engine_matches_python():
         (d / 'k.json').write_text(json.dumps(K)); (d / 'c.json').write_text(json.dumps(cases))
         (d / 'run.js').write_text(_js_source() + '''
 const fs=require("fs"); const K=JSON.parse(fs.readFileSync(process.argv[2])), cases=JSON.parse(fs.readFileSync(process.argv[3]));
-const E=PrjEngine.make(K); console.log(JSON.stringify(cases.map(c=>E.project(c.works,c.settlements||null,c.ctx,null,c.weights||null))));''')
+const E=PrjEngine.make(K); console.log(JSON.stringify(cases.map(c=>E.project(c.works,c.settlements||null,c.ctx,c.horizon||null,c.weights||null))));''')
         js = json.loads(subprocess.run([NODE, str(d / 'run.js'), str(d / 'k.json'), str(d / 'c.json')], capture_output=True, text=True, check=True).stdout)
     for c, j in zip(cases, js):
-        py = json.loads(json.dumps(P.project(c['works'], c.get('settlements'), c['ctx'], None, c.get('weights'))))
+        py = json.loads(json.dumps(P.project(c['works'], c.get('settlements'), c['ctx'], c.get('horizon'), c.get('weights'))))
         bad = _close(py, j)
         assert not bad, (c['name'], bad[:8])
