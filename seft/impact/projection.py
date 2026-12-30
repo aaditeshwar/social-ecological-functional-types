@@ -535,14 +535,18 @@ class Projector:
         start = min([int(w['year']) for w in works if _num(w.get('year'))] or [None]) if any(_num(w.get('year')) for w in works) else None
         # calendar alignment: each work's series starts at its own year
         years = list(range(start, start + horizon)) if start else list(range(horizon))
-        tot = {m: [0.0] * horizon for m in METRICS}
-        for w, r in zip(works, res):
-            if not r.get('series'): continue
-            off = (int(_num(w.get('year'))) - start) if (start and _num(w.get('year'))) else 0
-            for i, row in enumerate(r['series']):
-                j = i + off
-                if j >= horizon: break
-                for m in tot: tot[m][j] += row.get(m, 0.0) or 0.0
+        def totals(idx):
+            t = {m: [0.0] * horizon for m in METRICS}
+            for k in idx:
+                w, r = works[k], res[k]
+                if not r.get('series'): continue
+                off = (int(_num(w.get('year'))) - start) if (start and _num(w.get('year'))) else 0
+                for i, row in enumerate(r['series']):
+                    j = i + off
+                    if j >= horizon: break
+                    for m in t: t[m][j] += row.get(m, 0.0) or 0.0
+            return t
+        tot = totals(range(len(res)))
         village = dict(
             first_year={m: round(v[0], 2) for m, v in tot.items()},
             over_horizon={m: round(sum(v), 2) for m, v in tot.items()},
@@ -555,6 +559,14 @@ class Projector:
             works=len(res), projected=sum(1 for r in res if r.get('series')),
             demand_reduction_m3=None,
         )
+        # the same totals for each micro-watershed the plan reaches (a plan may span several; read one by filtering)
+        by_mws = []
+        for u in dict.fromkeys(r.get('mws') for r in res):
+            idx = [k for k, r in enumerate(res) if r.get('mws') == u]; t = totals(idx)
+            by_mws.append(dict(mws=u, works=len(idx), projected=sum(1 for k in idx if res[k].get('series')),
+                               households=round(sum(res[k].get('households') or 0 for k in idx), 1),
+                               first_year={m: round(v[0], 2) for m, v in t.items()}, over_horizon={m: round(sum(v), 2) for m, v in t.items()}))
+        village['by_mws'] = by_mws
         out = dict(works=res, village=village, horizon=horizon, years=years,
                    runoff_cap=self.runoff_cap(res, contexts, works),
                    statements=self._statements(res), knowledge_version=self.K.get('version'),

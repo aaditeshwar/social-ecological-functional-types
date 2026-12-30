@@ -66,6 +66,10 @@ def _cases():
            dict(id='c8', work_type='Fisheries')]
     for c in ('dry', 'semi', 'humid', 'wet'):
         cases.append(dict(name=f'commons connect/{c}', works=ccw, ctx={w['id']: dict(CTX[c], fish_ponds_village=1) for w in ccw}, settlements=S))
+    # one plan across three micro-watersheds (and a work with none): per-MWS totals and runoff caps
+    span = [dict(w, id=f's{i}', year=2027 + i % 3) for i, w in enumerate(ccw[:4] + [dict(id='x', work_type='Check dam', length_ft=60, height_ft=6), dict(id='y', work_type='Farm pond', length_ft=50, width_ft=50, depth_ft=8, demand_type='Individual_demand')])]
+    cx = [dict(CTX['dry'], uid='m-dry'), dict(CTX['semi'], uid='m-semi'), dict(CTX['humid'], uid='m-humid'), None]
+    cases.append(dict(name='plan across micro-watersheds', works=span, ctx={w['id']: cx[i % 4] for i, w in enumerate(span) if cx[i % 4]}, settlements=S))
     cases.append(dict(name='commons connect/no settlements', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw}))
     cap = [dict(id=f'p{i}', work_type='Percolation tank') for i in range(6)]
     cases.append(dict(name='runoff cap', works=cap, ctx={w['id']: CTX['tiny'] for w in cap}))
