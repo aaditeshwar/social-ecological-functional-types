@@ -3369,7 +3369,7 @@ const PrjEngine=(()=>{
       if(!r.series||!(opts(cc.wbx_wbq_fishing).includes("group")||opts(cc.select_multiple_uses_structure).includes("aquaculture"))) return;
       if(["fisheries","fishery"].includes(norm(w.work_type||w.type))) return;
       let kg=fished(w), src="waterbody form"; if(kg==null){kg=C.fish_kg_group; src="default: a group on a village pond";}
-      if(!kg) return; const inc=kg*C.fish_price;
+      if(!kg) return; const inc=kg*C.fish_price*C.fish_net_share;
       r.series.forEach(row=>{row.income_inr=rnd((row.income_inr||0)+inc,2);}); r.first_year={...r.first_year,income_inr:r.series[0].income_inr};
       r.fisheries={fish_kg:kg,source:src}; r.statements=[...new Set([...(r.statements||[]),"fisheries"])].sort();});}
     function livelihood(w,out,h,ctx){
@@ -3393,7 +3393,7 @@ const PrjEngine=(()=>{
       if(kind==="livestock"){const base=out.households*C.livestock_income_hh, row={...z,income_inr:rnd(base*C.shelter_gain,2)};
         out.first_year={...row}; out.series=Array.from({length:h},()=>({...row}));
         out.livestock={households:out.households,livestock_income_inr:rnd(base,2),gain_share:C.shelter_gain}; out.statements=["livestock"]; return out;}
-      if(kind==="fisheries"&&kg&&!storage){const row={...z,income_inr:rnd(kg*C.fish_price,2)};
+      if(kind==="fisheries"&&kg&&!storage){const row={...z,income_inr:rnd(kg*C.fish_price*C.fish_net_share,2)};
         out.first_year={...row}; out.series=Array.from({length:h},()=>({...row})); out.fisheries={fish_kg:rnd(kg,1),source:src};
         out.statements=["fisheries"]; return out;}
       if(storage){out.first_year={...z}; out.series=Array.from({length:h},()=>({...z})); out.flags.push("fisheries storage facilities: post-harvest, counted as an activity"); return out;}
@@ -3472,7 +3472,8 @@ const PrjEngine=(()=>{
         const b=nsum(r.series.map(row=>row.income_inr||0));
         const [i,how]=matchSettlement(w,S), alloc=i!=null?[[i,1]]:S.map((_,j)=>[j,1/S.length]);
         const fk=fam[r.family]?fam[r.family].kind:(r.family==="forest"?"common":"land");
-        const kind=(isInd(w)||(fk==="land"&&!common.has(r.type)))?"land":"common";
+        /* livelihood demands (livestock, fisheries, kitchen gardens) need no farmland: they reach landless households too */
+        const kind=(r.family==="forest"||r.family==="livelihood")?"common":((isInd(w)||(fk==="land"&&!common.has(r.type)))?"land":"common");
         matches.push({id:r.id,settlement:i!=null?S[i].name:null,how,benefit_kind:kind});
         alloc.forEach(([j,f])=>{const s=S[j], known=groups.filter(g=>s.share[g]!=null); if(!known.length) return;
           known.forEach(g=>{dem[g]+=f*s.share[g]; ben[g]+=b*f*s.share[g];}); demT+=f; benT+=b*f;

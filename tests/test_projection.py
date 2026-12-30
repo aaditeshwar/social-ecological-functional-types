@@ -98,7 +98,7 @@ def test_forest_patch_layers_and_ntfp_income():
     assert r['first_year']['income_inr'] == 15 * C['ntfp_income_ha'] and r['households'] == 175   # no products: KPI fallback
     q = p.project_work(dict(w, ntfp_products=['mahua_flower'], collective_marketing=True), dict(CTX, precip_mean=1000), 3)
     gross = 4 * 77.5 * 15 * 35
-    assert q['forest']['ntfp_value_start_inr'] == gross and q['series'][0]['ntfp_inr'] > gross * 0.64
+    assert q['forest']['ntfp_value_start_inr'] == gross and q['series'][0]['ntfp_inr'] > gross * p.C['ntfp_premium_collective']
     g = p.project_work({'id': 'g', 'work_type': 'Grazing management', 'area_ha': 10, 'beneficiary_hh': 30}, dict(CTX, precip_mean=800), 2)
     assert g['grassland'] and g['households'] == 30
     assert abs(g['first_year']['carbon_tco2'] - round(10 * C['grass_soc_tc_ha'] * C['c_to_co2'], 3)) < 1e-6
@@ -153,9 +153,9 @@ def test_fisheries_valued_from_the_fish_a_year():
     from seft.impact.projection import Projector
     P = Projector(); C = P.C
     r = P.project_work(dict(id='L', work_type='Fisheries', cc=dict(fish_kg_year_fisheries=800)), {}, 5)
-    assert r['first_year']['income_inr'] == round(800 * C['fish_price'], 2) and r['fisheries']['source'] == 'livelihood form'
+    assert r['first_year']['income_inr'] == round(800 * C['fish_price'] * C['fish_net_share'], 2) and r['fisheries']['source'] == 'livelihood form'
     d = P.project_work(dict(id='M', work_type='Fisheries'), {}, 5)
-    assert d['first_year']['income_inr'] == round(C['fish_kg_group'] * C['fish_price'], 2) and d['households'] == C['group_hh']
+    assert d['first_year']['income_inr'] == round(C['fish_kg_group'] * C['fish_price'] * C['fish_net_share'], 2) and d['households'] == C['group_hh']
     i = P.project_work(dict(id='I', work_type='Fisheries', demand_type='Individual_demand'), {}, 5)
     assert i['fisheries']['fish_kg'] == round(C['fish_kg_group'] / C['group_hh'], 1) and i['households'] == 1
     assert P.project_work(dict(id='N', work_type='Fisheries', fish_kg_year=500, support='Storage_facilities'), {}, 5)['first_year']['income_inr'] == 0
@@ -188,3 +188,12 @@ def test_ntfp_limited_by_patch_and_settlement_households():
         return {p['product']: p['quantity'] for p in f['ntfp_products']}
     big, small = q('Big'), q('Small')
     assert big['sal_leaves'] == small['sal_leaves'] == round(P.C['fp_area_lt10'] * 200, 1)   # per-hectare only
+
+
+def test_livelihood_demands_reach_the_landless():
+    from seft.impact.projection import Projector
+    P = Projector()
+    S = [dict(name='A', number_households=100, count_sc=50, count_general=50, landless_farmers=40, marginal_farmers=30)]
+    for wt in ('Fisheries', 'Livestock'):
+        r = P.project([dict(id='x', work_type=wt, demand_type='Individual_demand', settlement='A')], S, {}, 5)
+        assert r['equity']['landless']['benefit_share'] == 0.4 and r['equity']['matches'][0]['benefit_kind'] == 'common'

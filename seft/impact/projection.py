@@ -561,7 +561,7 @@ class Projector:
             out['statements'] = ['livestock']
             return out
         if kind == 'fisheries' and kg and not storage:
-            inc = round(kg * self.C['fish_price'], 2)
+            inc = round(kg * self.C['fish_price'] * self.C['fish_net_share'], 2)
             row = dict(zero, income_inr=inc)
             out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
             out['fisheries'] = dict(fish_kg=round(kg, 1), source=src)
@@ -639,7 +639,7 @@ class Projector:
             kg = _fished(w); src = 'waterbody form'
             if kg is None: kg, src = self.C['fish_kg_group'], 'default: a group on a village pond'
             if not kg: continue
-            inc = kg * self.C['fish_price']
+            inc = kg * self.C['fish_price'] * self.C['fish_net_share']
             for row in r['series']: row['income_inr'] = round((row.get('income_inr') or 0.0) + inc, 2)
             r['first_year'] = dict(r['first_year'], income_inr=r['series'][0]['income_inr'])
             r['fisheries'] = dict(fish_kg=kg, source=src)
@@ -719,7 +719,8 @@ class Projector:
             alloc = [(i, 1.0)] if i is not None else [(j, 1.0 / len(S)) for j in range(len(S))]
             individual = _norm(w.get('demand_type')).startswith('individual')
             fam_kind = self.fam[r['family']]['kind'] if r['family'] in self.fam else ('common' if r['family'] == 'forest' else 'land')
-            kind = 'land' if individual or (fam_kind == 'land' and r.get('type') not in common_types) else 'common'
+            # livelihood demands (livestock, fisheries, kitchen gardens) need no farmland: they reach landless households too
+            kind = 'common' if r['family'] in ('forest', 'livelihood') else ('land' if individual or (fam_kind == 'land' and r.get('type') not in common_types) else 'common')
             matches.append(dict(id=r['id'], settlement=S[i]['name'] if i is not None else None, how=how, benefit_kind=kind))
             for j, f in alloc:
                 s = S[j]

@@ -945,11 +945,11 @@
    "group": "forest"
   },
   "ntfp_premium_collective": {
-   "value": 0.64,
+   "value": 0.3,
    "unit": "share of the base price",
    "label": "Price gain from collective marketing of NTFP",
-   "about": "Collectives of mahua collectors negotiated ₹55-60 per kg against the state's ₹35 support price (World Bank, 2022): (57.5 / 35) − 1.",
-   "basis": "literature",
+   "about": "Collectives of mahua collectors negotiated ₹55-60 per kg against the state's ₹35 support price (World Bank, 2022), 64% more; that was organised collectives with one product in a good year, so SEFT credits about half, 30%, to every product. SEFT assumption.",
+   "basis": "assumption",
    "sources": [
     "worldbank_mahua2022"
    ],
@@ -1235,19 +1235,19 @@
    "group": "water"
   },
   "canal_days": {
-   "value": 90,
+   "value": 60,
    "unit": "days a year",
    "label": "Days a canal runs",
-   "about": "A village field canal running through the rabi season. SEFT assumption.",
+   "about": "A village field canal gets water in turns through part of the rabi season: 60 days. SEFT assumption, kept low because a short field canal depends on its source.",
    "basis": "assumption",
    "sources": [],
    "group": "water"
   },
   "canal_buffer_m": {
-   "value": 200,
+   "value": 100,
    "unit": "m on each side",
    "label": "Strip a canal irrigates",
-   "about": "Fields within 200 m of the canal on either side are irrigated in rabi and protected in kharif. SEFT choice.",
+   "about": "Fields within 100 m of the canal on either side are irrigated in rabi and protected in kharif. SEFT assumption, kept narrow because the form records neither the canal's source nor its discharge.",
    "basis": "assumption",
    "sources": [],
    "group": "water"
@@ -1274,6 +1274,17 @@
    ],
    "group": "livelihood"
   },
+  "fish_net_share": {
+   "value": 0.6,
+   "unit": "share of the sale value",
+   "label": "Net income share of fish sold",
+   "about": "Seed, feed, nets and the pond lease take part of the sale value: a women's SHG in Mayurbhanj made ₹75,000 net from about 10 quintals, about 60% of ₹120 a kg. SEFT takes 0.6.",
+   "basis": "literature",
+   "sources": [
+    "villagesquare_shg_fish"
+   ],
+   "group": "livelihood"
+  },
   "fish_kg_group": {
    "value": 1000,
    "unit": "kg per year",
@@ -1296,10 +1307,10 @@
    "group": "livelihood"
   },
   "kg_veg_garden": {
-   "value": 500,
+   "value": 300,
    "unit": "kg per year",
    "label": "Vegetables from one household's kitchen garden",
-   "about": "KVK households in Karnataka produced 465-575 kg of vegetables a year over three seasons; an ICAR-IIFSR year-round model gave 569 kg from 62 m2.",
+   "about": "KVK households in Karnataka produced 465-575 kg of vegetables a year over three irrigated seasons, and an ICAR-IIFSR year-round model gave 569 kg from 62 m2; rainfed gardens grow one or two seasons, so SEFT takes 300 kg.",
    "basis": "literature",
    "sources": [
     "uas_kvk_nutrigarden",
@@ -3174,7 +3185,7 @@
    "kitchen_garden": "Kitchen garden",
    "fisheries": "Fisheries"
   },
-  "fish_about": "Fish is valued from the volume the forms record, else a default: the NRM Livelihood form's fisheries demand (\"Promotion of fisheries in seasonal water bodies on public land\") with the fish expected a year (fish_kg_year_fisheries, requested), else fish_kg_group for a community demand and fish_kg_group ÷ group_hh for an individual one; and a waterbody the waterbody form says is fished now (wbx_wbq_fishing \"group\", or Aquaculture among its uses) with the fish it gives a year (wbx_wbq_fish_kg, requested), else fish_kg_group. Income each year = kg × fish_price, gross. The demand's fish is a new benefit; a waterbody's fish is a benefit of an existing work (the equity index of existing works). A demand for storage facilities is counted as an activity."
+  "fish_about": "Fish is valued from the volume the forms record, else a default: the NRM Livelihood form's fisheries demand (\"Promotion of fisheries in seasonal water bodies on public land\") with the fish expected a year (fish_kg_year_fisheries, requested), else fish_kg_group for a community demand and fish_kg_group ÷ group_hh for an individual one; and a waterbody the waterbody form says is fished now (wbx_wbq_fishing \"group\", or Aquaculture among its uses) with the fish it gives a year (wbx_wbq_fish_kg, requested), else fish_kg_group. Income each year = kg × fish_price × fish_net_share (after seed, feed, nets and lease). The demand's fish is a new benefit; a waterbody's fish is a benefit of an existing work (the equity index of existing works). A demand for storage facilities is counted as an activity."
  },
  "timing": {
   "about": "Each work is projected year by year from its completion year (structures) or planting year (plantations) over the horizon. Structures decay exponentially: value(t) = value(0) × 0.5^(t / half-life). Maintenance restores the lost part; its own gain decays the same way. Plantations grow (see plantations).",
@@ -3221,7 +3232,7 @@
   },
   "weights_about": "Priority weights of the groups in the index; adjustable in the call. Default 1 for all.",
   "benefit": "income_inr",
-  "land_kind_about": "Land-based benefits (stream barriers, ponds, bunds, in-field pits, wells, and every individual demand) go to landed households only; common-pool benefits (trenches, pits and shafts, dykes, community and large waterbodies) go to all households including the landless. Landless households are taken to be spread across castes like the settlement, so the caste split is the same for both kinds; the landless share differs.",
+  "land_kind_about": "Land-based benefits (stream barriers, ponds, bunds, in-field pits, wells, canals, and individual demands for these) go to landed households only; common-pool benefits (trenches, pits and shafts, dykes, community and large waterbodies, forests and commons) and livelihood demands (livestock, fisheries, kitchen gardens, individual or community, which need no farmland) go to all households including the landless. Landless households are taken to be spread across castes like the settlement, so the caste split is the same for both kinds; the landless share differs.",
   "common_types": [
    "community_pond",
    "large_waterbody"
@@ -3255,7 +3266,7 @@
   "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
   "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
   "forest_cc": "The forest patch's area, activities, forest type, condition, grazing management, NTFP and households were inferred from the Commons Connect forest forms (see the rules: forest, Commons Connect answers); they are first estimates, to be corrected where the community gives better figures.",
-  "fisheries": "Fish income is the volume the community expects or reports a year (else a typical village-pond harvest of a small group) at a farm-gate price, before the costs of seed, feed and nets.",
+  "fisheries": "Fish income is the volume the community expects or reports a year (else a typical village-pond harvest of a small group) at a farm-gate price, net of seed, feed, nets and lease (60% of the sale value).",
   "livestock": "Livestock income is the national average net income from animals of an agricultural household (NSS 2019); a shelter is credited with a tenth of it, for fewer deaths of young animals and less disease. Herd size and breed are not recorded.",
   "kitchen_garden": "Kitchen-garden vegetables are for the household's own table: they are counted in kilograms and in the share of the household's vegetable need they meet (ICMR-NIN: 400 g a person a day), not in rupees.",
   "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."

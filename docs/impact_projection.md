@@ -74,7 +74,7 @@ From the settlement form: `name`, `lat`, `lon`, `number_households`, `count_sc`,
 | `works[].fisheries` | Fish a year (kg) and where it came from (a form, or the default) |
 | `works[].kitchen_garden` | Vegetables a year (kg), households, their vegetable need (kg), share of the need met and person-days of the 400 g a day; `village` totals carry `vegetables_kg` |
 | `runoff_cap[]` | Per micro-watershed: annual runoff, storage of existing structures, runoff the works capture, share, cap, warning and message |
-| `equity` | Per caste group: household, demand and benefit shares and representation; `index_demands`, `index_benefits`, weights; landless representation; landless-plus-marginal share of benefits; settlement matches |
+| `equity` | Per caste group: household, demand and benefit shares and representation; `index_demands`, `index_benefits`, weights; landless representation; landless-plus-marginal share of benefits; settlement matches. Land-based benefits (stream barriers, ponds, bunds, in-field pits, wells, canals, and individual demands for these) count only for landed households; common-pool works, forests and livelihood demands (livestock, fisheries, kitchen gardens) count for all households, landless included |
 | `women` | Share of individual demands with a woman beneficiary, and the NTFP income credited to women (70%, stated as an attribution) |
 | `statements` | The ex-ante caveat, demand-side note and, when wells or canals are planned, the irrigation-efficiency statement |
 

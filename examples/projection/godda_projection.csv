@@ -13,7 +13,7 @@ M-3,Check dam,check_dam,wcs,maintenance,12_318701,2359.7,0.25,353.96,0.25,3760.8
 P-1,Plantation,plantation,plantation,new,12_318701,,,0.0,0.0,0.0,0.64,0,0,0,24.47,0,0,0,0,0,0,0,0,15072.59,51677.47,0,1.0,72.0,,no fruit or timber income projected yet
 P-2,Plantation,plantation,plantation,new,12_318701,,,0.0,0.0,0.0,2.519,0,0,0,60.67,0,0,0,0,0,0,0,0,37374.33,128140.58,0,0.0,360.0,,no fruit or timber income projected yet
 X-1,Diversion drains,diversion_drain,none,new,12_318701,0.0,,0.0,0.0,0.0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.0,,,length_ft not given: default 164 ft; not quantified: No length on the form (request F1): 50 m (164 ft) is used. A diversion drain leads runoff away from fields and adds no recharge; no method yet for the area it protects.
-F-1,Forest,forest,forest,new,12_318701,,,0.0,0.0,87007.22,113.823,0,0,1487797.18,1138.23,0,167.37,35.86,1807.6,0,21.83,1487797.18,0,1094847.17,6820178.83,0,70.0,,25.0,"activities on one patch overlap: each part is credited once, at the strongest activity"
+F-1,Forest,forest,forest,new,12_318701,,,0.0,0.0,45231.33,113.823,0,0,941973.38,1138.23,0,167.37,35.86,1807.6,0,21.83,941973.38,0,1094847.17,6820178.83,0,70.0,,25.0,"activities on one patch overlap: each part is credited once, at the strongest activity"
 F-2,Grazing management,forest,forest,new,12_318701,,,0.0,0.0,21804.0,8.213,0,0,218040.0,82.13,0,90.0,19.3,21166.0,43.61,0,0,218040.0,234712.5,594996.6,0,40.0,,8.0,
-L-1,Kitchen garden,kitchen_garden,livelihood,new,12_318701,,,0.0,0.0,0.0,0.0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,75000.0,15.0,,,
-L-2,Fisheries,fisheries,livelihood,new,12_318701,,,0.0,0.0,26666.67,0.0,0,0,266666.7,0,0,0,0,0,0,0,0,0,0,0,0,1.0,,,
+L-1,Kitchen garden,kitchen_garden,livelihood,new,12_318701,,,0.0,0.0,0.0,0.0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,45000.0,15.0,,,
+L-2,Fisheries,fisheries,livelihood,new,12_318701,,,0.0,0.0,16000.0,0.0,0,0,160000.0,0,0,0,0,0,0,0,0,0,0,0,0,1.0,,,
