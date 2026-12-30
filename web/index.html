@@ -3170,7 +3170,7 @@ const PrjEngine=(()=>{
         acz:ctx.acz==null?null:String(ctx.acz)};
       ["fillings","wet_days","bed_slope"].forEach(v=>env[v]=ev(K.variables[v].expr,env));
       return [env,used];}
-    function income(recharge,protect){const rabi=recharge/(C.rabi_water_m*10000);
+    function income(recharge,protect,irrigated){const rabi=recharge/(C.rabi_water_m*10000)+(irrigated||0);
       return rabi*C.acres_per_ha*C.income_per_acre+protect*C.acres_per_ha*C.income_per_acre*C.drought_income_gain;}
     function households(w,protect){const hh=num(w.beneficiary_hh); if(hh!=null) return hh; if(isInd(w)) return 1.0; return rnd(protect*C.hh_per_protected_ha,2);}
     function restoredShare(w,t,F,env,out){
@@ -3390,6 +3390,9 @@ const PrjEngine=(()=>{
         out.first_year={...row}; out.series=Array.from({length:h},()=>({...row}));
         out.kitchen_garden={vegetables_kg:rnd(veg,1),basis:why,households:nh,need_kg:rnd(need,1),share_of_need:need?rnd(Math.min(1,veg/need),3):null,person_days:rnd(veg*1000/C.veg_g_person_day,1)};
         out.statements=["kitchen_garden"]; return out;}
+      if(kind==="livestock"){const base=out.households*C.livestock_income_hh, row={...z,income_inr:rnd(base*C.shelter_gain,2)};
+        out.first_year={...row}; out.series=Array.from({length:h},()=>({...row}));
+        out.livestock={households:out.households,livestock_income_inr:rnd(base,2),gain_share:C.shelter_gain}; out.statements=["livestock"]; return out;}
       if(kind==="fisheries"&&kg&&!storage){const row={...z,income_inr:rnd(kg*C.fish_price,2)};
         out.first_year={...row}; out.series=Array.from({length:h},()=>({...row})); out.fisheries={fish_kg:rnd(kg,1),source:src};
         out.statements=["fisheries"]; return out;}
@@ -3423,7 +3426,9 @@ const PrjEngine=(()=>{
       let first;
       if(maint){const r=restoredShare(w,t,F,env,out); first={recharge_m3:design.recharge_m3*r,protect_ha:design.protect_ha*r}; out.restored_share=rnd(r,3);}
       else first={...design};
-      first.income_inr=income(first.recharge_m3,first.protect_ha);
+      const rabiHa=F.rules.rabi_ha?Number(ev(F.rules.rabi_ha,env)||0)*(maint?(out.restored_share??1):1):0;
+      if(rabiHa) out.irrigated_ha=rnd(rabiHa,3);
+      first.income_inr=income(first.recharge_m3,first.protect_ha,rabiHa);
       out.first_year=Object.fromEntries(Object.entries(first).map(([k,v])=>[k,rnd(v,2)]));
       out.households=households(w,first.protect_ha);
       const hl=F.half_life?C[F.half_life]:null; out.half_life=hl;
@@ -3822,7 +3827,7 @@ function scReport(mm,d,wb,s){
       ${W.map((w,i)=>`<tr><td><b>${esc(w.type_label||w.work_type||"–")}</b>${w.repair?`<br><span class="note">${esc(w.repair)}</span>`:""}<br><span class="mono note">${esc(w.id)}</span></td><td>${size(w)}</td>
         <td class="r num">${scIn((w.first_year||{}).recharge_m3)}</td><td class="r num">${scIn((w.first_year||{}).protect_ha,2)}</td><td class="r num">${scIn(w.households,1)}</td>
         <td class="r num">${scIn((w.first_year||{}).income_inr)}</td><td class="r num">${scIn(rowsum(w,"income_inr"))}</td><td class="r num">${scIn(rowsum(w,"carbon_tco2"),1)}</td>
-        <td class="note">${[...(w.fisheries?[`${scIn(w.fisheries.fish_kg)} kg fish a year (${w.fisheries.source})`]:[]),...(w.kitchen_garden?[`${scIn(w.kitchen_garden.vegetables_kg)} kg vegetables a year, ${Math.round((w.kitchen_garden.share_of_need||0)*100)}% of ${scIn(w.kitchen_garden.households,1)} households' need (${w.kitchen_garden.basis})`]:[]),...(w.flags||[]).filter(x=>!/^no micro-watershed/.test(x))].map(esc).join("; ")}</td></tr>`).join("")}
+        <td class="note">${[...(w.livestock?[`shelters: ${Math.round(w.livestock.gain_share*100)}% of ₹${scIn(w.livestock.livestock_income_inr)} livestock income a year`]:[]),...(w.irrigated_ha?[`irrigates ${scIn(w.irrigated_ha,2)} ha in rabi`]:[]),...(w.fisheries?[`${scIn(w.fisheries.fish_kg)} kg fish a year (${w.fisheries.source})`]:[]),...(w.kitchen_garden?[`${scIn(w.kitchen_garden.vegetables_kg)} kg vegetables a year, ${Math.round((w.kitchen_garden.share_of_need||0)*100)}% of ${scIn(w.kitchen_garden.households,1)} households' need (${w.kitchen_garden.basis})`]:[]),...(w.flags||[]).filter(x=>!/^no micro-watershed/.test(x))].map(esc).join("; ")}</td></tr>`).join("")}
       <tr class="sctot"><td><b>Plan</b></td><td>${v.projected} of ${v.works} projected</td><td class="r num">${scIn(fy.recharge_m3)}</td><td class="r num">${scIn(fy.protect_ha,2)}</td><td class="r num">${scIn(v.households,1)}</td><td class="r num">${scIn(fy.income_inr)}</td><td class="r num">${scIn(oh.income_inr)}</td><td class="r num">${scIn(oh.carbon_tco2,1)}</td><td class="note">Plan totals count each work's years inside the horizon only.</td></tr></tbody></table></div></div>
     <div class="block"><h3>By year</h3><div class="tbl"><table><thead><tr><th>Year</th><th class="r">Recharge (m³)</th><th class="r">Protected (ha)</th><th class="r">Income (₹)</th><th class="r">Carbon (t CO₂)</th></tr></thead><tbody>
       ${v.by_year.map((x,i)=>`<tr><td>${esc(yrs[i])}</td><td class="r num">${scIn(x.recharge_m3)}</td><td class="r num">${scIn(x.protect_ha,2)}</td><td class="r num">${scIn(x.income_inr)}</td><td class="r num">${scIn(x.carbon_tco2,1)}</td></tr>`).join("")}</tbody></table></div>

@@ -39,7 +39,8 @@ We read all 27 Commons Connect form files (12 ODK XLSForms and 15 Word specifica
 | Pits and shafts | Recharge pits, Soakage pits, Recharge shaft*, Injection well* | New recharge; recharge maintenance |
 | Sub-surface dykes | Underground dyke* | — |
 | Wells | Well | New irrigation; irrigation maintenance |
-| Not quantified | Diversion drains, Canal | No method yet for the area they protect or irrigate |
+| Canals | Canal (taken as unlined) | New irrigation; surface-water and irrigation maintenance |
+| Not quantified | Diversion drains | No method yet for the area they protect |
 | Plantations | Species, saplings, area, model | Agrohorticulture |
 | Forests and commons | ANR, fire prevention, protection from cutting, grazing management, fencing, habitat, invasive species, sacred groves, native planting, NTFP, patrolling, bamboo | Forest Patch – Planning Form (Word draft) |
 | Livelihoods | Livestock, kitchen gardens, fisheries | NRM Livelihood form |
@@ -70,7 +71,8 @@ Each type gives a storage *S* (m³), and where relevant a footprint *A* (m²) or
 - dug ponds and tanks: *S* = 0.6 · *L* · *W* · *D* (side slopes), *A* = *L* · *W*;
 - trenches and pits: *S* = *L* · *W* · *D* (shafts and injection wells: π/4 · DIA² · *D*);
 - bunds and trenches treat *T* = *L* × spacing (30 m for bunds, 10 m for trench lines when no spacing or area is given);
-- a 5% pit serves a field 20 times its area; each 30x40 structure serves one 30 × 40 ft plot (PRADAN, n.d.).
+- a 5% pit serves a field 20 times its area; each 30x40 structure serves one 30 × 40 ft plot (PRADAN, n.d.);
+- a canal of length *L* has a wetted area of (*W* + 2*D*) · *L* and commands a strip of 200 m on each side, *C* = 2 · 200 · *L*. Channels, drains and canals have no length on the forms, so 50 m is used; a canal is 5 m wide and 3 ft deep unless given.
 
 The family rules then give the first-year outputs (Table 2).
 
@@ -86,9 +88,12 @@ The family rules then give the first-year outputs (Table 2).
 | In-field pits | *S* × 4 events × 0.8 | *T* / 10⁴ |
 | Sub-surface dykes | *L* · *D* · 200 m × 0.15 | recharge × 0.7 / 0.1 m / 10⁴ |
 | Wells | 0 (see statement) | 1 ha |
+| Canals | 0.175 m/day × (*W* + 2*D*) · *L* × 90 days (× 0.2 in hard rock) | *C* / 10⁴, also irrigated in rabi |
 | Not quantified | 0 | 0 |
 
 The recharge of stream barriers follows GEC-2015: annual recharge from percolation tanks, check dams and nala bunds is the gross storage (capacity × fillings) times 0.4 (Central Ground Water Board, 2017; n.d.). Ponds and tanks recharge at GEC-2015's 1.4 mm per day over 0.6 of their design water spread, for the days water stands. Pits, shafts and injection wells pass water to the sub-soil with little evaporation, so 0.8 of each filling recharges (an assumption; the CGWB manual describes these structures but gives no factor; Central Ground Water Board, 2007).
+
+An unlined canal seeps at GEC-2015's 17.5 ham a day per million m² of wetted area (15-20 in normal soils with some clay and sand; 27.5 in sandy soil), and at a fifth of that in hard rock, as GEC prescribes for lined canals and canals in hard-rock areas (Central Ground Water Board, 2017). It is taken to run 90 days, through the rabi season, and to irrigate the 200 m strip on each side in rabi and protect it in kharif; that strip earns the rabi income of irrigated land on top of the drought-protection gain. A 50 m canal so irrigates 2 ha. Drainage and soakage channels hold runoff and let it soak in, and follow the trench rule. Diversion drains lead runoff away and are not quantified.
 
 Drought-protected area is the area that can get two protective irrigations of 50 mm in a kharif dry spell. Small supplemental irrigations at critical stages are the standard practice for rainfed crops (Oweis & Hachum, 2006), and farm ponds are built for one or two such irrigations (Rao et al., 2010). Pond water is lifted directly, after losing 40% of its storage to evaporation and seepage; recharge from stream barriers and dykes reaches fields through downstream wells, which pump back 70% of it. Field bunds and in-field pits keep moisture in the field they treat, so that field counts as protected.
 
@@ -154,7 +159,7 @@ The weights on condition are SEFT assumptions, set so that a patch reported degr
 
 ### 3.7 Livelihoods
 
-The livelihood form records no herd sizes, yields or pond areas. A livestock demand is counted as an activity, for one household if individual and 4.5 households (a group of 4-5) if a community demand with no cluster size.
+The livelihood form records no herd sizes, yields or pond areas. A livestock demand is for supporting works such as cattle, goat and poultry shelters, for one household if individual and 4.5 households (a group of 4-5) if a community demand with no cluster size. An agricultural household earns ₹1,582 a month, ₹18,984 a year, net from farming of animals (NSS 77th round, 2019). Shelters cut the deaths of young animals: up to 40% of goat kids and 20% of adult goats die each year, and goat-rearing projects with MGNREGA sheds report kid mortality under 5% (GIZ toolkit). SEFT credits a shelter with a tenth of the household's livestock income, ₹1,898 a year; the tenth is an assumption.
 
 Kitchen gardens (Didi Badi, Poshan Vatika) are for the household's own table, so they are measured in vegetables and in the share of the household's need they meet, not in rupees. The gardens grow seasonal vegetables (leafy greens, tomato, brinjal, okra, chilli, beans, gourds, root crops) and a few fruit trees such as papaya, drumstick, guava and lemon. KVK households in Karnataka produced 465-575 kg of vegetables a year over three seasons, and an ICAR-IIFSR year-round model gave 569 kg from 62 m²; SEFT takes 500 kg a household garden, less where the area given is smaller (9.2 kg a m²). The need is 400 g of vegetables a person a day (ICMR-NIN, 2024) for a household of five, 730 kg a year, so one garden meets about 68% of it. The fruit is not counted.
 
@@ -210,195 +215,202 @@ The village plan projects 5,637 m³ of increased recharge and 13.7 ha of drought
 
 ## 5 Constants
 
-Every constant is in `knowledge/impact/projection.json` with its value, unit, basis, explanation and sources, and the atlas shows them on the Commons Connect view's Impact projection tab.
+Every constant is in `knowledge/impact/projection.json` with its value, unit, basis, explanation and sources, and the atlas shows them on the Commons Connect view's Impact projection tab. The tables below give each one's basis (an official norm, a programme choice, a literature value, a figure from data, or a SEFT assumption), why it has that value, and the sources. Assumptions are the values to replace first with field evidence.
 
 **Units**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Feet to metres (`ft_m`) | 0.3048 m per ft | Definition | – |
-| Acres to hectares (`acre_ha`) | 0.4047 ha per acre | Definition | – |
-| Acres in a hectare (KPI calculator) (`acres_per_ha`) | 2.5 acres per ha | Programme choice | KPI calculator |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Feet to metres (`ft_m`) | 0.3048 m per ft | Definition | Commons Connect asks dimensions in feet; every rule works in metres. | – |
+| Acres to hectares (`acre_ha`) | 0.4047 ha per acre | Definition | Areas on the forms (acres) are converted with the exact factor. | – |
+| Acres in a hectare (KPI calculator) (`acres_per_ha`) | 2.5 acres per ha | Programme choice | The stewardship KPI calculator rounds 1 ha to 2.5 acres (exactly 2.471). Kept so that income figures match the calculator. | KPI calculator |
 
 **Recharge**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Recharge factor of water conservation structures (`wcs_recharge_factor`) | 0.4 share of gross storage | Official norm | GEC-2015; CGWB GEC-2015 guidelines |
-| Seepage from tanks and ponds (`tank_seepage_m_day`) | 0.0014 m per day | Official norm | GEC-2015; CGWB GEC-2015 guidelines |
-| Average water spread of a tank (`tank_spread_factor`) | 0.6 share of design water spread | Official norm | CGWB GEC-2015 guidelines |
-| Days with water in a pond: under 750 mm rainfall (`wet_days_arid`) | 90 days | SEFT assumption | CGWB GEC-2015 guidelines |
-| Days with water in a pond: 750-1200 mm rainfall (`wet_days_semiarid`) | 120 days | SEFT assumption | CGWB GEC-2015 guidelines |
-| Days with water in a pond: over 1200 mm rainfall (`wet_days_humid`) | 150 days | SEFT assumption | CGWB GEC-2015 guidelines |
-| Fillings per year: under 750 mm rainfall (`fillings_arid`) | 1 fillings per year | SEFT assumption | CGWB GEC-2015 guidelines; Dashora et al. 2018 |
-| Fillings per year: 750-1200 mm rainfall (`fillings_semiarid`) | 1.5 fillings per year | SEFT assumption | Dashora et al. 2018 |
-| Fillings per year: over 1200 mm rainfall (`fillings_humid`) | 2 fillings per year | SEFT assumption | Dashora et al. 2018 |
-| Recharge per filling of pits, shafts and injection wells (`subsurface_recharge_factor`) | 0.8 share of volume per event | SEFT assumption | CGWB 2007 |
-| Runoff events that fill a trench or pit (`runoff_events`) | 4 events per year | SEFT assumption | – |
-| Share of trench water that infiltrates (`trench_infiltration`) | 0.9 share | SEFT assumption | – |
-| Share of field runoff that bunds hold back (`bund_runoff_capture`) | 0.5 share of runoff | SEFT assumption | – |
-| Stream reach held by a sub-surface dyke (`dyke_reach_m`) | 200 m | SEFT assumption | CGWB 2007 |
-| Specific yield of stream-bed sand and gravel (`dyke_specific_yield`) | 0.15 share | SEFT assumption | CGWB 2007 |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Recharge factor of water conservation structures (`wcs_recharge_factor`) | 0.4 share of gross storage | Official norm | GEC-2015: annual recharge from percolation tanks, check dams and nala bunds is gross storage (capacity × number of fillings) × 0.4, split equally between the monsoon and non-monsoon seasons. | GEC-2015; CGWB GEC-2015 guidelines |
+| Seepage from tanks and ponds (`tank_seepage_m_day`) | 0.0014 m per day | Official norm | GEC-2015: recharge from tanks and ponds is 0.0014 m (1.4 mm) per day over the average water-spread area, for the days the water stands, where field studies are not available. | GEC-2015; CGWB GEC-2015 guidelines |
+| Average water spread of a tank (`tank_spread_factor`) | 0.6 share of design water spread | Official norm | GEC-2015: the average water-spread area can be taken as 0.6 times the designed water-spread area. | CGWB GEC-2015 guidelines |
+| Days with water in a pond: under 750 mm rainfall (`wet_days_arid`) | 90 days | SEFT assumption | Days a pond or tank holds water in a year, used with the GEC-2015 seepage rate. GEC-2015 says the days are to be obtained locally; these bands are a SEFT assumption. | CGWB GEC-2015 guidelines |
+| Days with water in a pond: 750-1200 mm rainfall (`wet_days_semiarid`) | 120 days | SEFT assumption | As above. | CGWB GEC-2015 guidelines |
+| Days with water in a pond: over 1200 mm rainfall (`wet_days_humid`) | 150 days | SEFT assumption | As above. | CGWB GEC-2015 guidelines |
+| Fillings per year: under 750 mm rainfall (`fillings_arid`) | 1 fillings per year | SEFT assumption | How many times a structure fills in a year. GEC-2015 leaves the number to local data (it can be a fraction, or more than one). Farmer measurements at four check dams in hard-rock Rajasthan put recharge at 1.0 times their capacity in a dry year and 2.0 times in an average year; the bands are a SEFT assumption informed by that study. | CGWB GEC-2015 guidelines; Dashora et al. 2018 |
+| Fillings per year: 750-1200 mm rainfall (`fillings_semiarid`) | 1.5 fillings per year | SEFT assumption | As above. | Dashora et al. 2018 |
+| Fillings per year: over 1200 mm rainfall (`fillings_humid`) | 2 fillings per year | SEFT assumption | As above. | Dashora et al. 2018 |
+| Recharge per filling of pits, shafts and injection wells (`subsurface_recharge_factor`) | 0.8 share of volume per event | SEFT assumption | Pits, soakage pits, recharge shafts and injection wells pass water straight to the sub-soil with little evaporation, so a higher share of each filling recharges than the 0.4 of open structures. SEFT assumption; the CGWB manual describes these structures but gives no factor. | CGWB 2007 |
+| Runoff events that fill a trench or pit (`runoff_events`) | 4 events per year | SEFT assumption | Number of runoff events in a year that fill in-situ structures (trenches, pits, 5% and 30x40 pits). SEFT assumption. | – |
+| Share of trench water that infiltrates (`trench_infiltration`) | 0.9 share | SEFT assumption | Trenches lose little to evaporation between events. SEFT assumption. | – |
+| Share of field runoff that bunds hold back (`bund_runoff_capture`) | 0.5 share of runoff | SEFT assumption | Contour, graded, stone and farm bunds hold back part of the runoff from the treated field so that it soaks in. SEFT assumption. | – |
+| Stream reach held by a sub-surface dyke (`dyke_reach_m`) | 200 m | SEFT assumption | Length of stream bed upstream of a sub-surface dyke whose sand and gravel hold the extra groundwater. SEFT assumption. | CGWB 2007 |
+| Specific yield of stream-bed sand and gravel (`dyke_specific_yield`) | 0.15 share | SEFT assumption | Drainable porosity of the stream-bed sediments behind a dyke. SEFT assumption within the range the CGWB manual gives for sands and gravels. | CGWB 2007 |
+| Seepage from an unlined canal (`canal_seepage_m_day`) | 0.175 m per day | Official norm | GEC-2015: 17.5 ham a day per million m2 of wetted area for unlined canals in normal soils with some clay and sand (15-20); 27.5 in sandy soils. | GEC-2015 |
+| Canal seepage in hard rock (`canal_hardrock_share`) | 0.2 share of the unlined rate | Official norm | GEC: lined canals and canals in hard-rock areas seep 20% of the unlined rate. | GEC-2015 |
+| Days a canal runs (`canal_days`) | 90 days a year | SEFT assumption | A village field canal running through the rabi season. SEFT assumption. | – |
+| Strip a canal irrigates (`canal_buffer_m`) | 200 m on each side | SEFT assumption | Fields within 200 m of the canal on either side are irrigated in rabi and protected in kharif. SEFT choice. | – |
 
 **Geometry**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Water held behind a stream barrier (`wedge_factor`) | 0.3333 share | Definition | – |
-| Storage of porous barriers (`porous_factor`) | 0.5 share | SEFT assumption | – |
-| Volume of a dug pond or tank (`pond_shape_factor`) | 0.6 share of L × W × D | SEFT assumption | – |
-| Stream-bed slope: plains (`bed_slope_plain`) | 0.005 m per m | SEFT assumption | – |
-| Stream-bed slope: undulating (`bed_slope_undulating`) | 0.015 m per m | SEFT assumption | – |
-| Stream-bed slope: hilly (`bed_slope_hilly`) | 0.03 m per m | SEFT assumption | – |
-| Spacing of field bunds (`bund_spacing_m`) | 30 m | SEFT assumption | GSWMA 2011 |
-| Spacing of trench lines (`trench_spacing_m`) | 10 m | SEFT assumption | GSWMA 2011 |
-| Area of a 30x40 plot (`plot_30_40_ha`) | 0.01115 ha | Definition | PRADAN INRM |
-| Field served by a 5% pit (`five_pct_field_factor`) | 20 field area per pit area | Definition | PRADAN INRM |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Water held behind a stream barrier (`wedge_factor`) | 0.3333 share | Definition | A barrier of height H on a bed of slope s holds a wedge about H/s long; the water is taken as length × H × (H/s) / 3. Geometry. | – |
+| Storage of porous barriers (`porous_factor`) | 0.5 share | SEFT assumption | Loose boulder, rock-fill and gabion structures leak through; they are taken to hold half of a solid barrier of the same size. SEFT assumption. | – |
+| Volume of a dug pond or tank (`pond_shape_factor`) | 0.6 share of L × W × D | SEFT assumption | Side slopes reduce the volume of a dug pond below length × width × depth. SEFT assumption (a pond with 1.5:1 side slopes and these proportions holds about 0.6 of the box). | – |
+| Stream-bed slope: plains (`bed_slope_plain`) | 0.005 m per m | SEFT assumption | Used for the backwater of check dams, gully plugs and boulder structures, from the MWS terrain class. SEFT assumption. | – |
+| Stream-bed slope: undulating (`bed_slope_undulating`) | 0.015 m per m | SEFT assumption | As above. | – |
+| Stream-bed slope: hilly (`bed_slope_hilly`) | 0.03 m per m | SEFT assumption | As above. | – |
+| Spacing of field bunds (`bund_spacing_m`) | 30 m | SEFT assumption | Distance between contour, graded, stone and farm bunds where the form gives no spacing or area treated. SEFT assumption; manuals set the vertical interval from slope and rainfall. | GSWMA 2011 |
+| Spacing of trench lines (`trench_spacing_m`) | 10 m | SEFT assumption | Distance between lines of CCT, SCT, WAT and trench-cum-bund where the form gives none. SEFT assumption. | GSWMA 2011 |
+| Area of a 30x40 plot (`plot_30_40_ha`) | 0.01115 ha | Definition | A 30 × 40 ft plot (111.5 m²), each with its own pit. | PRADAN INRM |
+| Field served by a 5% pit (`five_pct_field_factor`) | 20 field area per pit area | Definition | The 5% model pit takes about 5% of the field it serves, so the field is 20 times the pit area. | PRADAN INRM |
 
 **Use of water**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Water for protective irrigation (`protective_depth_m`) | 0.1 m | Literature | Oweis and Hachum 2006; Rao et al. 2010 |
-| Pond water left for irrigation (`pond_usable_fraction`) | 0.6 share of storage | SEFT assumption | Rao et al. 2010 |
-| Recharge pumped for protective irrigation (`gw_use_fraction`) | 0.7 share of recharge | SEFT assumption | – |
-| Area a new well protects (`well_protect_ha`) | 1 ha | SEFT assumption | – |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Water for protective irrigation (`protective_depth_m`) | 0.1 m | Literature | Two protective irrigations of 50 mm each in a kharif dry spell. Supplemental irrigation of 30-50 mm per application at critical stages is the usual practice for rainfed crops. | Oweis and Hachum 2006; Rao et al. 2010 |
+| Pond water left for irrigation (`pond_usable_fraction`) | 0.6 share of storage | SEFT assumption | Share of a pond's storage still there for irrigation after evaporation and seepage. SEFT assumption. | Rao et al. 2010 |
+| Recharge pumped for protective irrigation (`gw_use_fraction`) | 0.7 share of recharge | SEFT assumption | Share of the extra recharge that downstream wells pump back for protective irrigation. SEFT assumption. | – |
+| Area a new well protects (`well_protect_ha`) | 1 ha | SEFT assumption | Area a new dug well gives protective irrigation to. SEFT assumption; the well's water benefit itself is not counted (see the statement on new wells and canals). | – |
 
 **Maintenance**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Silt removed: Low (`silt_depth_low`) | 0.05 m | From data | Singh et al. 2026 |
-| Silt removed: Moderate (`silt_depth_moderate`) | 0.2 m | From data | Singh et al. 2026 |
-| Silt removed: High (`silt_depth_high`) | 0.7 m | From data | Singh et al. 2026 |
-| Trench or pit volume restored: Low silt (`silt_fill_low`) | 0.25 share of design volume | SEFT assumption | – |
-| Trench or pit volume restored: Moderate silt (`silt_fill_moderate`) | 0.5 share of design volume | SEFT assumption | – |
-| Trench or pit volume restored: High silt (`silt_fill_high`) | 0.75 share of design volume | SEFT assumption | – |
-| Function restored by a repair (`repair_fraction`) | 0.25 share of design function | SEFT assumption | Dashora et al. 2019 |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Silt removed: Low (`silt_depth_low`) | 0.05 m | From data | Depth of silt removed over the water-spread area when the form says the silt is Low. 25th percentile of desilted volume ÷ water-spread area in the ATECF desilting registry (1,093 records over 0.05 ha). | Singh et al. 2026 |
+| Silt removed: Moderate (`silt_depth_moderate`) | 0.2 m | From data | Median of the same ratio (0.18 m), rounded. | Singh et al. 2026 |
+| Silt removed: High (`silt_depth_high`) | 0.7 m | From data | 75th percentile of the same ratio (0.72 m), rounded. | Singh et al. 2026 |
+| Trench or pit volume restored: Low silt (`silt_fill_low`) | 0.25 share of design volume | SEFT assumption | Share of the design volume of a trench, pit or bund that desilting restores, by the silt class on the form. SEFT assumption. | – |
+| Trench or pit volume restored: Moderate silt (`silt_fill_moderate`) | 0.5 share of design volume | SEFT assumption | As above. | – |
+| Trench or pit volume restored: High silt (`silt_fill_high`) | 0.75 share of design volume | SEFT assumption | As above. | – |
+| Function restored by a repair (`repair_fraction`) | 0.25 share of design function | SEFT assumption | A repair other than desilting (breach, cracks, spillway, inlet or outlet, lining, erosion) restores this share of the structure's design storage or treated area. SEFT assumption; manual desilting of a Rajasthan check dam raised its recharge by 84% over the year before, against 13% at untreated ones. | Dashora et al. 2019 |
 
 **Timing**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Half-life: storage structures (`half_life_storage`) | 10 years | SEFT assumption | Glendenning et al. 2012; Alam et al. 2022; Dashora et al. 2019 |
-| Half-life: trenches and bunds (`half_life_insitu`) | 5 years | SEFT assumption | Glendenning et al. 2012 |
-| Half-life: pits, shafts and injection wells (`half_life_subsurface`) | 4 years | SEFT assumption | CGWB 2007 |
-| Half-life: sub-surface dykes (`half_life_dyke`) | 20 years | SEFT assumption | – |
-| Half-life: wells (`half_life_access`) | 15 years | SEFT assumption | – |
-| Projection horizon (`horizon_years`) | 10 years | Programme choice | – |
-| Shape of the growth curve (`growth_shape`) | 3 — | Literature | Richards 1959; Pienaar and Turnbull 1973 |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Half-life: storage structures (`half_life_storage`) | 10 years | SEFT assumption | Years for a check dam, tank, pond or boulder structure to lose half its function to silting and wear without maintenance. SEFT assumption; field studies report rapid silting and neglect of maintenance once projects end. | Glendenning et al. 2012; Alam et al. 2022; Dashora et al. 2019 |
+| Half-life: trenches and bunds (`half_life_insitu`) | 5 years | SEFT assumption | Trenches fill and bunds erode faster. SEFT assumption. | Glendenning et al. 2012 |
+| Half-life: pits, shafts and injection wells (`half_life_subsurface`) | 4 years | SEFT assumption | Filters and pits clog with fine silt. SEFT assumption. | CGWB 2007 |
+| Half-life: sub-surface dykes (`half_life_dyke`) | 20 years | SEFT assumption | A buried wall changes slowly. SEFT assumption. | – |
+| Half-life: unlined canals (`half_life_canal`) | 10 years | SEFT assumption | An unlined field canal silts and breaches like a storage structure. SEFT assumption. | – |
+| Half-life: wells (`half_life_access`) | 15 years | SEFT assumption | Wells keep giving access to water unless they dry or collapse. SEFT assumption. | – |
+| Projection horizon (`horizon_years`) | 10 years | Programme choice | Years projected from the completion year when the call does not give one. | – |
+| Shape of the growth curve (`growth_shape`) | 3 — | Literature | Exponent c of the Chapman-Richards curve (1 − e^(−k t))^c; c = 3 gives the usual sigmoid of tree growth. | Richards 1959; Pienaar and Turnbull 1973 |
 
 **Runoff cap**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Runoff that structures may capture: hard rock (`runoff_cap_hard_rock`) | 0.5 share of MWS runoff | Programme choice | Glendenning et al. 2012; CGWB 2020 |
-| Runoff that structures may capture: alluvium (`runoff_cap_alluvium`) | 0.7 share of MWS runoff | Programme choice | Glendenning et al. 2012; CGWB 2020 |
-| Depth of existing water bodies (`existing_depth_m`) | 1 m | SEFT assumption | CoRE Stack |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Runoff that structures may capture: hard rock (`runoff_cap_hard_rock`) | 0.5 share of MWS runoff | Programme choice | Above this share of a micro-watershed's annual runoff, the structures in it (existing and new) are flagged: downstream users and streams depend on the rest, and hard-rock aquifers have little room. Programme choice, set with the CoRE Stack team; reported as a warning, never used to scale results. | Glendenning et al. 2012; CGWB 2020 |
+| Runoff that structures may capture: alluvium (`runoff_cap_alluvium`) | 0.7 share of MWS runoff | Programme choice | As above, for alluvial aquifers. | Glendenning et al. 2012; CGWB 2020 |
+| Depth of existing water bodies (`existing_depth_m`) | 1 m | SEFT assumption | Mean depth used to turn the surface-water share of an MWS (CoRE Stack) into the storage of existing structures for the runoff cap. SEFT assumption. | CoRE Stack |
 
 **Income and households**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Water for a rabi crop (`rabi_water_m`) | 0.4 m | Programme choice | KPI calculator |
-| Base farm income (`income_per_acre`) | 10000 ₹ per acre per year | Programme choice | KPI calculator |
-| Income gain from drought protection (`drought_income_gain`) | 0.25 share of base income | Programme choice | KPI calculator |
-| Households per protected hectare (`hh_per_protected_ha`) | 1 households per ha | Programme choice | KPI calculator |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Water for a rabi crop (`rabi_water_m`) | 0.4 m | Programme choice | KPI calculator: 400 mm of water per hectare for rabi cultivation; water saved or recharged brings this much area under a second crop. | KPI calculator |
+| Base farm income (`income_per_acre`) | 10000 ₹ per acre per year | Programme choice | KPI calculator: base income of ₹10,000 per acre. | KPI calculator |
+| Income gain from drought protection (`drought_income_gain`) | 0.25 share of base income | Programme choice | KPI calculator: drought protection raises beneficiary income by 25%. | KPI calculator |
+| Households per protected hectare (`hh_per_protected_ha`) | 1 households per ha | Programme choice | KPI calculator: 2.5 acres (1 ha) per household. Used when the form gives no number of beneficiary households. | KPI calculator |
 
 **Plantations**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Carbon to CO₂ (`c_to_co2`) | 3.667 t CO₂ per t C | Definition | IPCC 2006 |
-| Sapling survival (`sapling_survival`) | 0.6 share | SEFT assumption | Coleman et al. 2021 |
-| Spacing of boundary trees (`boundary_spacing_m`) | 3 m | SEFT assumption | – |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Carbon to CO₂ (`c_to_co2`) | 3.667 t CO₂ per t C | Definition | Ratio of molecular weights. | IPCC 2006 |
+| Sapling survival (`sapling_survival`) | 0.6 share | SEFT assumption | Share of planted saplings alive at maturity. SEFT assumption; large planting programmes in India often report far lower survival. | Coleman et al. 2021 |
+| Spacing of boundary trees (`boundary_spacing_m`) | 3 m | SEFT assumption | One row of trees 3 m apart along a field boundary, used only to turn saplings into an area when the form gives none. SEFT assumption. | – |
 
 **Forests and commons**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Carbon fraction of biomass (`c_fraction`) | 0.47 t C per t dry matter | Official norm | IPCC 2006 |
-| Starting stock: dense forest (`cond_dense`) | 0.9 share of reference stock | SEFT assumption | – |
-| Starting stock: moderately dense forest (`cond_moderate`) | 0.56 share of reference stock | From data | ISFR 2019 strata (Andaman) |
-| Starting stock: open forest (`cond_open`) | 0.25 share of reference stock | From data | ISFR 2019 strata (Andaman) |
-| Starting stock: CoRE Stack tree/forest land cover (`cond_tree`) | 0.4 share of reference stock | SEFT assumption | – |
-| Lowest canopy of a tree plot (`canopy_min_cover`) | 10 % canopy | Definition | ISFR 2021 |
-| Starting stock: shrub/scrub land cover (`cond_scrub`) | 0.1 share of reference stock | SEFT assumption | – |
-| Starting stock: barren land cover (`cond_barren`) | 0.02 share of reference stock | SEFT assumption | – |
-| Starting stock without land cover (`cond_default`) | 0.25 share of reference stock | SEFT assumption | – |
-| Recovery under active restoration (`rec_restoration`) | 1 share of the growth rate | SEFT assumption | IPCC 2006 |
-| Recovery under protection only (`rec_protection`) | 0.5 share of the growth rate | SEFT assumption | – |
-| Recovery under managed use (`rec_use`) | 0.25 share of the growth rate | SEFT assumption | – |
-| Area burnt per fire detection (`fire_ha_per_detection`) | 25 ha per detection | SEFT assumption | – |
-| Biomass burnt per hectare of fire (`fire_fuel_t_ha`) | 17.56 t dry matter per ha | Literature | Kumaun fire biomass (2024) |
-| Fires avoided by fire management (`fire_prevention_effect`) | 0.5 share | SEFT assumption | – |
-| Soil carbon gain under improved grazing (`grass_soc_tc_ha`) | 0.28 t C per ha per year | Literature | Conant et al. 2017; FAO RECSOIL compendium |
-| Forage under open grazing, arid (<500 mm) (`forage_arid`) | 0.63 t dry matter per ha per year | Literature | Arid pasture productivity (Indian Farming) |
-| Forage under open grazing, semi-arid (500-1000 mm) (`forage_semiarid`) | 2.37 t dry matter per ha per year | Literature | Mahanta et al. 2012 |
-| Forage under open grazing, humid (>1000 mm) (`forage_humid`) | 3.3 t dry matter per ha per year | Literature | Lele and Hegde 1997 |
-| Forage under rotational or deferred grazing (`graze_rotational`) | 1.23 times open grazing | Literature | Mahanta et al. 2012 |
-| Forage under protection with cut-and-carry (`graze_protected`) | 2.5 times open grazing | Literature | Arid pasture productivity (Indian Farming) |
-| Value of dry fodder (`fodder_price`) | 5 ₹ per kg dry matter | SEFT assumption | Dry fodder mandi prices 2024 |
-| Price gain from collective marketing of NTFP (`ntfp_premium_collective`) | 0.64 share of the base price | Literature | World Bank 2022, mahua |
-| Most NTFP yield can grow with recovery (`ntfp_stock_cap`) | 2 times the starting yield | SEFT assumption | – |
-| Women's share of NTFP benefits (`women_ntfp_share`) | 0.7 share of NTFP income | Literature | Mongabay 2026, NTFP |
-| Soil loss under forest (`eros_forest`) | 1.07 t per ha per year | Literature | Malaprabha soil loss |
-| Soil loss under shrubs (`eros_scrub`) | 3.37 t per ha per year | Literature | Malaprabha soil loss |
-| Soil loss on barren land (`eros_barren`) | 16.35 t per ha per year | SEFT assumption | Dhruvanarayana and Ram Babu 1983 |
-| Soil loss avoided by rotational grazing (`eros_graze_rotational`) | 0.3 share of soil loss avoided | SEFT assumption | – |
-| Soil loss avoided by protection with cut-and-carry (`eros_graze_protected`) | 0.6 share of soil loss avoided | SEFT assumption | – |
-| Sediment delivery ratio (`sediment_delivery`) | 0.3 share of soil loss | SEFT assumption | – |
-| Bulk density of deposited silt (`sediment_density`) | 1.4 t per m³ | SEFT assumption | – |
-| Soil group for curve numbers (`hsg_b`) | B hydrologic soil group | SEFT assumption | USDA TR-55 |
-| Patch area: less than 10 ha (`fp_area_lt10`) | 5 ha | SEFT assumption | – |
-| Patch area: 10-50 ha (`fp_area_10_50`) | 30 ha | Definition | – |
-| Patch area: 50-100 ha (`fp_area_50_100`) | 75 ha | Definition | – |
-| Patch area: more than 100 ha (`fp_area_gt100`) | 150 ha | SEFT assumption | – |
-| Patch area when not known (`fp_area_default`) | 30 ha | SEFT assumption | – |
-| Share of the patch restored (`degraded_share`) | 0.5 share of the patch | SEFT assumption | – |
-| Patch reported degraded (`cond_degraded_factor`) | 0.8 times the starting condition | SEFT assumption | – |
-| Each reported driver of degradation (`cond_driver_step`) | 0.05 per driver | SEFT assumption | – |
-| Most that drivers can lower the condition (`cond_driver_max`) | 0.2 share | SEFT assumption | – |
-| Patch protected, conserved or a sacred grove (`cond_protected_factor`) | 1.1 times the starting condition | SEFT assumption | – |
-| Community rules for the forest (`cond_rules_factor`) | 1.05 times the starting condition | SEFT assumption | – |
-| Burnt share when the community reports fire (`fire_reported_floor`) | 0.05 share burnt a year | SEFT assumption | – |
-| Weight of a standard bag of tendu leaves (`tendu_kg_per_bag`) | 50 kg per standard bag | SEFT assumption | – |
-| Fodder need of a livestock unit (`tlu_intake_t`) | 2.28 t dry matter per TLU per year | SEFT assumption | – |
-| Share of fodder taken from the commons (`commons_fodder_share`) | 0.5 share of fodder need | SEFT assumption | – |
-| Households per hectare of forest (`hh_per_forest_ha`) | 5 households per ha | Programme choice | KPI calculator |
-| NTFP income without product details (`ntfp_income_ha`) | 15000 ₹ per ha per year | Programme choice | KPI calculator |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Carbon fraction of biomass (`c_fraction`) | 0.47 t C per t dry matter | Official norm | IPCC 2006 default carbon fraction of dry matter (Vol. 4, Table 4.3, used in its worked examples); tropical wood is 0.47-0.49. | IPCC 2006 |
+| Starting stock: dense forest (`cond_dense`) | 0.9 share of reference stock | SEFT assumption | Above-ground stock of dense, closed forest as a share of the forest type's mature (reference) stock. SEFT assumption: near the reference. | – |
+| Starting stock: moderately dense forest (`cond_moderate`) | 0.56 share of reference stock | From data | ISFR strata: moderately dense forest holds about 0.56 of the above-ground carbon per hectare of very dense forest of the same type (ISFR 2019, tropical moist deciduous, Andaman and Nicobar: 28.0 against 50.1 t C/ha). | ISFR 2019 strata (Andaman) |
+| Starting stock: open forest (`cond_open`) | 0.25 share of reference stock | From data | ISFR strata: open forest (10-40% canopy) holds about 0.25 of the above-ground carbon per hectare of very dense forest of the same type (12.3 against 50.1 t C/ha). | ISFR 2019 strata (Andaman) |
+| Starting stock: CoRE Stack tree/forest land cover (`cond_tree`) | 0.4 share of reference stock | SEFT assumption | The CoRE Stack land-cover class "tree/forest" spans open to dense canopy; the starting stock takes the midpoint of open and moderately dense forest. SEFT assumption until canopy density is read from the CoRE Stack canopy layers or the form. | – |
+| Lowest canopy of a tree plot (`canopy_min_cover`) | 10 % canopy | Definition | Forest cover in India begins at 10% canopy density (ISFR definition); the low canopy-density class of an agro-climatic zone spans 10% to the zone's median. | ISFR 2021 |
+| Starting stock: shrub/scrub land cover (`cond_scrub`) | 0.1 share of reference stock | SEFT assumption | Scrub (canopy below 10%, ISFR definition) holds little woody biomass. SEFT assumption. | – |
+| Starting stock: barren land cover (`cond_barren`) | 0.02 share of reference stock | SEFT assumption | Barren land: almost no woody biomass. SEFT assumption. | – |
+| Starting stock without land cover (`cond_default`) | 0.25 share of reference stock | SEFT assumption | Used when neither the form nor the CoRE Stack land cover of the micro-watershed gives the patch's condition: open forest. | – |
+| Recovery under active restoration (`rec_restoration`) | 1 share of the growth rate | SEFT assumption | ANR, native planting, bamboo management, habitat improvement and invasive removal: the forest type's full Tier 1 growth rate. | IPCC 2006 |
+| Recovery under protection only (`rec_protection`) | 0.5 share of the growth rate | SEFT assumption | Protection from fire, cutting and grazing, patrolling, fencing and sacred groves let the forest regenerate on its own: half the full growth rate. SEFT assumption. | – |
+| Recovery under managed use (`rec_use`) | 0.25 share of the growth rate | SEFT assumption | Sustainable NTFP management and grazing management inside a forest patch: a quarter of the growth rate. SEFT assumption. | – |
+| Area burnt per fire detection (`fire_ha_per_detection`) | 25 ha per detection | SEFT assumption | Converts the CoRE Stack fire layer (active-fire detections per year) into a burnt share of the micro-watershed. SEFT assumption between a VIIRS pixel (about 14 ha) and a MODIS pixel (about 100 ha). | – |
+| Biomass burnt per hectare of fire (`fire_fuel_t_ha`) | 17.56 t dry matter per ha | Literature | Biomass burnt per hectare estimated for forest fires in Kumaun (2024). | Kumaun fire biomass (2024) |
+| Fires avoided by fire management (`fire_prevention_effect`) | 0.5 share | SEFT assumption | Share of the expected burning that fire lines, watchers and community rules prevent. SEFT assumption. | – |
+| Soil carbon gain under improved grazing (`grass_soc_tc_ha`) | 0.28 t C per ha per year | Literature | Improved grassland management could raise soil carbon by up to 0.28 Mg C per hectare per year (Conant et al. 2017); a wider review gives 0.2-0.5 t C at moderate use. | Conant et al. 2017; FAO RECSOIL compendium |
+| Forage under open grazing, arid (<500 mm) (`forage_arid`) | 0.63 t dry matter per ha per year | Literature | Open grazing in arid Rajasthan: 0.36-0.9 t/ha; the mean of the two ends. | Arid pasture productivity (Indian Farming) |
+| Forage under open grazing, semi-arid (500-1000 mm) (`forage_semiarid`) | 2.37 t dry matter per ha per year | Literature | Herbage mass under continuous grazing on semi-arid rangeland at IGFRI Jhansi: 2,365 kg DM/ha. | Mahanta et al. 2012 |
+| Forage under open grazing, humid (>1000 mm) (`forage_humid`) | 3.3 t dry matter per ha per year | Literature | Peak herb-layer biomass of 3.3-5.9 t/ha on favourable sites of Western Ghats savanna-grasslands; the low end, for grazed commons. | Lele and Hegde 1997 |
+| Forage under rotational or deferred grazing (`graze_rotational`) | 1.23 times open grazing | Literature | IGFRI: herbage mass of 2,910 kg DM/ha under deferred rotational grazing against 2,365 under continuous grazing. | Mahanta et al. 2012 |
+| Forage under protection with cut-and-carry (`graze_protected`) | 2.5 times open grazing | Literature | Arid Rajasthan: protected pastures under cut-and-carry yielded 1.4-2.9 t/ha against 0.36-0.9 under open grazing; improved pastures 2-3 times natural grazing land. The middle of 2-3. | Arid pasture productivity (Indian Farming) |
+| Value of dry fodder (`fodder_price`) | 5 ₹ per kg dry matter | SEFT assumption | Dry fodder in mandis: about ₹4.2-9.6 per kg in 2024, by season; SEFT takes ₹5 for village commons (low end, farm-gate). Range in valuation: fodder_price_low to fodder_price_high. | Dry fodder mandi prices 2024 |
+| Price gain from collective marketing of NTFP (`ntfp_premium_collective`) | 0.64 share of the base price | Literature | Collectives of mahua collectors negotiated ₹55-60 per kg against the state's ₹35 support price (World Bank, 2022): (57.5 / 35) − 1. | World Bank 2022, mahua |
+| Most NTFP yield can grow with recovery (`ntfp_stock_cap`) | 2 times the starting yield | SEFT assumption | NTFP yield grows with the patch's woody stock, up to this multiple of the starting yield. SEFT assumption. | – |
+| Women's share of NTFP benefits (`women_ntfp_share`) | 0.7 share of NTFP income | Literature | Women make up 60-80% of the NTFP collection and primary-processing workforce; SEFT credits 70% of NTFP income to women. | Mongabay 2026, NTFP |
+| Soil loss under forest (`eros_forest`) | 1.07 t per ha per year | Literature | Malaprabha sub-basin: 0.86 and 1.27 t/ha/yr under forest by two methods; their mean. | Malaprabha soil loss |
+| Soil loss under shrubs (`eros_scrub`) | 3.37 t per ha per year | Literature | Malaprabha sub-basin: 3.37 t/ha/yr under shrubs. | Malaprabha soil loss |
+| Soil loss on barren land (`eros_barren`) | 16.35 t per ha per year | SEFT assumption | National average soil loss of 16.35 t/ha/yr (Dhruvanarayana and Ram Babu 1983), taken as a floor for barren and degraded land. SEFT assumption. | Dhruvanarayana and Ram Babu 1983 |
+| Soil loss avoided by rotational grazing (`eros_graze_rotational`) | 0.3 share of soil loss avoided | SEFT assumption | SEFT assumption: better grass cover under rotation. | – |
+| Soil loss avoided by protection with cut-and-carry (`eros_graze_protected`) | 0.6 share of soil loss avoided | SEFT assumption | SEFT assumption: closed to grazing, grass cover recovers. | – |
+| Sediment delivery ratio (`sediment_delivery`) | 0.3 share of soil loss | SEFT assumption | Share of the soil eroded on the patch that reaches drains and waterbodies downstream. SEFT assumption for small catchments. | – |
+| Bulk density of deposited silt (`sediment_density`) | 1.4 t per m³ | SEFT assumption | Converts tonnes of sediment into the volume it fills in a pond. SEFT assumption. | – |
+| Soil group for curve numbers (`hsg_b`) | B hydrologic soil group | SEFT assumption | TR-55 curve numbers are taken for hydrologic soil group B (moderate infiltration) until the CoRE Stack soil layer is used. | USDA TR-55 |
+| Patch area: less than 10 ha (`fp_area_lt10`) | 5 ha | SEFT assumption | Forest patch form, area class "Less than 10 ha": SEFT takes 5 ha. | – |
+| Patch area: 10-50 ha (`fp_area_10_50`) | 30 ha | Definition | Area class "10-50 ha": its middle. | – |
+| Patch area: 50-100 ha (`fp_area_50_100`) | 75 ha | Definition | Area class "50-100 ha": its middle. | – |
+| Patch area: more than 100 ha (`fp_area_gt100`) | 150 ha | SEFT assumption | Area class "More than 100 ha": SEFT takes 150 ha. | – |
+| Patch area when not known (`fp_area_default`) | 30 ha | SEFT assumption | Area class "Don't know" or not answered: the 10-50 ha class. | – |
+| Share of the patch restored (`degraded_share`) | 0.5 share of the patch | SEFT assumption | Where the community says parts of the patch are degraded, restoration activities (ANR, native planting, invasive removal, habitat, bamboo) cover this share of it and protection the rest. SEFT assumption. | – |
+| Patch reported degraded (`cond_degraded_factor`) | 0.8 times the starting condition | SEFT assumption | Starting condition × this when the community says parts of the patch are degraded. SEFT assumption. | – |
+| Each reported driver of degradation (`cond_driver_step`) | 0.05 per driver | SEFT assumption | Starting condition falls by this share for each distinct driver named among the problems and reasons for degradation (fire, cutting, overgrazing, encroachment, mining, invasive species, erosion, unsustainable harvesting, poor regeneration, habitat degradation). SEFT assumption. | – |
+| Most that drivers can lower the condition (`cond_driver_max`) | 0.2 share | SEFT assumption | SEFT assumption. | – |
+| Patch protected, conserved or a sacred grove (`cond_protected_factor`) | 1.1 times the starting condition | SEFT assumption | Primary land use protected or conserved, or a sacred grove. SEFT assumption. | – |
+| Community rules for the forest (`cond_rules_factor`) | 1.05 times the starting condition | SEFT assumption | The community has rules for managing the forest. SEFT assumption. | – |
+| Burnt share when the community reports fire (`fire_reported_floor`) | 0.05 share burnt a year | SEFT assumption | Where fire is named as a problem or a reason for degradation but the CoRE Stack fire layer shows less burning, the burnt share is at least this. SEFT assumption. | – |
+| Weight of a standard bag of tendu leaves (`tendu_kg_per_bag`) | 50 kg per standard bag | SEFT assumption | Converts tendu leaves collected (kg) into standard bags (1,000 bundles of 50 leaves). SEFT assumption. | – |
+| Fodder need of a livestock unit (`tlu_intake_t`) | 2.28 t dry matter per TLU per year | SEFT assumption | A tropical livestock unit (250 kg) eats about 2.5% of its weight in dry matter a day: 6.25 kg, 2.28 t a year. SEFT assumption. | – |
+| Share of fodder taken from the commons (`commons_fodder_share`) | 0.5 share of fodder need | SEFT assumption | Share of the settlements' livestock fodder need met by grazing the patch. SEFT assumption. | – |
+| Households per hectare of forest (`hh_per_forest_ha`) | 5 households per ha | Programme choice | KPI calculator: 5 households benefit per hectare of forest or commons restored. Used when the form gives no estimated number of beneficiary households. | KPI calculator |
+| NTFP income without product details (`ntfp_income_ha`) | 15000 ₹ per ha per year | Programme choice | KPI calculator: NTFP in Odisha, ₹15,000 per hectare per year. Used only when an NTFP activity names no products. | KPI calculator |
 
 **Livelihoods: fisheries**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Fish a group raises on a village pond (`fish_kg_group`) | 1000 kg per year | Literature | Village Square; Kumar et al. |
-| Households in a community livelihood demand (`group_hh`) | 4.5 households | Programme choice | – |
-| Vegetables from one household's kitchen garden (`kg_veg_garden`) | 500 kg per year | Literature | UAS Bangalore KVK; ICAR-IIFSR |
-| Vegetables from a square metre of kitchen garden (`kg_veg_m2`) | 9.2 kg per m2 per year | Literature | ICAR-IIFSR |
-| Vegetables a person needs (`veg_g_person_day`) | 400 g per person per day | Official norm | ICMR-NIN 2024 |
-| Persons in a household (`persons_hh`) | 5 persons | SEFT assumption | ICAR-IIFSR |
-| Farm-gate price of fish (`fish_price`) | 120 ₹ per kg | SEFT assumption | – |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Net income from animals of an agricultural household (`livestock_income_hh`) | 18984 ₹ per household per year | From data | NSS 77th round (SAS 2019): net receipt from farming of animals ₹1,582 a month per agricultural household (paid-out expenses), ₹18,984 a year. | NSS SAS 2019 |
+| Gain from a cattle, goat or poultry shelter (`shelter_gain`) | 0.1 share of livestock income | SEFT assumption | Shelters cut deaths of young animals (goat kids die at up to 40% a year without them, under 5% with sheds in MGNREGA goat-rearing projects) and disease; SEFT credits a tenth of the household's livestock income. SEFT assumption. | GIZ goat-shed toolkit |
+| Fish a group raises on a village pond (`fish_kg_group`) | 1000 kg per year | Literature | Default when the form gives no fish a year: a group of 4-5 households fishing one village pond. A women's SHG in Mayurbhanj, Odisha harvested about 10 quintals in a year from its village pond; SHGs in Chhattisgarh village ponds produce about 23 quintals per hectare. | Village Square; Kumar et al. |
+| Households in a community livelihood demand (`group_hh`) | 4.5 households | Programme choice | A community demand for livestock or fisheries with no cluster size: 4-5 households. An individual demand is one household; an individual fisheries demand gets fish_kg_group ÷ group_hh. Programme choice. | – |
+| Vegetables from one household's kitchen garden (`kg_veg_garden`) | 500 kg per year | Literature | KVK households in Karnataka produced 465-575 kg of vegetables a year over three seasons; an ICAR-IIFSR year-round model gave 569 kg from 62 m2. | UAS Bangalore KVK; ICAR-IIFSR |
+| Vegetables from a square metre of kitchen garden (`kg_veg_m2`) | 9.2 kg per m2 per year | Literature | ICAR-IIFSR year-round model: 568.7 kg from 62 m2. Caps a garden smaller than a household garden. | ICAR-IIFSR |
+| Vegetables a person needs (`veg_g_person_day`) | 400 g per person per day | Official norm | ICMR-NIN: at least 400 g of vegetables a day (and 100 g of fruit). | ICMR-NIN 2024 |
+| Persons in a household (`persons_hh`) | 5 persons | SEFT assumption | For the vegetable need of a kitchen-garden household (the ICAR-IIFSR model is sized for five). SEFT assumption. | ICAR-IIFSR |
+| Farm-gate price of fish (`fish_price`) | 120 ₹ per kg | SEFT assumption | Values the fish a year that the forms record (carp sold locally). SEFT assumption. | – |
 
 **Money ranges of ecosystem services**
 
-| Constant | Value | Basis | Source |
-|---|---|---|---|
-| Exchange rate (`usd_inr`) | 88 ₹ per US$ | SEFT assumption | – |
-| Carbon value, low (`carbon_price_low`) | 7 US$ per t CO₂ | Literature | Carbon credit prices 2025 |
-| Carbon value, high (`carbon_price_high`) | 24 US$ per t CO₂ | Literature | Carbon credit prices 2025 |
-| Cost of removing silt, low (`silt_cost_low`) | 50 ₹ per m³ | SEFT assumption | – |
-| Cost of removing silt, high (`silt_cost_high`) | 150 ₹ per m³ | SEFT assumption | – |
-| Fodder value, low (`fodder_price_low`) | 4.2 ₹ per kg dry matter | From data | Dry fodder mandi prices 2024 |
-| Fodder value, high (`fodder_price_high`) | 9.6 ₹ per kg dry matter | From data | Dry fodder mandi prices 2024 |
-| Other forest services, low (`es_other_low`) | 204 US$ per condition-weighted ha per year | Literature | Ninan and Kontoleon 2016 |
-| Other forest services, high (`es_other_high`) | 2296 US$ per condition-weighted ha per year | Literature | Ninan and Kontoleon 2016 |
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Exchange rate (`usd_inr`) | 88 ₹ per US$ | SEFT assumption | Converts the dollar ranges below. SEFT assumption for 2026. | – |
+| Carbon value, low (`carbon_price_low`) | 7 US$ per t CO₂ | Literature | Nature-based carbon credits typically traded at \$7-24 per tonne in 2025. | Carbon credit prices 2025 |
+| Carbon value, high (`carbon_price_high`) | 24 US$ per t CO₂ | Literature | Nature-based carbon credits: \$7-24 per tonne; high-quality ARR credits about \$24-26 in late 2025. | Carbon credit prices 2025 |
+| Cost of removing silt, low (`silt_cost_low`) | 50 ₹ per m³ | SEFT assumption | Replacement cost of silt kept out of ponds: what desilting it later would cost. SEFT assumption until desilting costs are taken from MGNREGA or ATECF records. | – |
+| Cost of removing silt, high (`silt_cost_high`) | 150 ₹ per m³ | SEFT assumption | As above, with machine hire and haulage. | – |
+| Fodder value, low (`fodder_price_low`) | 4.2 ₹ per kg dry matter | From data | Lowest 2024 mandi price of dry fodder in the series used. | Dry fodder mandi prices 2024 |
+| Fodder value, high (`fodder_price_high`) | 9.6 ₹ per kg dry matter | From data | Highest 2024 mandi price of dry fodder in the series used. | Dry fodder mandi prices 2024 |
+| Other forest services, low (`es_other_low`) | 204 US$ per condition-weighted ha per year | Literature | Benefit transfer for regulating and cultural services not counted elsewhere: the net value of a protected forest in the Western Ghats was US\$204-2,296 per ha per year (Ninan and Kontoleon 2016). Applied to the condition-weighted hectares gained, so a patch earns it as it recovers. | Ninan and Kontoleon 2016 |
+| Other forest services, high (`es_other_high`) | 2296 US$ per condition-weighted ha per year | Literature | As above, high end. | Ninan and Kontoleon 2016 |
 
 *Table 4. Plantation species: planting density (trees/ha), mean kg C per tree per year to maturity, years to 90% of the stock.* Mango 100, 11, 12; Guava 278, 7.5, 8; Cashew 175, 10, 10; Tamarind 100, 12, 15; Mahua 100, 12, 15; Teak 1,100, 2.7, 12; Neem 400, 5, 12; Subabul 2,500, 1.6, 5; Bamboo 400 clumps, 8, 6; Moringa 1,100, 1.5, 4; Banana not counted (herbaceous); Other 400, 5, 12.
 
 ## 6 Limitations and next steps
 
-- **Assumptions to replace with field evidence.** Seventy of the 122 constants are SEFT assumptions; for water the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most, and for forests the recovery factors, the starting condition of the CoRE Stack tree/forest class, the condition weights of the forms' answers, the area per fire detection and the sediment delivery ratio. The ex-post methodology, with primary data collection, should calibrate them.
+- **Assumptions to replace with field evidence.** Seventy-four of the 129 constants are SEFT assumptions; for water the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most, and for forests the recovery factors, the starting condition of the CoRE Stack tree/forest class, the condition weights of the forms' answers, the area per fire detection and the sediment delivery ratio. The ex-post methodology, with primary data collection, should calibrate them.
 - **Missing inputs.** Several dimensions are missing from the forms (lengths of channels, drains, rock-fill dams and canals, for which 50 m and type defaults are used; spacing or area of bunds and trenches), the desilting volume is not recorded, and three recharge structures are missing from the XLSForm. The requests are in `docs/commons_connect_requests.md`.
 - **No demand side.** Reduced withdrawal needs a demand-side work form: type of change, area per season, crop before and after, water source, irrigations before and after, adopters (request Q4).
 - **Additivity.** Areas, households and income are summed. Two works serving the same field are counted twice; zones of influence of new structures would allow a union.
@@ -444,6 +456,8 @@ FAO. (2021). *Recarbonizing global soils: A technical manual of recommended mana
 
 Forest Survey of India. (2019, 2021, 2023). *India state of forest report*. FSI.
 
+GIZ. *Goat-based livelihoods with MGNREGA assets: Toolkit* (ERADA project). https://www.passinggifts.in/wp-content/uploads/2025/05/goat-based_compressed.pdf
+
 Glendenning, C. J., van Ogtrop, F. F., Mishra, A. K., & Vervoort, R. W. (2012). Balancing watershed and local scale impacts of rain water harvesting in India: A review. *Agricultural Water Management, 107*, 1–13.
 
 Goyal et al. (2024). Scalable monitoring of tree canopy density and height in India at high spatial resolutions. In *ICTD 2024*, Nairobi, Kenya, 9-11 December 2024.
@@ -475,6 +489,8 @@ Ministry of Tribal Affairs. (2024). *List of minor forest produce with notified 
 Mongabay. (2026, October). How Indian communities earn a living from more than forest timber. https://news.mongabay.com/2026/10/how-indian-communities-earn-a-living-from-more-than-forest-timber/
 
 NABARD. (n.d.). *Model profile for 1.0 ha cashew cultivation*. https://agritech.tnau.ac.in/banking/nabard_pdf/Plantation%20and%20Horticulture/2.%20Cashewnut_Cultivation.pdf
+
+National Statistical Office. (2021). *Situation assessment of agricultural households and land and livestock holdings of households in rural India, 2019* (NSS 77th round, Report 587). Press release: https://pib.gov.in/PressReleasePage.aspx?PRID=1753856
 
 Ninan, K. N., & Kontoleon, A. (2016). Valuing forest ecosystem services and disservices: Case study of a protected area in India. *Ecosystem Services, 20*, 1–14.
 

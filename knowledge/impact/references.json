@@ -552,6 +552,22 @@
    "public": true,
    "used_for": "At least 400 g of vegetables and 100 g of fruit a person a day.",
    "short": "ICMR-NIN 2024"
+  },
+  {
+   "id": "nss_sas2019",
+   "citation": "National Statistical Office (2021). Situation Assessment of Agricultural Households and Land and Livestock Holdings of Households in Rural India, 2019 (NSS 77th round, Report 587); press release of 10 September 2021.",
+   "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=1753856",
+   "public": true,
+   "used_for": "Average monthly income per agricultural household from net receipt from farming of animals: ₹1,582 (paid-out expenses approach), of a total of ₹10,218 (July 2018-June 2019).",
+   "short": "NSS SAS 2019"
+  },
+  {
+   "id": "giz_goat_sheds",
+   "citation": "GIZ and partners. Goat-based livelihoods with MGNREGA assets: toolkit (ERADA project).",
+   "url": "https://www.passinggifts.in/wp-content/uploads/2025/05/goat-based_compressed.pdf",
+   "public": true,
+   "used_for": "Up to 40% of goat kids and 20% of adult goats die each year; MGNREGA goat sheds reduce mortality (kid mortality under 5% reported).",
+   "short": "GIZ goat-shed toolkit"
   }
  ]
 }

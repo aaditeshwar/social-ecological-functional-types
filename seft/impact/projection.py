@@ -176,7 +176,9 @@ class Projector:
             out['restored_share'] = round(r, 3)
         else:
             first = design
-        first['income_inr'] = self.income(first['recharge_m3'], first['protect_ha'])
+        rabi = float(evaluate(F['rules']['rabi_ha'], env) or 0.0) * (out.get('restored_share', 1.0) if maint else 1.0) if F['rules'].get('rabi_ha') else 0.0
+        if rabi: out['irrigated_ha'] = round(rabi, 3)
+        first['income_inr'] = self.income(first['recharge_m3'], first['protect_ha'], rabi)
         out['first_year'] = {k: round(v, 2) for k, v in first.items()}
         out['households'] = self.households(w, first['protect_ha'])
         hl = F.get('half_life'); hl = self.C[hl] if hl else None
@@ -222,9 +224,10 @@ class Projector:
             return round(env['S'] * r * (env['fillings'] if fam in ('wcs', 'pond') else self.C['runoff_events']), 1)
         return round(first['recharge_m3'], 1)
 
-    def income(self, recharge, protect):
+    def income(self, recharge, protect, irrigated=0.0):
+        """Rabi income of the land the added groundwater (and a canal's command) irrigates, plus the kharif drought-protection gain."""
         C = self.C
-        rabi_ha = recharge / (C['rabi_water_m'] * 10000)
+        rabi_ha = recharge / (C['rabi_water_m'] * 10000) + irrigated
         return rabi_ha * C['acres_per_ha'] * C['income_per_acre'] + protect * C['acres_per_ha'] * C['income_per_acre'] * C['drought_income_gain']
 
     def households(self, w, protect):
@@ -549,6 +552,13 @@ class Projector:
             out['kitchen_garden'] = dict(vegetables_kg=round(veg, 1), basis=why, households=n, need_kg=round(need, 1),
                                          share_of_need=round(min(1.0, veg / need), 3) if need else None, person_days=round(veg * 1000.0 / C['veg_g_person_day'], 1))
             out['statements'] = ['kitchen_garden']
+            return out
+        if kind == 'livestock':
+            C = self.C; base = out['households'] * C['livestock_income_hh']
+            row = dict(zero, income_inr=round(base * C['shelter_gain'], 2))
+            out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
+            out['livestock'] = dict(households=out['households'], livestock_income_inr=round(base, 2), gain_share=C['shelter_gain'])
+            out['statements'] = ['livestock']
             return out
         if kind == 'fisheries' and kg and not storage:
             inc = round(kg * self.C['fish_price'], 2)

@@ -69,6 +69,10 @@ def _cases():
            dict(id='c11', work_type='Kitchen garden', demand_type='Individual_demand', area_acres=0.004),
            dict(id='c12', work_type='Kitchen garden'),
            dict(id='c13', work_type='Livestock'),
+           dict(id='c16', work_type='Livestock', demand_type='Individual_demand'),
+           dict(id='c17', work_type='Canal'), dict(id='c18', work_type='Canal', length_ft=600, width_ft=6, depth_ft=2),
+           dict(id='c19', work_type='Canal', repairs=['Breach_in_embankments']),
+           dict(id='c20', work_type='Drainage/soakage channels'), dict(id='c21', work_type='Diversion drains'),
            dict(id='c14', work_type='Forest', settlement='Bada Gaon', cc=dict(fp_area='gt100', fp_ntfp='mahua sal tamarind', fpl_activities='ntfp fire')),
            dict(id='c15', work_type='Forest', settlement='Dom Tola', cc=dict(fp_area='10_50', fp_ntfp='char karanj tendu', fpl_activities='ntfp'))]
     for c in ('dry', 'semi', 'humid', 'wet'):

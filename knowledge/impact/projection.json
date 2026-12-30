@@ -570,6 +570,15 @@
    "sources": [],
    "group": "timing"
   },
+  "half_life_canal": {
+   "value": 10,
+   "unit": "years",
+   "label": "Half-life: unlined canals",
+   "about": "An unlined field canal silts and breaches like a storage structure. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "timing"
+  },
   "half_life_access": {
    "value": 15,
    "unit": "years",
@@ -1203,6 +1212,68 @@
    ],
    "group": "forest"
   },
+  "canal_seepage_m_day": {
+   "value": 0.175,
+   "unit": "m per day",
+   "label": "Seepage from an unlined canal",
+   "about": "GEC-2015: 17.5 ham a day per million m2 of wetted area for unlined canals in normal soils with some clay and sand (15-20); 27.5 in sandy soils.",
+   "basis": "norm",
+   "sources": [
+    "cgwb_gec2015"
+   ],
+   "group": "water"
+  },
+  "canal_hardrock_share": {
+   "value": 0.2,
+   "unit": "share of the unlined rate",
+   "label": "Canal seepage in hard rock",
+   "about": "GEC: lined canals and canals in hard-rock areas seep 20% of the unlined rate.",
+   "basis": "norm",
+   "sources": [
+    "cgwb_gec2015"
+   ],
+   "group": "water"
+  },
+  "canal_days": {
+   "value": 90,
+   "unit": "days a year",
+   "label": "Days a canal runs",
+   "about": "A village field canal running through the rabi season. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "water"
+  },
+  "canal_buffer_m": {
+   "value": 200,
+   "unit": "m on each side",
+   "label": "Strip a canal irrigates",
+   "about": "Fields within 200 m of the canal on either side are irrigated in rabi and protected in kharif. SEFT choice.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "water"
+  },
+  "livestock_income_hh": {
+   "value": 18984,
+   "unit": "₹ per household per year",
+   "label": "Net income from animals of an agricultural household",
+   "about": "NSS 77th round (SAS 2019): net receipt from farming of animals ₹1,582 a month per agricultural household (paid-out expenses), ₹18,984 a year.",
+   "basis": "empirical",
+   "sources": [
+    "nss_sas2019"
+   ],
+   "group": "livelihood"
+  },
+  "shelter_gain": {
+   "value": 0.1,
+   "unit": "share of livestock income",
+   "label": "Gain from a cattle, goat or poultry shelter",
+   "about": "Shelters cut deaths of young animals (goat kids die at up to 40% a year without them, under 5% with sheds in MGNREGA goat-rearing projects) and disease; SEFT credits a tenth of the household's livestock income. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [
+    "giz_goat_sheds"
+   ],
+   "group": "livelihood"
+  },
   "fish_kg_group": {
    "value": 1000,
    "unit": "kg per year",
@@ -1631,10 +1702,25 @@
    ]
   },
   {
+   "id": "canal",
+   "label": "Canals (unlined)",
+   "kind": "land",
+   "about": "An unlined canal irrigates a strip of canal_buffer_m on each side of its length in rabi and protects it in kharif, and seeps into the aquifer through its wetted area (bed width + both sides) at the GEC-2015 seepage factor for the days it runs (a fifth of it in hard rock, as for lined canals). The command strip earns the rabi income of irrigated land and the kharif drought-protection gain; the seepage earns the rabi income of the groundwater it adds. This assumes the canal's source delivers water to the whole strip, which the form cannot show.",
+   "rules": {
+    "recharge": "(W + 2 * D) * L * canal_seepage_m_day * canal_days * (1 if aquifer == 'alluvium' else canal_hardrock_share)",
+    "protect_ha": "L * 2 * canal_buffer_m / 10000",
+    "rabi_ha": "L * 2 * canal_buffer_m / 10000"
+   },
+   "half_life": "half_life_canal",
+   "sources": [
+    "cgwb_gec2015"
+   ]
+  },
+  {
    "id": "none",
    "label": "Not quantified",
    "kind": "common",
-   "about": "Works the projection does not quantify: drainage and diversion channels (no length on the form; they move water rather than store it) and canals (no length).",
+   "about": "Works the projection does not quantify: diversion drains, which lead runoff away from fields and add no water (no method yet for the area they protect).",
    "rules": {
     "recharge": "0",
     "protect_ha": "0"
@@ -2147,9 +2233,9 @@
     "W": 3,
     "D": 2
    },
-   "storage": null,
+   "storage": "L * W * D",
    "area": null,
-   "treated": null,
+   "treated": "L * spacing",
    "note": "No length on the form (request F1): 50 m (164 ft) is used. A soakage channel holds runoff and lets it soak in, like a trench."
   },
   {
@@ -2176,7 +2262,7 @@
   {
    "id": "canal",
    "label": "Canal",
-   "family": "none",
+   "family": "canal",
    "cc_names": [
     "Canal"
    ],
@@ -2187,13 +2273,13 @@
    ],
    "defaults_ft": {
     "L": 164,
-    "W": 5,
+    "W": 16.4,
     "D": 3
    },
    "storage": null,
    "area": null,
    "treated": null,
-   "note": "No length on the form (request F2): 50 m (164 ft) is used. A canal carries water to fields; no method yet for the area it irrigates without its source and discharge."
+   "note": "No length on the form (request F2): 50 m (164 ft) is used, 5 m wide and 3 ft deep unless the form gives them. Taken as unlined."
   }
  ],
  "maintenance": {
@@ -3081,7 +3167,7 @@
   "form": "Planning ForestQuestionnaire.docx (Forest Patch – Planning Form)"
  },
  "livelihood": {
-  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries, with the beneficiary or cluster and, for kitchen gardens, an area (acres). Households: the cluster's members, else 1 for an individual demand, else group_hh for a community demand. Livestock demands are counted as activities (the form records no herd or output). Kitchen gardens are for the household's own table and are measured in vegetables, not rupees: kg_veg_garden a household a year, less for a smaller plot (area × kg_veg_m2), and the share of the household's vegetable need this meets (persons_hh × veg_g_person_day). Fisheries: see below.",
+  "about": "NRM Livelihood form: demands for livestock, kitchen gardens (Didi Badi / Poshan Vatika) and fisheries, with the beneficiary or cluster and, for kitchen gardens, an area (acres). Households: the cluster's members, else 1 for an individual demand, else group_hh for a community demand. Livestock demands (cattle, goat and poultry shelters and the like) add shelter_gain × the household's livestock income (livestock_income_hh) a year. Kitchen gardens are for the household's own table and are measured in vegetables, not rupees: kg_veg_garden a household a year, less for a smaller plot (area × kg_veg_m2), and the share of the household's vegetable need this meets (persons_hh × veg_g_person_day). Fisheries: see below.",
   "garden_about": "Kitchen gardens under Didi Badi and Poshan Vatika grow seasonal vegetables (leafy greens such as spinach, amaranth and fenugreek; tomato, brinjal, okra, chilli, beans, gourds, pumpkin; root crops such as radish and carrot) and a few fruit trees (papaya, drumstick or moringa, guava, lemon, banana). The metric counts the vegetables only; the trees add fruit and moringa leaves not counted here.",
   "types": {
    "livestock": "Livestock",
@@ -3170,6 +3256,7 @@
   "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
   "forest_cc": "The forest patch's area, activities, forest type, condition, grazing management, NTFP and households were inferred from the Commons Connect forest forms (see the rules: forest, Commons Connect answers); they are first estimates, to be corrected where the community gives better figures.",
   "fisheries": "Fish income is the volume the community expects or reports a year (else a typical village-pond harvest of a small group) at a farm-gate price, before the costs of seed, feed and nets.",
+  "livestock": "Livestock income is the national average net income from animals of an agricultural household (NSS 2019); a shelter is credited with a tenth of it, for fewer deaths of young animals and less disease. Herd size and breed are not recorded.",
   "kitchen_garden": "Kitchen-garden vegetables are for the household's own table: they are counted in kilograms and in the share of the household's vegetable need they meet (ICMR-NIN: 400 g a person a day), not in rupees.",
   "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
@@ -3197,6 +3284,10 @@
   "kitchen_garden": [
    "iifsr_kitchen_garden",
    "icmr_nin_veg"
+  ],
+  "livestock": [
+   "nss_sas2019",
+   "giz_goat_sheds"
   ]
  },
  "templates": {
