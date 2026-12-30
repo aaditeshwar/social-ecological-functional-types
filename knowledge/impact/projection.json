@@ -1244,6 +1244,24 @@
    "sources": [],
    "group": "livelihood"
   },
+  "fish_core_years": {
+   "value": 5,
+   "unit": "years",
+   "label": "Years of CoRE Stack water used for a pond's season",
+   "about": "The last years of the waterbody layer's seasonal water area. SEFT choice.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "livelihood"
+  },
+  "fish_season_pct": {
+   "value": 50,
+   "unit": "% of the pond",
+   "label": "Water that makes a season count for fish",
+   "about": "A pond holds water for fish in a season when, on average over fish_core_years, its water area in that season is at least this share of the pond. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "livelihood"
+  },
   "fish_season_kharif": {
    "value": 0.4,
    "unit": "share of the managed yield",
@@ -3047,7 +3065,12 @@
    "kitchen_garden": "Kitchen garden",
    "fisheries": "Fisheries"
   },
-  "fish_about": "A fisheries demand linked to a waterbody (its area wb_area_ha from the waterbody form or the CoRE Stack waterbody layer, and the waterbody form's answers as \"cc\") is valued: area × (fish_yield_managed − fish_yield_base where the pond is fished now) × the season share × fish_price, each year. Fished now: wbx_wbq_fishing \"group\" (fished by a group or cooperative under lease) or Aquaculture among the uses of the water (select_multiple_uses_structure); else, where the form is silent, Mission Antyodaya's availability of community fish ponds in the village. Season: wbx_wbq_fish_dry \"no\" (whole year), \"some\" (fish_season_rabi), \"every\" (fish_season_kharif). Without an area the demand is counted as an activity.",
+  "fish_about": "The NRM Livelihood form's fisheries demand (demands_promoting_fisheries) is \"Promotion of fisheries in seasonal water bodies on public land\" or \"Storage facilities\". Storage is post-harvest and counted as an activity. Promotion is valued on a pond: the one the demand is linked to (wb_area_ha, its waterbody form answers as \"cc\"), else the nearest CoRE Stack pond of a public kind (fish_pond_types) in the demand's micro-watershed (the largest one, without coordinates). Extra fish a year = pond area × (fish_yield_managed − fish_yield_base where the pond is fished now) × the season share, at fish_price. Fished now only from the waterbody form: wbx_wbq_fishing \"group\" (fished by a group or cooperative under lease) or Aquaculture among the uses of the water (select_multiple_uses_structure); otherwise taken as not fished. Season share: the waterbody form's wbx_wbq_fish_dry (\"no\": the whole year; \"some\": fish_season_rabi; \"every\": fish_season_kharif), else the CoRE Stack pond's water in the last fish_core_years years (zaid water area at least fish_season_pct % of the pond on average: the whole year; rabi: fish_season_rabi; else fish_season_kharif), else fish_season_rabi (the demand names seasonal water bodies). Without a pond the demand is counted as an activity.",
+  "fish_pond_types": [
+   "village_pond",
+   "headwater_pond",
+   "small_onstream_pond"
+  ],
   "fish_dry": {
    "no": 1.0,
    "some": "fish_season_rabi",

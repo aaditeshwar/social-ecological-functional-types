@@ -1978,9 +1978,7 @@
   {
    "id": "L-2",
    "work_type": "Fisheries",
-   "flags": [
-    "counted as an activity: the form records no quantities for water, carbon or income (fisheries: no waterbody area)"
-   ],
+   "flags": [],
    "inputs": {
     "support": null
    },
@@ -2005,77 +2003,91 @@
     "carbon_tco2": 0.0,
     "recharge_m3": 0.0,
     "protect_ha": 0.0,
-    "income_inr": 0.0
+    "income_inr": 309600.0
    },
    "series": [
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     },
     {
      "carbon_tco2": 0.0,
      "recharge_m3": 0.0,
      "protect_ha": 0.0,
-     "income_inr": 0.0
+     "income_inr": 309600.0
     }
-   ]
+   ],
+   "fisheries": {
+    "wb_area_ha": 2.15,
+    "wb_uid": "4265323",
+    "pond": "nearest village pond in the micro-watershed (CoRE Stack waterbody 4265323), assumed",
+    "fished_now": false,
+    "fished_source": "not known: taken as not fished",
+    "season_share": 0.75,
+    "season_source": "CoRE Stack: water to rabi",
+    "fish_kg": 2580.0
+   },
+   "statements": [
+    "fisheries"
+   ],
+   "wb_uid": "4265323"
   }
  ],
  "village": {
   "first_year": {
    "recharge_m3": 5637.14,
    "protect_ha": 13.7,
-   "income_inr": 207859.57,
+   "income_inr": 517459.57,
    "carbon_tco2": 114.46,
    "fire_avoided_tco2": 0.0,
    "erosion_avoided_t": 3.04,
@@ -2091,7 +2103,7 @@
   "over_horizon": {
    "recharge_m3": 39431.87,
    "protect_ha": 112.6,
-   "income_inr": 2634375.64,
+   "income_inr": 5730375.64,
    "carbon_tco2": 1294.8,
    "fire_avoided_tco2": 0.0,
    "erosion_avoided_t": 248.37,
@@ -2109,7 +2121,7 @@
     "year": 2026,
     "recharge_m3": 5637.14,
     "protect_ha": 13.7,
-    "income_inr": 207859.57,
+    "income_inr": 517459.57,
     "carbon_tco2": 114.46,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 3.04,
@@ -2126,7 +2138,7 @@
     "year": 2027,
     "recharge_m3": 5487.17,
     "protect_ha": 14.65,
-    "income_inr": 248359.7,
+    "income_inr": 557959.7,
     "carbon_tco2": 127.07,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 15.09,
@@ -2143,7 +2155,7 @@
     "year": 2028,
     "recharge_m3": 4932.78,
     "protect_ha": 13.54,
-    "income_inr": 251760.4,
+    "income_inr": 561360.4,
     "carbon_tco2": 133.95,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 18.13,
@@ -2160,7 +2172,7 @@
     "year": 2029,
     "recharge_m3": 4440.23,
     "protect_ha": 12.53,
-    "income_inr": 256113.01,
+    "income_inr": 565713.01,
     "carbon_tco2": 136.13,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 21.17,
@@ -2177,7 +2189,7 @@
     "year": 2030,
     "recharge_m3": 4002.13,
     "protect_ha": 11.6,
-    "income_inr": 261319.03,
+    "income_inr": 570919.03,
     "carbon_tco2": 135.24,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 24.22,
@@ -2194,7 +2206,7 @@
     "year": 2031,
     "recharge_m3": 3611.97,
     "protect_ha": 10.76,
-    "income_inr": 267291.16,
+    "income_inr": 576891.16,
     "carbon_tco2": 133.29,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 27.26,
@@ -2211,7 +2223,7 @@
     "year": 2032,
     "recharge_m3": 3264.05,
     "protect_ha": 9.99,
-    "income_inr": 273951.98,
+    "income_inr": 583551.98,
     "carbon_tco2": 131.19,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 30.3,
@@ -2228,7 +2240,7 @@
     "year": 2033,
     "recharge_m3": 2953.43,
     "protect_ha": 9.27,
-    "income_inr": 281232.71,
+    "income_inr": 590832.71,
     "carbon_tco2": 129.31,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 33.34,
@@ -2245,7 +2257,7 @@
     "year": 2034,
     "recharge_m3": 2675.76,
     "protect_ha": 8.59,
-    "income_inr": 289072.2,
+    "income_inr": 598672.2,
     "carbon_tco2": 127.72,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 36.39,
@@ -2262,7 +2274,7 @@
     "year": 2035,
     "recharge_m3": 2427.21,
     "protect_ha": 7.97,
-    "income_inr": 297415.88,
+    "income_inr": 607015.88,
     "carbon_tco2": 126.44,
     "fire_avoided_tco2": 0.0,
     "erosion_avoided_t": 39.43,
@@ -2293,7 +2305,7 @@
     "first_year": {
      "recharge_m3": 5637.14,
      "protect_ha": 13.7,
-     "income_inr": 207859.57,
+     "income_inr": 517459.57,
      "carbon_tco2": 114.46,
      "fire_avoided_tco2": 0.0,
      "erosion_avoided_t": 3.04,
@@ -2309,7 +2321,7 @@
     "over_horizon": {
      "recharge_m3": 39431.87,
      "protect_ha": 112.6,
-     "income_inr": 2634375.64,
+     "income_inr": 5730375.64,
      "carbon_tco2": 1294.8,
      "fire_avoided_tco2": 0.0,
      "erosion_avoided_t": 248.37,
@@ -2356,6 +2368,7 @@
   "ex_ante": "These are ex-ante projections from work dimensions and landscape context, not measured outcomes. Finance should not be pegged to them.",
   "demand": "Reduced withdrawal (demand-side changes) is not projected: Commons Connect does not yet record demand-side works.",
   "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
+  "fisheries": "Fish income is a crude estimate from the pond's area, whether it is fished now and how long it holds water, at average yields of community ponds in eastern India; it assumes the group gets seed, feed and training, which the demand does not record.",
   "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
   "forest_water": "Restored forest soaks up rain faster than farmland or scrub (field infiltration of about 20 mm/h under forest against 7 mm/h on cropland in the Central Indian Highlands), which reduces storm runoff and soil loss; but trees also use more water, and evidence that forests raise dry-season flows is rare. The storm runoff reduced is therefore not counted as recharge.",
   "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is.",
@@ -2371,9 +2384,9 @@
     "households": 55.0,
     "household_share": 0.162,
     "demand_share": 0.147,
-    "benefit_share": 0.112,
+    "benefit_share": 0.167,
     "demand_representation": 0.91,
-    "benefit_representation": 0.693,
+    "benefit_representation": 1.033,
     "weight": 1
    },
    {
@@ -2382,9 +2395,9 @@
     "households": 140.0,
     "household_share": 0.412,
     "demand_share": 0.514,
-    "benefit_share": 0.639,
+    "benefit_share": 0.507,
     "demand_representation": 1.248,
-    "benefit_representation": 1.552,
+    "benefit_representation": 1.231,
     "weight": 1
    },
    {
@@ -2393,9 +2406,9 @@
     "households": 108.0,
     "household_share": 0.318,
     "demand_share": 0.261,
-    "benefit_share": 0.193,
+    "benefit_share": 0.262,
     "demand_representation": 0.821,
-    "benefit_representation": 0.609,
+    "benefit_representation": 0.825,
     "weight": 1
    },
    {
@@ -2404,14 +2417,14 @@
     "households": 37.0,
     "household_share": 0.109,
     "demand_share": 0.078,
-    "benefit_share": 0.056,
+    "benefit_share": 0.064,
     "demand_representation": 0.719,
-    "benefit_representation": 0.511,
+    "benefit_representation": 0.589,
     "weight": 1
    }
   ],
   "index_demands": 0.863,
-  "index_benefits": 0.703,
+  "index_benefits": 0.853,
   "weights": {
    "sc": 1,
    "st": 1,
@@ -2421,10 +2434,10 @@
   "landless": {
    "households": 80.0,
    "household_share": 0.235,
-   "benefit_share": 0.257,
-   "representation": 1.092
+   "benefit_share": 0.119,
+   "representation": 0.505
   },
-  "landless_marginal_benefit_share": 0.714,
+  "landless_marginal_benefit_share": 0.637,
   "matches": [
    {
     "id": "NR-1",

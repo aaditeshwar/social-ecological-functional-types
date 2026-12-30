@@ -16,4 +16,4 @@ X-1,Diversion drains,diversion_drain,none,new,12_318701,0.0,,0.0,0.0,0.0,,0.0,0.
 F-1,Forest,forest,forest,new,12_318701,,,0.0,0.0,87007.22,113.823,0.0,0.0,1487797.18,1138.23,0,167.37,35.86,1807.6,0.0,21.83,1487797.18,0.0,1094847.17,6820178.83,70.0,,25.0,"activities on one patch overlap: each part is credited once, at the strongest activity"
 F-2,Grazing management,forest,forest,new,12_318701,,,0.0,0.0,21804.0,8.213,0.0,0.0,218040.0,82.13,0,90.0,19.3,21166.0,43.61,0.0,0.0,218040.0,234712.5,594996.6,40.0,,8.0,
 L-1,Kitchen garden,kitchen_garden,livelihood,new,12_318701,,,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,15.0,,,"counted as an activity: the form records no quantities for water, carbon or income"
-L-2,Fisheries,fisheries,livelihood,new,12_318701,,,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,,,"counted as an activity: the form records no quantities for water, carbon or income (fisheries: no waterbody area)"
+L-2,Fisheries,fisheries,livelihood,new,12_318701,,,0.0,0.0,309600.0,0.0,0.0,0.0,3096000.0,0.0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,,,

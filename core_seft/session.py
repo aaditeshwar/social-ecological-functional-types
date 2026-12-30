@@ -941,6 +941,28 @@ class Session:
                 except Exception as e:
                     w.setdefault('_context_error', str(e))
             out_works.append(w)
+        # a fisheries demand not linked to a pond: the nearest CoRE Stack pond of a public kind in its micro-watershed
+        fish_types = set(P.K['livelihood'].get('fish_pond_types') or [])
+        for w in out_works:
+            if 'fish' not in str(w.get('work_type') or w.get('type') or '').lower() or _num(w.get('wb_area_ha')) is not None: continue
+            ctx = contexts.get(str(w['id'])); st, di = w.get('state') or state, w.get('district') or district
+            if not ctx or not st or not di: continue
+            try:
+                key = ('fish', st, di)
+                if key not in wb_cache:
+                    ts = self._cached_tehsils(st, di, 'waterbody') or []
+                    wb_cache[key] = [b for b in self._score_wb(st, di, ts, fetch=fetch) if b.get('type') in fish_types and (b.get('area_ha') or 0) > 0]
+                cand = [b for b in wb_cache[key] if b.get('mws') == ctx['uid'] or ctx['uid'] in (b.get('mws_uids') or [])]
+                if not cand: continue
+                lat, lon = _num(w.get('lat')), _num(w.get('lon'))
+                if lat is not None and lon is not None and all(b.get('centroid') for b in cand):
+                    b = min(cand, key=lambda b: (b['centroid'][0] - lon) ** 2 + (b['centroid'][1] - lat) ** 2); how = 'nearest'
+                else:
+                    b = max(cand, key=lambda b: b.get('area_ha') or 0); how = 'largest'
+                w.update(wb_area_ha=float(b['area_ha']), wb_uid=str(b.get('wb_id')), wb_kr=b.get('kr'), wb_krz=b.get('krz'),
+                         wb_pick=f"{how} {str(b.get('type')).replace('_', ' ')} in the micro-watershed (CoRE Stack waterbody {b.get('wb_id')}), assumed")
+            except Exception as e:
+                w.setdefault('_context_error', str(e))
         ex_works = out_works[n_plan:]; out_works = out_works[:n_plan]
         res = P.project(out_works, settlements, contexts, horizon, weights, existing=ex_works or None)
         for w, r in zip(out_works, res['works']):

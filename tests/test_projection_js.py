@@ -63,9 +63,13 @@ def _cases():
            dict(id='c5', work_type='Fisheries', wb_area_ha=1.2, cc=dict(wbx_wbq_fishing='interest', wbx_wbq_fish_dry='some')),
            dict(id='c6', work_type='Fisheries', wb_area_ha='0.8', cc=dict(select_multiple_uses_structure='Irrigation Aquaculture', wbx_wbq_fish_dry='every')),
            dict(id='c7', work_type='Fisheries', wb_area_ha=2.0),
-           dict(id='c8', work_type='Fisheries')]
+           dict(id='c8', work_type='Fisheries'),
+           dict(id='c9', work_type='Fisheries', wb_area_ha=0.9, wb_kr=[80, 70, 60, 55, 50, 40], wb_krz=[60, 55, 30, 50, 52, 45]),
+           dict(id='c10', work_type='Fisheries', wb_area_ha=1.4, wb_kr=[90, 80, 75, 70, 66], wb_krz=['70', 60, 55, 51, 50], support='Promotion_of_fisheries_in_seasonal_water_bodies_on_public_land'),
+           dict(id='c11', work_type='Fisheries', wb_area_ha=1.4, wb_kr=[20, 10, None, 5], support='Storage_facilities'),
+           dict(id='c12', work_type='Fisheries', wb_area_ha=0.5, wb_kr=[10, 20], wb_krz=[0, 0], cc=dict(wbx_wbq_fish_dry='no'))]
     for c in ('dry', 'semi', 'humid', 'wet'):
-        cases.append(dict(name=f'commons connect/{c}', works=ccw, ctx={w['id']: dict(CTX[c], fish_ponds_village=1) for w in ccw}, settlements=S))
+        cases.append(dict(name=f'commons connect/{c}', works=ccw, ctx={w['id']: CTX[c] for w in ccw}, settlements=S))
     # one plan across three micro-watersheds (and a work with none): per-MWS totals and runoff caps
     span = [dict(w, id=f's{i}', year=2027 + i % 3) for i, w in enumerate(ccw[:4] + [dict(id='x', work_type='Check dam', length_ft=60, height_ft=6), dict(id='y', work_type='Farm pond', length_ft=50, width_ft=50, depth_ft=8, demand_type='Individual_demand')])]
     cx = [dict(CTX['dry'], uid='m-dry'), dict(CTX['semi'], uid='m-semi'), dict(CTX['humid'], uid='m-humid'), None]

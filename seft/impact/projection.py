@@ -494,6 +494,22 @@ class Projector:
         if len(rows) > 1: out['flags'].append('activities on one patch overlap: each part is credited once, at the strongest activity')
         return out
 
+    def fish_season(self, w):
+        """Share of a year's managed fish yield a pond allows: the waterbody form's answer, else the CoRE Stack pond's seasonal
+        water (wb_kr, wb_krz: % of the pond with water in rabi and zaid, by year), else the rabi share. -> (share, source)"""
+        C = self.C; o = _opts((w.get('cc') or {}).get('wbx_wbq_fish_dry'))
+        d = next((v for k, v in self.K['livelihood']['fish_dry'].items() if _norm(k) in o), None)
+        if d is not None: return (C[d] if isinstance(d, str) else d), 'waterbody form'
+        n = int(C['fish_core_years'])
+        def mean(k):
+            xs = [_num(x) for x in (w.get(k) or [])][-n:]; xs = [x for x in xs if x is not None]
+            return sum(xs) / len(xs) if xs else None
+        z, r = mean('wb_krz'), mean('wb_kr')
+        if z is not None and z >= C['fish_season_pct']: return 1.0, 'CoRE Stack: water through the year'
+        if r is not None and r >= C['fish_season_pct']: return C['fish_season_rabi'], 'CoRE Stack: water to rabi'
+        if r is not None: return C['fish_season_kharif'], 'CoRE Stack: water in kharif only'
+        return C['fish_season_rabi'], 'not known: a seasonal pond'
+
     def _livelihood(self, w, out, horizon, ctx=None):
         L = self.K['livelihood']; name = _norm(w.get('work_type') or w.get('type'))
         kind = 'kitchen_garden' if ('kitchen' in name or 'didi' in name or 'poshan' in name) else ('fisheries' if 'fish' in name else 'livestock')
@@ -506,22 +522,25 @@ class Projector:
         zero = dict(carbon_tco2=0.0, recharge_m3=0.0, protect_ha=0.0, income_inr=0.0)
         out['capture_m3'] = 0.0; out['inputs'] = dict(support=w.get('support') or w.get('demands'))
         wa = _num(w.get('wb_area_ha'))
-        if kind == 'fisheries' and wa:
+        storage = kind == 'fisheries' and 'storage' in _norm(w.get('support') or w.get('demands')) and 'promotion' not in _norm(w.get('support') or w.get('demands'))
+        if kind == 'fisheries' and wa and not storage:
             C = self.C; cc = w.get('cc') or {}; o = lambda k: _opts(cc.get(k))
             fished, why = None, None
             if o('wbx_wbq_fishing'): fished, why = ('group' in o('wbx_wbq_fishing')), 'waterbody form'
             if 'aquaculture' in o('select_multiple_uses_structure'): fished, why = True, 'waterbody form (uses)'
-            if fished is None and (ctx or {}).get('fish_ponds_village') is not None:
-                fished, why = bool(_num(ctx['fish_ponds_village'])), 'Mission Antyodaya'
             if fished is None: fished, why = False, 'not known: taken as not fished'
-            d = next((v for k, v in self.K['livelihood']['fish_dry'].items() if _norm(k) in o('wbx_wbq_fish_dry')), 1.0)
-            season = C[d] if isinstance(d, str) else d
+            season, s_src = self.fish_season(w)
             gain = wa * season * (C['fish_yield_managed'] - (C['fish_yield_base'] if fished else 0.0))
             inc = round(gain * C['fish_price'], 2)
             row = dict(zero, income_inr=inc)
             out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
-            out['fisheries'] = dict(wb_area_ha=wa, fished_now=fished, fished_source=why, season_share=season, fish_kg=round(gain, 1))
+            out['fisheries'] = dict(wb_area_ha=wa, wb_uid=w.get('wb_uid') or w.get('wb_id'), pond=w.get('wb_pick') or 'linked by the plan',
+                                    fished_now=fished, fished_source=why, season_share=season, season_source=s_src, fish_kg=round(gain, 1))
             out['statements'] = ['fisheries']
+            return out
+        if storage:
+            out['first_year'] = dict(zero); out['series'] = [dict(zero) for _ in range(horizon)]
+            out['flags'].append('fisheries storage facilities: post-harvest, counted as an activity')
             return out
         out['first_year'] = dict(zero); out['series'] = [dict(zero) for _ in range(horizon)]
         out['flags'].append('counted as an activity: the form records no quantities for water, carbon or income' + (' (fisheries: no waterbody area)' if kind == 'fisheries' else ''))
