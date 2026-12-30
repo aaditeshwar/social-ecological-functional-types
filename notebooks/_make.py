@@ -515,7 +515,8 @@ pd.DataFrame(rows)"""),
     md("""## 7. Forest patches and commons
 
 The forest type comes from rainfall (or the form); the starting condition (woody stock as a share of the type's mature stock) from the form or the CoRE Stack land cover of the micro-watershed. Each part of a patch is credited once, at its strongest activity: restoration recovers at the full IPCC Tier 1 growth rate, protection at half, managed use at a quarter. Grazing commons earn soil carbon, forage, soil loss and storm-runoff benefits; NTFP is valued product by product."""),
-    code("""lc = dict(ctx, f_forest=0.25, f_shrub=0.10, f_barren=0.01, fire_per_100km2=3.2)   # land cover and fire, as the CoRE Stack gives them
+    code("""lc = dict(ctx, f_forest=0.25, f_shrub=0.10, f_barren=0.01, fire_per_100km2=3.2,   # land cover and fire, as the CoRE Stack gives them
+          acz=7, ccd_high_share=0.05, ch_short_share=0.8, ch_medium_share=0.15, ch_tall_share=0.05)   # canopy classes, Eastern Plateau and Hills
 patches = {
     "ANR + fire + NTFP (mahua, tamarind; collective)": dict(activities=[dict(activity="Assisted Natural Regeneration (ANR)", area_ha=20),
                                      dict(activity="Forest fire prevention / management", area_ha=35), dict(activity="Sustainable NTFP management", area_ha=15)],
@@ -535,6 +536,9 @@ for name, w in patches.items():
                  "runoff reduced m3": S("runoff_reduced_m3"), "forage t": S("forage_t"), "income Rs": S("income_inr"),
                  "services Rs (low-high)": f"{S('es_low_inr'):,.0f} - {S('es_high_inr'):,.0f}"})
 pd.DataFrame(rows).set_index("patch")"""),
+    code("""# condition of the tree/forest land from the CoRE Stack canopy layers (Goyal et al., ICTD 2024)
+env, _ = P.context_env(lc)
+P.tree_condition(env)"""),
     code("""# the same restoration in each forest type: reference stock and growth from IPCC Tier 1
 rows = []
 for ft in K["forest"]["types"]:

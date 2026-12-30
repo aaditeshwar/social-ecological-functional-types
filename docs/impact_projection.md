@@ -3,7 +3,7 @@
 `seft` projects what planned Commons Connect works should deliver: increased recharge, drought-protected area, households, income and carbon from plantations, forests and commons, year by year. It sums them by village, checks the runoff each micro-watershed's structures capture, and scores how evenly the benefits reach caste groups. It is ex-ante (the outcome layer of stewardship reporting), not a measured result. The method, every rule and every constant with its source are in the addendum report, [`docs/report/SEFT-impact-projection.md`](report/SEFT-impact-projection.md), and on the atlas's Commons Connect view (Impact projection tab).
 
 - Knowledge: `knowledge/impact/projection.json` (rules, variables, constants with basis and sources), references in `knowledge/impact/references.json`.
-- Code: `seft/impact/projection.py` (pure: works, settlements and contexts in, results out); `core_seft.Session.crude_projection` resolves each work's micro-watershed (rainfall, runoff, aquifer, terrain, surface-water share, land cover and fire detections from the CoRE Stack) and, for maintenance, its CoRE Stack waterbody.
+- Code: `seft/impact/projection.py` (pure: works, settlements and contexts in, results out); `core_seft.Session.crude_projection` resolves each work's micro-watershed (rainfall, runoff, aquifer, terrain, surface-water share, land cover, canopy density and height classes, and fire detections from the CoRE Stack; the agro-climatic zone from the district) and, for maintenance, its CoRE Stack waterbody.
 - Form changes the projection would use are listed in [`docs/commons_connect_requests.md`](commons_connect_requests.md).
 
 ## Running it
@@ -21,7 +21,7 @@ r = core_seft.crude_projection(works, settlements, state="Jharkhand", district="
 r["village"]["first_year"], r["runoff_cap"], r["equity"]["index_benefits"]
 ```
 
-The plan file is a list of works, or `{"works": [...], "settlements": [...], "state": ..., "district": ...}`. `--no-fetch` uses cached data only. A work outside the cached micro-watersheds is projected with the default landscape context and flagged.
+The plan file is a list of works, or `{"works": [...], "settlements": [...], "existing_works": [...], "state": ..., "district": ...}`. `existing_works` (same fields, optional) are works already built: with settlements, the result also gives `equity_existing` (them alone) and `equity_with_existing` (them and the plan), so a plan can be judged by how it changes who benefits. `--no-fetch` uses cached data only. A work outside the cached micro-watersheds is projected with the default landscape context and flagged.
 
 ## A work
 

@@ -371,8 +371,9 @@ def cmd_crude_projection(a):
     district = a.district or (None if isinstance(doc, list) else doc.get('district'))
     weights = {k: float(v) for k, v in (x.split('=') for x in a.weights.split(','))} if a.weights else (None if isinstance(doc, list) else doc.get('weights') or None)
     horizon = a.horizon or (None if isinstance(doc, list) else doc.get('horizon'))
-    r = core_seft.crude_projection(works, settlements, state=state, district=district, horizon=horizon, weights=weights,
-                          fetch=not a.no_fetch)
+    existing = None if isinstance(doc, list) else doc.get('existing_works')
+    r = core_seft.crude_projection(works, settlements, existing=existing, state=state, district=district, horizon=horizon,
+                                   weights=weights, fetch=not a.no_fetch)
     out = a.out or 'projection.json'
     with open(out, 'w', encoding='utf-8') as f: json.dump(r, f, indent=1, ensure_ascii=False)
     if a.csv:

@@ -480,6 +480,14 @@
    "url": "https://assets.publishing.service.gov.uk/media/57a08c31ed915d622c0011ad/R8171_FTR.pdf",
    "public": true,
    "used_for": "Impact projection: evidence for forests raising dry-season flows is rare."
+  },
+  {
+   "id": "goyal2024_canopy",
+   "short": "Goyal et al. 2024",
+   "citation": "Goyal et al. Scalable monitoring of tree canopy density and height in India at high spatial resolutions. ICTD 2024, Nairobi, Kenya, 9-11 December 2024 (CoRE Stack canopy cover density and canopy height layers).",
+   "url": "",
+   "public": true,
+   "used_for": "Impact projection: condition of tree/forest land from the CoRE Stack canopy density and height classes and the agro-climatic zone thresholds."
   }
  ]
 }

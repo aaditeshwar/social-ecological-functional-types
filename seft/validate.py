@@ -13,7 +13,7 @@ def validate(kd=None):
     stresses = {s['id'] for s in K['causal_graph']['stresses']}
     nodes = {n['id'] for n in K['causal_graph']['nodes']} | stresses
     aliases = {'lulc', 'ci', 'drought', 'hydro', 'swb', 'aquifer', 'terrain', 'soge', 'rest', 'degr', 'tcd', 'tci', 'urb', 'canal', 'gc', 'mine', 'vill', 'vtop', 'vmax', 'hseas',
-               'soil', 'nrega', 'anty', 'fac', 'river', 'conn', 'fringe', 'fire', 'tig', 'ndvi'}
+               'soil', 'nrega', 'anty', 'fac', 'river', 'conn', 'fringe', 'fire', 'tig', 'ndvi', 'ccd', 'ch'}
     known = var | helpers | aliases | {'share_' + a for a in arch} | {'ctx', 'state', 'district', 'True', 'False', 'None', 'nan'} | set(FUNCS)
     def chk(e, where, extra=set()):
         try:

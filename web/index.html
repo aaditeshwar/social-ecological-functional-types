@@ -3119,6 +3119,7 @@ const PrjEngine=(()=>{
   const nsum=a=>{let t=0,c=0; for(const x of a){const y=t+x; c+=Math.abs(t)>=Math.abs(x)?(t-y)+x:(x-y)+t; t=y;} return c&&isFinite(c)?t+c:t;};
   const METRICS=["recharge_m3","protect_ha","income_inr","carbon_tco2","fire_avoided_tco2","erosion_avoided_t","sediment_m3",
     "runoff_reduced_m3","forage_t","habitat_ha","ntfp_inr","fodder_inr","es_low_inr","es_high_inr"];
+  const pw=(pts,x)=>{if(x<=pts[0][0]) return pts[0][1]; for(let i=0;i+1<pts.length;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1]; if(x<=x1) return y0+(y1-y0)*(x-x0)/(x1-x0);} return pts[pts.length-1][1];};
   const g4=x=>String(+Number(x).toPrecision(6));
   const ev=(src,env)=>PyEval.ev(src,env);
   const title=s=>s.toLowerCase().replace(/(^|[^a-z])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
@@ -3157,7 +3158,9 @@ const PrjEngine=(()=>{
       const terr=String(g("ctx_terrain")||"undulating").toLowerCase();
       const nn=v=>v==null?null:v;
       const env={...C,precip,runoff_mm:rr*precip,aquifer:aq,terrain:terr,mws_area:nn(ctx.area_ha),swb_frac:nn(ctx.swb_frac),
-        f_tree:nn(ctx.f_forest),f_shrub:nn(ctx.f_shrub),f_barren:nn(ctx.f_barren),fire_rate:nn(ctx.fire_per_100km2)};
+        f_tree:nn(ctx.f_forest),f_shrub:nn(ctx.f_shrub),f_barren:nn(ctx.f_barren),fire_rate:nn(ctx.fire_per_100km2),
+        ccd_high:nn(ctx.ccd_high_share),ch_short:nn(ctx.ch_short_share),ch_medium:nn(ctx.ch_medium_share),ch_tall:nn(ctx.ch_tall_share),
+        acz:ctx.acz==null?null:String(ctx.acz)};
       ["fillings","wet_days","bed_slope"].forEach(v=>env[v]=ev(K.variables[v].expr,env));
       return [env,used];}
     function income(recharge,protect){const rabi=recharge/(C.rabi_water_m*10000);
@@ -3213,6 +3216,12 @@ const PrjEngine=(()=>{
       if(n) for(const [k,t] of Object.entries(T)) if(n===norm(k)||n===norm(t.label)||(n.length>3&&norm(t.label).includes(n))) return [k,"form"];
       for(const [k,t] of Object.entries(T)) if(t.rain_max==null||env.precip<t.rain_max) return [k,"rainfall"];
       const ks=Object.keys(T); return [ks[ks.length-1],"rainfall"];}
+    function treeCondition(env){const F=K.forest, z=F.acz[env.acz||""];
+      const h=env.ccd_high, sh=env.ch_short, sm=env.ch_medium, st=env.ch_tall;
+      if(z==null||[h,sh,sm,st].some(v=>v==null)||sh+sm+st<=0) return [C.cond_tree,null];
+      const pts=F.cover_points.map(([x,k])=>[x,C[k]]), lo=(C.canopy_min_cover+z.ccd)/2, hi=(z.ccd+100)/2;
+      const cover=pw(pts,lo)*(1-h)+pw(pts,hi)*h, hf=(sh*z.h_med/z.h_75+sm*1+st*z.h_max/z.h_75)/(sh+sm+st), c=Math.min(1,cover*hf);
+      return [c,{acz:env.acz,acz_label:z.label,high_density_share:h,short:sh,medium:sm,tall:st,cover_condition:rnd(cover,4),height_factor:rnd(hf,4),tree_condition:rnd(c,4)}];}
     function forest(w,out,h,env){
       const F=K.forest, co2=C.c_to_co2, cf=C.c_fraction; out.type="forest"; out.type_label="Forest patch"; out.family="forest"; out.kind="new";
       let acts=w.activities;
@@ -3229,10 +3238,10 @@ const PrjEngine=(()=>{
       const grazeArea=ka.grazing||0, ntfpArea=ka.ntfp||0;
       const [ft,ftSrc]=forestType(w,env), T=F.types[ft], ref=T.agb_ref, G=T.growth;
       const cond=norm(w.condition), ck=cond?Object.keys(F.conditions).find(k=>norm(k)===cond):undefined;
-      const a_=env.f_tree||0, s_=env.f_shrub||0, b_=env.f_barren||0; let c0, cSrc;
+      const a_=env.f_tree||0, s_=env.f_shrub||0, b_=env.f_barren||0, [ct,canopy]=treeCondition(env); let c0, cSrc;
       if(ck){c0=C[F.conditions[ck]]; cSrc=`form (${ck})`;}
       else if(grass&&s_+b_>0){c0=(s_*C.cond_scrub+b_*C.cond_barren)/(s_+b_); cSrc="CoRE Stack land cover (shrub/scrub, barren)";}
-      else if(!grass&&a_+s_+b_>0){c0=(a_*C.cond_tree+s_*C.cond_scrub+b_*C.cond_barren)/(a_+s_+b_); cSrc="CoRE Stack land cover (tree/forest, shrub/scrub, barren)";}
+      else if(!grass&&a_+s_+b_>0){c0=(a_*ct+s_*C.cond_scrub+b_*C.cond_barren)/(a_+s_+b_); cSrc="CoRE Stack land cover (tree/forest, shrub/scrub, barren)"+(canopy?`, tree condition from canopy density and height (zone ${canopy.acz})`:"");}
       else{c0=grass?C.cond_scrub:C.cond_default; cSrc="default"; out.flags.push("no condition on the form and no CoRE Stack land cover: default starting condition");}
       const layers=[]; let covered=0;
       for(const kind of ["restoration","protection","ntfp","grazing"]){const ak=ka[kind]||0;
@@ -3254,7 +3263,6 @@ const PrjEngine=(()=>{
         products.push({product:pk,label:P_.label,quantity:rnd(qty,1),unit:P_.unit,price:P_.price,value_inr:rnd(val,2)});}
       const premium=w.collective_marketing?C.ntfp_premium_collective:0;
       if(ntfpArea&&!products.length) out.flags.push("NTFP management names no products: the KPI calculator's ntfp_income_ha is used");
-      const pw=(pts,x)=>{if(x<=pts[0][0]) return pts[0][1]; for(let i=0;i+1<pts.length;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1]; if(x<=x1) return y0+(y1-y0)*(x-x0)/(x1-x0);} return pts[pts.length-1][1];};
       const ep=F.erosion_points.map(([x,k])=>[x,C[k]]), cnw=F.curve_numbers.woods, cnp=F.curve_numbers.pasture;
       const m=env.precip/Math.max(env.wet_days,1);
       const runoffMm=cn=>{const S=25400/cn-254, ia=0.2*S; let q=0;
@@ -3275,7 +3283,7 @@ const PrjEngine=(()=>{
           erosion_avoided_t:rnd(eros,2),sediment_m3:rnd(sed,2),runoff_reduced_m3:rnd(roff,1),forage_t:rnd(forage,3),habitat_ha:rnd(hab,3),
           ntfp_inr:rnd(ntfp,2),fodder_inr:rnd(fodder,2),es_low_inr:rnd(lo,2),es_high_inr:rnd(hi,2)});}
       out.inputs={activities:rows}; out.forest_ha=rnd(area,3); out.grassland=grass;
-      out.forest={forest_type:ft,forest_type_label:T.label,forest_type_source:ftSrc,start_condition:rnd(c0,3),condition_source:cSrc,
+      out.forest={forest_type:ft,forest_type_label:T.label,forest_type_source:ftSrc,start_condition:rnd(c0,3),condition_source:cSrc,canopy,
         reference_agb_t_ha:ref,growth_t_ha_yr:G,layers:layers.map(L=>({...L,area_ha:rnd(L.area_ha,3)})),
         end_condition:rnd(area?nsum(layers.map(L=>L.area_ha*Math.min(ref,S0+G*L.factor*h)/ref))/area:c0,3),
         burnt_share:rnd(pBurn,4),grazing_mode:grazeArea?mode:null,forage_base_t_ha:grazeArea?base:null,
@@ -3386,7 +3394,7 @@ const PrjEngine=(()=>{
       const ntfp=(village&&village.over_horizon&&village.over_horizon.ntfp_inr)||0;
       return {individual_demands:ind.length,female:fem.length,share:ind.length?rnd(fem.length/ind.length,3):null,
         ntfp_women_inr:rnd(ntfp*C.women_ntfp_share,2),ntfp_women_share:C.women_ntfp_share,ntfp_statement:ntfp?K.statements.women_ntfp:null,about:K.equity.women_about};}
-    function project(works,settlements,contexts,horizon,weights){
+    function project(works,settlements,contexts,horizon,weights,existing){
       const h=parseInt(horizon||C.horizon_years); contexts=contexts||{};
       const res=works.map(w=>projectWork(w,contexts[String(w.id)],h));
       const ys=works.map(w=>num(w.year)).filter(x=>x!=null).map(x=>Math.trunc(x)), start=ys.length?Math.min(...ys):null;
@@ -3402,9 +3410,11 @@ const PrjEngine=(()=>{
       const St=K.statements, keys=["ex_ante","demand",...[...new Set([...res.map(r=>r.statement).filter(Boolean),...res.flatMap(r=>r.statements||[])])].sort()];
       const out={works:res,village,horizon:h,years,runoff_cap:runoffCap(res,contexts,works),statements:Object.fromEntries(keys.filter(k=>k in St).map(k=>[k,St[k]])),
         knowledge_version:K.version,layer:K.layer};
-      if(settlements&&settlements.length) out.equity=equity(works,res,settlements,weights);
+      if(settlements&&settlements.length){out.equity=equity(works,res,settlements,weights);
+        if(existing&&existing.length){const rex=existing.map(w=>projectWork(w,contexts[String(w.id)],h));
+          out.equity_existing=equity(existing,rex,settlements,weights); out.equity_with_existing=equity([...existing,...works],[...rex,...res],settlements,weights); out.existing_works=existing.length;}}
       out.women=women(works,village); return out;}
-    return {project,projectWork,workType,contextEnv,forestType,C};}
+    return {project,projectWork,workType,contextEnv,forestType,treeCondition,C};}
   return {make,num,norm};
 })();
 /* PRJ-ENGINE END */
@@ -3437,7 +3447,9 @@ const SC_SILT=["Low","Moderate","High"], SC_GROUPS=[["number_households","Househ
 function scIn(n,d=0){const v=Number(n); return isFinite(v)?v.toLocaleString("en-IN",{maximumFractionDigits:d,minimumFractionDigits:0}):"–";}
 function scCtx(mm,d){const e=envFor(mm,d), ix=id=>K.contexts.dimensions.findIndex(x=>x.id===id);
   return {uid:mm.u,precip_mean:e.precip_mean,runoff_ratio:e.runoff_ratio,ctx_aquifer:mm.c[ix("aquifer")],ctx_terrain:mm.c[ix("terrain")],area_ha:mm.a,swb_frac:e.swb_frac,
-    f_forest:e.f_forest,f_shrub:e.f_shrub,f_barren:e.f_barren,fire_per_100km2:e.fire_per_100km2};}
+    f_forest:e.f_forest,f_shrub:e.f_shrub,f_barren:e.f_barren,fire_per_100km2:e.fire_per_100km2,
+    ccd_high_share:e.ccd_high_share,ch_short_share:e.ch_short_share,ch_medium_share:e.ch_medium_share,ch_tall_share:e.ch_tall_share,acz:scAcz(d)};}
+function scAcz(d){const F=PRJ.forest, z=F.acz_by_district[`${d.state}/${d.district}`]; return z!=null?z:(F.acz_by_state[d.state]??null);}
 function scWbs(mm,wb){return (wb&&wb.byMws[mm.u]||[]).filter(w=>w.a>0).slice().sort((a,b)=>b.a-a.a);}
 function scWbLabel(w){return `${w.n?w.n+" ":""}#${w.id} · ${(typeof WTYPE!=="undefined"&&WTYPE[w.t]&&WTYPE[w.t].label)||String(w.t||"").replace(/_/g," ")} · ${w.a.toFixed(2)} ha`;}
 function scFromTemplate(key,mm,wb){const T=PRJ.templates[key], wbs=scWbs(mm,wb);
@@ -3447,7 +3459,21 @@ function scFromTemplate(key,mm,wb){const T=PRJ.templates[key], wbs=scWbs(mm,wb);
 function scState(mm,wb){let s=SCST[mm.u];
   if(!s||!Array.isArray(s.works)){s=SCST[mm.u]={tpl:"watershed_development",works:scFromTemplate("watershed_development",mm,wb),settlements:scDummySettlements(),weights:{},horizon:PRJ.constants.horizon_years.value,year:new Date().getFullYear()}; scSave();}
   if(!s.settlements.length&&!s.settlementsEdited){s.settlements=scDummySettlements(); scSave();}
+  if(s.settlements.some(x=>x.dummy)&&!s.dummyV2){s.dummyV2=true; s.existing=scDummyExisting(); scAssignDummy(s); scSave();}
   return s;}
+/* dummy: new works go mostly to the SC and ST hamlets, one in five to the larger village */
+function scAssignDummy(s){if(!s.settlements.some(x=>x.dummy)) return;
+  const ham=["Dom Tola","Santhal Tola","Paharia Tola"]; let k=0;
+  s.works.forEach(w=>{if(w.settlement) return; w.settlement=(k%5===4)?"Bada Gaon":ham[k%3]; k++;});}
+/* dummy existing works: mostly in and around the larger, mostly General-caste village */
+function scDummyExisting(){return [
+  {id:"E1",work_type:"Check dam",count:2,settlement:"Bada Gaon"},
+  {id:"E2",work_type:"Percolation tank",settlement:"Bada Gaon"},
+  {id:"E3",work_type:"Farm pond",count:6,demand_type:"Individual_demand",settlement:"Bada Gaon"},
+  {id:"E4",work_type:"Well",count:5,demand_type:"Individual_demand",settlement:"Bada Gaon"},
+  {id:"E5",work_type:"Bunding:Contour bunds/ graded bunds",length_ft:4000,settlement:"Bada Gaon"},
+  {id:"E6",work_type:"Farm pond",demand_type:"Individual_demand",settlement:"Dom Tola"},
+  {id:"E7",work_type:"Well",demand_type:"Individual_demand",settlement:"Santhal Tola"}];}
 /* dummy settlements, so that the equity index shows something before the real settlement forms are entered */
 function scDummySettlements(){return [
   {name:"Bada Gaon",dummy:true,number_households:400,count_sc:24,count_st:12,count_obc:84,count_general:280,landless_farmers:36,marginal_farmers:110},
@@ -3555,10 +3581,13 @@ function scPageHtml(mm,d,wb,s){
         ${s.settlements.map((x,i)=>`<tr data-si="${i}"><td><input type="text" data-sk="name" value="${esc(x.name||"")}"></td>${SC_GROUPS.map(g=>`<td><input type="number" min="0" step="1" data-sk="${g[0]}" value="${x[g[0]]==null?"":esc(x[g[0]])}"></td>`).join("")}<td><button class="scx" data-srm="${i}" aria-label="Remove settlement">×</button></td></tr>`).join("")}</tbody></table></div>
       <div class="scrow"><button class="btn ghost" id="scsadd">Add a settlement</button>${!s.settlements.some(x=>x.dummy)?'<button class="btn ghost" id="scsload">Load dummy settlements</button>':""}
         ${s.settlements.length?`<button class="btn ghost" id="scsdummy" hidden></button><span class="note">Priority weights:</span>${P.equity.groups.map(g=>`<label class="scf"><span>${esc(g.label)}</span><input type="number" min="0" step="0.5" data-wg="${esc(g.id)}" value="${esc(s.weights[g.id]??P.equity.weights[g.id])}"></label>`).join("")}`:""}</div></details>
+    ${(s.existing||[]).length?`<details class="block"><summary><b>Existing works (${s.existing.length})</b> <span class="chip warnchip">dummy data</span></summary>
+      <p class="scdummy"><b>These existing works are dummy data</b>: most of them serve the larger, mostly General-caste village, while the new works above are assigned mostly to the SC and ST hamlets, so that the equity report can show how a plan changes who benefits. Replace them with the Commons Connect resource-mapping records (existing water structures and wells), or <button class="btn ghost" id="scexclear">clear them</button>.</p>
+      <div class="tbl"><table><thead><tr><th>Work</th><th class="r">Number</th><th>Demand</th><th>Settlement</th></tr></thead><tbody>${s.existing.map(w=>`<tr><td>${esc(scLabel(w))} <span class="mono note">${esc(w.id)}</span></td><td class="r num">${w.count||1}</td><td>${PrjEngine.norm(w.demand_type).startsWith("individual")?"Individual":"Community"}</td><td>${esc(w.settlement||"–")}</td></tr>`).join("")}</tbody></table></div></details>`:""}
     <div id="screport"></div>`;}
 function scBind(mm,d,wb,s){
   const box=$("#ccscore"), redo=()=>{scSave(); ccRenderScore();}, soft=()=>{scSave(); clearTimeout(SCTIMER); SCTIMER=setTimeout(()=>scReport(mm,d,wb,s),250);};
-  box.querySelectorAll("[data-tpl]").forEach(bt=>bt.onclick=()=>{s.tpl=bt.dataset.tpl; s.works=scFromTemplate(s.tpl,mm,wb); redo();});
+  box.querySelectorAll("[data-tpl]").forEach(bt=>bt.onclick=()=>{s.tpl=bt.dataset.tpl; s.works=scFromTemplate(s.tpl,mm,wb); scAssignDummy(s); redo();});
   $("#scyear").onchange=e=>{s.year=parseInt(e.target.value)||new Date().getFullYear(); soft();};
   $("#schz").onchange=e=>{s.horizon=Math.min(30,Math.max(1,parseInt(e.target.value)||10)); soft();};
   $("#scadd").onchange=e=>{const w=scNewWork(e.target.value,mm,wb); if(w){w.id="w-"+(s.works.length+1)+"-"+Date.now().toString(36).slice(-3); w.on=true; s.works.push(w); redo();}};
@@ -3582,8 +3611,9 @@ function scBind(mm,d,wb,s){
       if(PrjEngine.norm(w.work_type)!=="forest"){w.work_type="Forest"; delete w.area_ha;} soft();});});
   box.querySelectorAll("[data-rm]").forEach(bt=>bt.onclick=()=>{s.works.splice(+bt.dataset.rm,1); redo();});
   $("#scsadd").onclick=()=>{s.settlementsEdited=true; s.settlements.push({name:`Settlement ${s.settlements.length+1}`}); redo();};
-  const sld=$("#scsload"); if(sld) sld.onclick=()=>{s.settlements=scDummySettlements(); redo();};
-  const scl=$("#scsclear"); if(scl) scl.onclick=()=>{s.settlementsEdited=true; s.settlements=[]; s.works.forEach(w=>{delete w.settlement;}); redo();};
+  const sld=$("#scsload"); if(sld) sld.onclick=()=>{s.settlements=scDummySettlements(); s.existing=scDummyExisting(); s.works.forEach(w=>{delete w.settlement;}); scAssignDummy(s); redo();};
+  const scl=$("#scsclear"); if(scl) scl.onclick=()=>{s.settlementsEdited=true; s.settlements=[]; s.existing=[]; s.works.forEach(w=>{delete w.settlement;}); redo();};
+  const exc=$("#scexclear"); if(exc) exc.onclick=()=>{s.existing=[]; redo();};
   box.querySelectorAll("[data-srm]").forEach(bt=>bt.onclick=()=>{s.settlementsEdited=true; s.settlements.splice(+bt.dataset.srm,1); redo();});
   box.querySelectorAll(".scset [data-sk]").forEach(inp=>inp.onchange=()=>{const x=s.settlements[+inp.closest("tr").dataset.si], k=inp.dataset.sk;
     const old=x.name; s.settlementsEdited=true; delete x.dummy; x[k]=inp.type==="number"?(inp.value===""?null:Number(inp.value)):inp.value;
@@ -3592,11 +3622,12 @@ function scBind(mm,d,wb,s){
 function scPlan(mm,d,s){
   const works=s.works.filter(w=>w.on!==false).map(w=>{const x={...w}; delete x.on; x.mws=mm.u; if(x.year==null) x.year=s.year; return x;});
   const set=s.settlements.filter(x=>x.name).map(x=>{const y={...x}; delete y.dummy; return y;});
-  return {state:d.state,district:d.district,horizon:s.horizon,works,settlements:set,weights:s.weights};}
+  const existing=(s.existing||[]).map(w=>({...w,mws:mm.u}));
+  return {state:d.state,district:d.district,horizon:s.horizon,works,settlements:set,weights:s.weights,...(existing.length?{existing_works:existing}:{})};}
 function scReport(mm,d,wb,s){
   const box=$("#screport"); if(!box) return;
-  const plan=scPlan(mm,d,s), ctx=scCtx(mm,d), ctxs=Object.fromEntries(plan.works.map(w=>[String(w.id),ctx]));
-  let r; try{r=SCENG.project(plan.works,plan.settlements.length?plan.settlements:null,ctxs,s.horizon,s.weights);}
+  const plan=scPlan(mm,d,s), ctx=scCtx(mm,d), ctxs=Object.fromEntries([...plan.works,...(plan.existing_works||[])].map(w=>[String(w.id),ctx]));
+  let r; try{r=SCENG.project(plan.works,plan.settlements.length?plan.settlements:null,ctxs,s.horizon,s.weights,plan.existing_works||null);}
   catch(e){box.innerHTML=`<div class="block"><p><b>The projection failed:</b> ${esc(String(e.message||e))}</p></div>`; return;}
   const v=r.village, fy=v.first_year, oh=v.over_horizon, ce=r.works.find(w=>w.context)||{context:SCENG.contextEnv(ctx)[0]}, c=ce.context, cap=(r.runoff_cap||[])[0];
   const tile=(lab,val,sub)=>`<div class="sctile"><div class="eyebrow">${lab}</div><div class="scbig">${val}</div>${sub?`<div class="note">${sub}</div>`:""}</div>`;
@@ -3606,7 +3637,7 @@ function scReport(mm,d,wb,s){
     w.restored_m3!=null?`${scIn(w.restored_m3)} m³ restored`:w.restored_share!=null?`${Math.round(w.restored_share*100)}% of ${scIn(w.storage_m3)} m³`:w.storage_m3?`${scIn(w.storage_m3)} m³`:(w.treated_ha?`${scIn(w.treated_ha,2)} ha treated`:"–");
   const E=r.equity, ws=r.women;
   box.innerHTML=`<div class="block"><div class="eyebrow">Projected impact · ex ante · ${r.horizon} years from ${esc(yrs[0])}</div><h2>What the plan is projected to do</h2>
-      <p class="note">Landscape (CoRE Stack): rainfall ${scIn(c.precip)} mm (${c.fillings} fillings a year), runoff ${scIn(c.runoff_mm)} mm, ${esc(String(c.aquifer).replace(/_/g," "))} aquifer, ${esc(c.terrain)} terrain; micro-watershed ${scIn(mm.a)} ha; land cover ${Math.round((ctx.f_forest||0)*100)}% tree/forest, ${Math.round((ctx.f_shrub||0)*100)}% shrub/scrub, ${Math.round((ctx.f_barren||0)*100)}% barren; ${ctx.fire_per_100km2==null?"no fire data":`${scIn(ctx.fire_per_100km2,1)} fire detections per 100 km² a year`}.</p>
+      <p class="note">Landscape (CoRE Stack): rainfall ${scIn(c.precip)} mm (${c.fillings} fillings a year), runoff ${scIn(c.runoff_mm)} mm, ${esc(String(c.aquifer).replace(/_/g," "))} aquifer, ${esc(c.terrain)} terrain; micro-watershed ${scIn(mm.a)} ha; land cover ${Math.round((ctx.f_forest||0)*100)}% tree/forest, ${Math.round((ctx.f_shrub||0)*100)}% shrub/scrub, ${Math.round((ctx.f_barren||0)*100)}% barren; ${ctx.fire_per_100km2==null?"no fire data":`${scIn(ctx.fire_per_100km2,1)} fire detections per 100 km² a year`}${ctx.ccd_high_share!=null?`; tree canopy ${Math.round(ctx.ccd_high_share*100)}% high density, trees ${Math.round((ctx.ch_short_share||0)*100)}% short, ${Math.round((ctx.ch_medium_share||0)*100)}% medium, ${Math.round((ctx.ch_tall_share||0)*100)}% tall (agro-climatic zone ${ctx.acz??"–"})`:""}.</p>
       <div class="sctiles">${tile("Increased recharge",`${scIn(fy.recharge_m3)} m³`,`first year; ${scIn(oh.recharge_m3)} m³ over ${r.horizon} years`)}
         ${tile("Drought-protected area",`${scIn(fy.protect_ha,1)} ha`,"first year")}
         ${tile("Households",scIn(v.households),"reached by the works (sum, no union)")}
@@ -3629,6 +3660,7 @@ function scReport(mm,d,wb,s){
         <div class="tbl"><table><thead><tr><th>Group</th><th class="r">Households</th><th class="r">Share of households</th><th class="r">Share of demands</th><th class="r">Share of benefits</th><th class="r">Demands ÷ households</th><th class="r">Benefits ÷ households</th><th class="r">Weight</th></tr></thead><tbody>
         ${E.groups.map(g=>`<tr><td>${esc(g.label)}</td><td class="r num">${scIn(g.households)}</td><td class="r num">${g.household_share??"–"}</td><td class="r num">${g.demand_share??"–"}</td><td class="r num">${g.benefit_share??"–"}</td><td class="r num">${g.demand_representation??"–"}</td><td class="r num">${g.benefit_representation??"–"}</td><td class="r num">${g.weight}</td></tr>`).join("")}</tbody></table></div>`
       :`<p class="muted">Add the settlements (households by caste group, landless and marginal farmers) above to compute the equity index.</p>`}
+      ${E&&r.equity_existing?scEquityChange(r):""}
       ${ws.individual_demands?`<p class="note">Women: ${ws.female} of ${ws.individual_demands} individual demands are marked woman-led.</p>`:""}
       ${ws.ntfp_women_inr?`<p class="note">Women and NTFP: ₹${scIn(ws.ntfp_women_inr)} of the NTFP income over ${r.horizon} years (${Math.round(ws.ntfp_women_share*100)}%) is credited to women. ${esc(ws.ntfp_statement)}</p>`:""}
       ${s.settlements.some(x=>x.dummy)?'<p class="scdummy">The settlements behind these numbers are <b>dummy data</b>.</p>':""}</div>
@@ -3638,6 +3670,12 @@ function scReport(mm,d,wb,s){
       <div class="scrow"><button class="btn ghost" id="sccopy">Copy</button><span class="note" id="sccopied"></span></div>
       <textarea id="scjson" readonly rows="10" style="width:100%;font-family:var(--mono,monospace);font-size:.8rem">${esc(JSON.stringify(plan,null,1))}</textarea></details>`;
   const cp=$("#sccopy"); if(cp) cp.onclick=()=>{const t=$("#scjson"); navigator.clipboard.writeText(t.value).then(()=>{$("#sccopied").textContent="Copied.";},()=>{t.select(); $("#sccopied").textContent="Selected: copy with Ctrl+C or ⌘C.";});};}
+function scEquityChange(r){const X=r.equity_existing, P=r.equity, W=r.equity_with_existing;
+  const g=(E,id,k)=>{const x=E.groups.find(z=>z.id===id); return x&&x[k]!=null?x[k]:"–";};
+  return `<h4>Before and after the plan</h4><p>Equity index on benefits: existing works <b>${X.index_benefits??"–"}</b>, this plan <b>${P.index_benefits??"–"}</b>, existing and planned works together <b>${W.index_benefits??"–"}</b>. Landless households' representation: ${X.landless.representation??"–"} → ${W.landless.representation??"–"}.</p>
+    <div class="tbl"><table><thead><tr><th>Group</th><th class="r">Share of households</th><th class="r">Benefits ÷ households: existing</th><th class="r">this plan</th><th class="r">existing + plan</th></tr></thead><tbody>
+    ${P.groups.map(x=>`<tr><td>${esc(x.label)}</td><td class="r num">${x.household_share??"–"}</td><td class="r num">${g(X,x.id,"benefit_representation")}</td><td class="r num">${g(P,x.id,"benefit_representation")}</td><td class="r num">${g(W,x.id,"benefit_representation")}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">Existing works are projected with the same rules as the plan, over the same horizon, so that their benefits are comparable.</p>`;}
 function scForestHtml(r,yrs){
   const F=r.works.filter(w=>w.family==="forest"); const v=r.village, oh=v.over_horizon, last=v.by_year[v.by_year.length-1]||{};
   const esTile=(oh.es_high_inr>0)?`<div class="sctile wide2"><div class="eyebrow">Ecosystem services, money value</div><div class="scbig">₹${scIn(oh.es_low_inr)} – ₹${scIn(oh.es_high_inr)}</div><div class="note">over ${r.horizon} years: carbon at nature-based credit prices, silt kept out of ponds at desilting cost, forage at mandi prices and other forest services by benefit transfer. A separate range, never added to income.</div></div>`:"";
@@ -3731,7 +3769,10 @@ async function ccRenderProjection(m){
       <h4>Forest types</h4><p class="note">${esc(P.forest.types_about)} Sources: ${prjRefs(P.forest.type_sources)}.</p>
       <div class="tbl"><table><thead><tr><th>Type</th><th class="r">Rainfall below (mm)</th><th class="r">Reference above-ground biomass (t d.m./ha)</th><th class="r">Growth (t d.m./ha/yr)</th><th class="r">Root-to-shoot</th><th>IPCC zone</th></tr></thead><tbody>
       ${Object.values(P.forest.types).map(t=>`<tr><td><b>${esc(t.label)}</b></td><td class="r num">${t.rain_max??"–"}</td><td class="r num">${t.agb_ref}</td><td class="r num">${t.growth}</td><td class="r num">${t.r_low} below ${t.r_threshold} t/ha, ${t.r_high} above</td><td>${esc(t.ipcc)}</td></tr>`).join("")}</tbody></table></div>
-      <p class="note"><b>Starting condition</b> (share of the reference stock): ${Object.entries(P.forest.conditions).map(([k,c])=>`${esc(k)} ${cv(c)}`).join(", ")}; from the CoRE Stack land cover of the micro-watershed: tree/forest ${cv("cond_tree")}, shrub/scrub ${cv("cond_scrub")}, barren ${cv("cond_barren")}, weighted by their shares (grazing-only commons: shrub/scrub and barren only); none of these: ${cv("cond_default")}. Carbon: change in above-ground stock × (1 + root-to-shoot) × ${cv("c_fraction")} × ${cv("c_to_co2")}; grazing commons add ${cv("grass_soc_tc_ha")} × 44/12. Fire: burnt share = CoRE Stack fire detections per 100 km² × ${cv("fire_ha_per_detection")} ÷ 10,000; avoided = fire area × burnt share × ${cv("fire_fuel_t_ha")} × carbon fraction × 44/12 × ${cv("fire_prevention_effect")}.</p>
+      <h4>Condition of tree/forest land from the CoRE Stack canopy layers</h4><p class="note">${esc(P.forest.canopy_about)} ${esc(P.forest.acz_about)} ${esc(P.forest.acz_assignment)} Sources: ${prjRefs(P.forest.canopy_sources)}.</p>
+      <div class="tbl"><table><thead><tr><th>Agro-climatic zone</th><th class="r">Canopy density median (%)</th><th class="r">Median height (m)</th><th class="r">75th-percentile height (m)</th><th class="r">Maximum height (m)</th><th class="r">Short-tree factor</th><th class="r">Tall-tree factor</th></tr></thead><tbody>
+      ${Object.entries(P.forest.acz).map(([k,z])=>`<tr><td>${k}. ${esc(z.label)}</td><td class="r num">${z.ccd}</td><td class="r num">${z.h_med}</td><td class="r num">${z.h_75}</td><td class="r num">${z.h_max}</td><td class="r num">${(z.h_med/z.h_75).toFixed(2)}</td><td class="r num">${(z.h_max/z.h_75).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note"><b>Starting condition</b> (share of the reference stock): ${Object.entries(P.forest.conditions).map(([k,c])=>`${esc(k)} ${cv(c)}`).join(", ")}; from the CoRE Stack land cover of the micro-watershed: tree/forest from the canopy layers above, or ${cv("cond_tree")} where there are none, shrub/scrub ${cv("cond_scrub")}, barren ${cv("cond_barren")}, weighted by their shares (grazing-only commons: shrub/scrub and barren only); none of these: ${cv("cond_default")}. Carbon: change in above-ground stock × (1 + root-to-shoot) × ${cv("c_fraction")} × ${cv("c_to_co2")}; grazing commons add ${cv("grass_soc_tc_ha")} × 44/12. Fire: burnt share = CoRE Stack fire detections per 100 km² × ${cv("fire_ha_per_detection")} ÷ 10,000; avoided = fire area × burnt share × ${cv("fire_fuel_t_ha")} × carbon fraction × 44/12 × ${cv("fire_prevention_effect")}.</p>
       <h4>Grazing, NTFP, soil and water</h4>
       <p class="note">Forage under open grazing: ${cv("forage_arid")} (below 500 mm), ${cv("forage_semiarid")} (500-1,000 mm), ${cv("forage_humid")} (above); rotational grazing ${cv("graze_rotational")}, protection with cut-and-carry ${cv("graze_protected")}; extra forage valued at ${cv("fodder_price")}. ${esc(P.forest.products_about)}</p>
       <div class="tbl"><table><thead><tr><th>NTFP</th><th>Unit</th><th class="r">Price (₹)</th><th class="r">Yield per tree</th><th class="r">Trees per ha (default)</th><th>Basis</th></tr></thead><tbody>

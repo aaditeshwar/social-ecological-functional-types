@@ -761,6 +761,17 @@
    "sources": [],
    "group": "forest"
   },
+  "canopy_min_cover": {
+   "value": 10,
+   "unit": "% canopy",
+   "label": "Lowest canopy of a tree plot",
+   "about": "Forest cover in India begins at 10% canopy density (ISFR definition); the low canopy-density class of an agro-climatic zone spans 10% to the zone's median.",
+   "basis": "definition",
+   "sources": [
+    "isfr2021"
+   ],
+   "group": "forest"
+  },
   "cond_scrub": {
    "value": 0.1,
    "unit": "share of reference stock",
@@ -2207,6 +2218,163 @@
    "ipcc2006",
    "champion_seth1968"
   ],
+  "canopy_about": "Where the CoRE Stack canopy layers cover the micro-watershed (Goyal et al., ICTD 2024: canopy cover density and canopy height classified low or high against the median of GEDI samples in each agro-climatic zone, 25 m, yearly), the condition of its tree/forest land replaces cond_tree. Cover: the low class is taken at the middle of canopy_min_cover and the zone's median canopy density, the high class at the middle of the median and 100%; cover maps to condition through the ISFR density classes (open forest at 25% cover, moderately dense at 55%, very dense at 85%: cond_open, cond_moderate, cond_dense). Height: short trees (median and 75th-percentile heights both low) count as the zone's median-height threshold over its 75th-percentile threshold, medium-height trees as 1 and tall trees as the maximum-height threshold over the 75th-percentile threshold. Condition of the tree/forest land = cover condition (weighted by the share of high-density area) × height factor (weighted by the shares of short, medium and tall trees), at most 1; the latest year is used. SEFT assumption: biomass scales with canopy cover and, around a typical stand, with height.",
+  "canopy_sources": [
+   "goyal2024_canopy",
+   "isfr2019_strata"
+  ],
+  "cover_points": [
+   [
+    25,
+    "cond_open"
+   ],
+   [
+    55,
+    "cond_moderate"
+   ],
+   [
+    85,
+    "cond_dense"
+   ]
+  ],
+  "acz": {
+   "1": {
+    "label": "Western Himalayan Region",
+    "ccd": 78,
+    "h_med": 14,
+    "h_75": 20,
+    "h_max": 30
+   },
+   "2": {
+    "label": "Eastern Himalayan Region",
+    "ccd": 86,
+    "h_med": 13,
+    "h_75": 18,
+    "h_max": 25
+   },
+   "3": {
+    "label": "Lower Gangetic Plains Region",
+    "ccd": 48,
+    "h_med": 9,
+    "h_75": 12,
+    "h_max": 17
+   },
+   "4": {
+    "label": "Middle Gangetic Plains Region",
+    "ccd": 50,
+    "h_med": 12,
+    "h_75": 17,
+    "h_max": 24
+   },
+   "5": {
+    "label": "Upper Gangetic Plains Region",
+    "ccd": 67,
+    "h_med": 17,
+    "h_75": 22,
+    "h_max": 29
+   },
+   "6": {
+    "label": "Trans-Gangetic Plains Region",
+    "ccd": 55,
+    "h_med": 11,
+    "h_75": 15,
+    "h_max": 21
+   },
+   "7": {
+    "label": "Eastern Plateau and Hills Region",
+    "ccd": 60,
+    "h_med": 12,
+    "h_75": 17,
+    "h_max": 24
+   },
+   "8": {
+    "label": "Central Plateau and Hills Region",
+    "ccd": 51,
+    "h_med": 11,
+    "h_75": 16,
+    "h_max": 23
+   },
+   "9": {
+    "label": "Western Plateau and Hills Region",
+    "ccd": 57,
+    "h_med": 12,
+    "h_75": 17,
+    "h_max": 24
+   },
+   "10": {
+    "label": "Southern Plateau and Hills Region",
+    "ccd": 62,
+    "h_med": 12,
+    "h_75": 16,
+    "h_max": 23
+   },
+   "11": {
+    "label": "East Coast Plains and Hills Region",
+    "ccd": 67,
+    "h_med": 12,
+    "h_75": 16,
+    "h_max": 23
+   }
+  },
+  "acz_about": "Median thresholds of canopy cover density (%) and of the median, 75th-percentile and maximum (GEDI RH98) canopy heights (m) in each agro-climatic zone (Goyal et al., ICTD 2024, Figure 3; zone 11 matches the text: 67%, 12, 16 and 23 m). Zones 12-15 (West Coast, Gujarat, Western Dry, Islands) have no canopy models: cond_tree is used there.",
+  "acz_no_model": {
+   "12": "West Coast Plains and Ghat Region",
+   "13": "Gujarat Plains and Hills Region",
+   "14": "Western Dry Region",
+   "15": "Islands Region"
+  },
+  "acz_by_state": {
+   "Jammu and Kashmir": 1,
+   "Ladakh": 1,
+   "Himachal Pradesh": 1,
+   "Uttarakhand": 1,
+   "Sikkim": 2,
+   "Arunachal Pradesh": 2,
+   "Assam": 2,
+   "Meghalaya": 2,
+   "Nagaland": 2,
+   "Manipur": 2,
+   "Mizoram": 2,
+   "Tripura": 2,
+   "West Bengal": 3,
+   "Bihar": 4,
+   "Uttar Pradesh": 5,
+   "Punjab": 6,
+   "Haryana": 6,
+   "Delhi": 6,
+   "Chandigarh": 6,
+   "Jharkhand": 7,
+   "Chhattisgarh": 7,
+   "Odisha": 7,
+   "Madhya Pradesh": 8,
+   "Maharashtra": 9,
+   "Karnataka": 10,
+   "Telangana": 10,
+   "Andhra Pradesh": 10,
+   "Tamil Nadu": 10,
+   "Puducherry": 11,
+   "Kerala": 12,
+   "Goa": 12,
+   "Gujarat": 13,
+   "Rajasthan": 14,
+   "Andaman and Nicobar Islands": 15,
+   "Lakshadweep": 15
+  },
+  "acz_by_district": {
+   "Andhra Pradesh/Srikakulam": 11,
+   "Maharashtra/Chandrapur": 7,
+   "Maharashtra/Gondia": 7,
+   "Maharashtra/Bhandara": 7,
+   "Maharashtra/Gadchiroli": 7,
+   "Maharashtra/Palghar": 12,
+   "Maharashtra/Thane": 12,
+   "Rajasthan/Baran": 8,
+   "Rajasthan/Udaipur": 8,
+   "Uttar Pradesh/Ballia": 4,
+   "Uttar Pradesh/Basti": 4,
+   "Uttar Pradesh/Chitrakoot": 8
+  },
+  "acz_assignment": "Agro-climatic zone of a micro-watershed: its district's zone where listed, else its state's, after the Planning Commission's agro-climatic regions; a SEFT assignment, approximate at district level (some districts straddle two zones).",
   "conditions": {
    "dense": "cond_dense",
    "moderate": "cond_moderate",

@@ -602,6 +602,14 @@
       "soge__class_name": {
         "source": "soge_vector",
         "field": "class_name"
+      },
+      "ccd__area": {
+        "source": "canopy_cover_density",
+        "field": "area"
+      },
+      "ch__area": {
+        "source": "canopy_height",
+        "field": "area"
       }
     },
     "mws/annual": {
@@ -812,6 +820,34 @@
       "nrega__soil_and_water_conservation": {
         "source": "nrega_annual",
         "field": "soil_and_water_conservation"
+      },
+      "ccd__high_density_area": {
+        "source": "canopy_cover_density",
+        "field": "high_density_area"
+      },
+      "ccd__low_density_area": {
+        "source": "canopy_cover_density",
+        "field": "low_density_area"
+      },
+      "ccd__missing_data_area": {
+        "source": "canopy_cover_density",
+        "field": "missing_data_area"
+      },
+      "ch__medium_trees_area": {
+        "source": "canopy_height",
+        "field": "medium_trees_area"
+      },
+      "ch__missing_data_area": {
+        "source": "canopy_height",
+        "field": "missing_data_area"
+      },
+      "ch__short_trees_area": {
+        "source": "canopy_height",
+        "field": "short_trees_area"
+      },
+      "ch__tall_trees_area": {
+        "source": "canopy_height",
+        "field": "tall_trees_area"
       }
     },
     "mws/sub-annual": {

@@ -16,11 +16,13 @@ def _js_source():
 
 CTX = {
     'dry': dict(uid='dry', precip_mean=650, runoff_ratio=0.08, ctx_aquifer='hard_rock', ctx_terrain='plain', area_ha=900, swb_frac=0.01,
-                f_forest=0.05, f_shrub=0.2, f_barren=0.05, fire_per_100km2=0.5),
+                f_forest=0.05, f_shrub=0.2, f_barren=0.05, fire_per_100km2=0.5, acz=14, ccd_high_share=0.3, ch_short_share=0.5, ch_medium_share=0.5, ch_tall_share=0.0),
     'semi': dict(uid='semi', precip_mean=900, runoff_ratio=0.15, ctx_aquifer='hard_rock', ctx_terrain='undulating', area_ha=1500, swb_frac=0.02,
-                 f_forest=0.25, f_shrub=0.1, f_barren=0.01, fire_per_100km2=3.2),
+                 f_forest=0.25, f_shrub=0.1, f_barren=0.01, fire_per_100km2=3.2,
+                 acz=7, ccd_high_share=0.004, ch_short_share=0.97, ch_medium_share=0.02, ch_tall_share=0.01),
     'humid': dict(uid='humid', precip_mean=1400, runoff_ratio=0.3, ctx_aquifer='alluvium', ctx_terrain='hilly', area_ha=2500, swb_frac=0.05,
-                  f_forest=0.6, f_shrub=0.05, f_barren=0.0, fire_per_100km2=None),
+                  f_forest=0.6, f_shrub=0.05, f_barren=0.0, fire_per_100km2=None,
+                  acz='3', ccd_high_share=0.55, ch_short_share=0.2, ch_medium_share=0.3, ch_tall_share=0.5),
     'wet': dict(uid='wet', precip_mean=2900, runoff_ratio=0.4, ctx_aquifer='hard_rock', ctx_terrain='hilly', area_ha=800, swb_frac=0.01),
     'tiny': dict(uid='tiny', precip_mean=700, runoff_ratio=0.1, ctx_aquifer='hard_rock', ctx_terrain='undulating', area_ha=60, swb_frac=0.03),
 }
@@ -54,6 +56,9 @@ def _cases():
     cases.append(dict(name='runoff cap', works=cap, ctx={w['id']: CTX['tiny'] for w in cap}))
     plan = json.loads((ROOT / 'examples' / 'projection' / 'godda_plan.json').read_text())
     ws = [dict(w) for w in plan['works']]
+    ex = [dict(id='E1', work_type='Check dam', settlement='Bada Gaon'), dict(id='E2', work_type='Farm pond', count=3, demand_type='Individual_demand'),
+          dict(id='E3', work_type='Forest', activities=[{'activity': 'ANR', 'area_ha': 5}])]
+    cases.append(dict(name='godda plan, existing', works=ws, existing=ex, ctx={str(w['id']): CTX['semi'] for w in ws + ex}, settlements=plan['settlements']))
     cases.append(dict(name='godda plan', works=ws, ctx={str(w['id']): CTX['humid'] for w in ws if not str(w['id']).startswith('X')},
                       settlements=plan['settlements'], weights={'sc': 2}))
     cases.append(dict(name='godda no context', works=ws, ctx={}, settlements=plan['settlements']))
@@ -84,9 +89,9 @@ def test_js_engine_matches_python():
         (d / 'k.json').write_text(json.dumps(K)); (d / 'c.json').write_text(json.dumps(cases))
         (d / 'run.js').write_text(_js_source() + '''
 const fs=require("fs"); const K=JSON.parse(fs.readFileSync(process.argv[2])), cases=JSON.parse(fs.readFileSync(process.argv[3]));
-const E=PrjEngine.make(K); console.log(JSON.stringify(cases.map(c=>E.project(c.works,c.settlements||null,c.ctx,c.horizon||null,c.weights||null))));''')
+const E=PrjEngine.make(K); console.log(JSON.stringify(cases.map(c=>E.project(c.works,c.settlements||null,c.ctx,c.horizon||null,c.weights||null,c.existing||null))));''')
         js = json.loads(subprocess.run([NODE, str(d / 'run.js'), str(d / 'k.json'), str(d / 'c.json')], capture_output=True, text=True, check=True).stdout)
     for c, j in zip(cases, js):
-        py = json.loads(json.dumps(P.project(c['works'], c.get('settlements'), c['ctx'], c.get('horizon'), c.get('weights'))))
+        py = json.loads(json.dumps(P.project(c['works'], c.get('settlements'), c['ctx'], c.get('horizon'), c.get('weights'), c.get('existing'))))
         bad = _close(py, j)
         assert not bad, (c['name'], bad[:8])

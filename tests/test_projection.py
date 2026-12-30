@@ -118,3 +118,13 @@ def test_forest_starting_condition_from_core_land_cover():
 def test_livelihood_counted_as_activity():
     r = P().project_work({'id': 'k', 'work_type': 'Kitchen garden', 'area_acres': 1, 'total_cluster': 12}, CTX, 2)
     assert r['households'] == 12 and r['first_year']['income_inr'] == 0 and r['kitchen_garden_ha'] > 0.4
+
+def test_tree_condition_from_canopy_layers():
+    p = P(); C = p.C
+    env, _ = p.context_env(dict(CTX, acz=7, ccd_high_share=0.0, ch_short_share=1.0, ch_medium_share=0.0, ch_tall_share=0.0))
+    c, d = p.tree_condition(env)
+    z = p.K['forest']['acz']['7']; lo = (C['canopy_min_cover'] + z['ccd']) / 2     # low class at 35% cover
+    cover = C['cond_open'] + (C['cond_moderate'] - C['cond_open']) * (lo - 25) / 30
+    assert abs(c - cover * z['h_med'] / z['h_75']) < 1e-12 and d['acz'] == '7'
+    env, _ = p.context_env(dict(CTX, acz=13, ccd_high_share=0.5, ch_short_share=1.0, ch_medium_share=0.0, ch_tall_share=0.0))
+    assert p.tree_condition(env) == (C['cond_tree'], None)          # no canopy model in zone 13

@@ -1056,6 +1056,38 @@
    "sources": [
     "core_stack"
    ]
+  },
+  {
+   "id": "ccd_high_share",
+   "group": "forest",
+   "unit": "share",
+   "label": "High canopy density share of tree cover",
+   "expr": "div(last(ccd.high_density_area), last(ccd.high_density_area) + last(ccd.low_density_area))",
+   "about": "CoRE Stack canopy cover density (Goyal et al., ICTD 2024), latest year: share of the classified tree area above the agro-climatic zone's median canopy density."
+  },
+  {
+   "id": "ch_short_share",
+   "group": "forest",
+   "unit": "share",
+   "label": "Short-tree share of tree cover",
+   "expr": "div(last(ch.short_trees_area), last(ch.short_trees_area) + last(ch.medium_trees_area) + last(ch.tall_trees_area))",
+   "about": "CoRE Stack canopy height classes (Goyal et al., ICTD 2024), latest year: share of the classified tree area with mostly short trees."
+  },
+  {
+   "id": "ch_medium_share",
+   "group": "forest",
+   "unit": "share",
+   "label": "Medium-height share of tree cover",
+   "expr": "div(last(ch.medium_trees_area), last(ch.short_trees_area) + last(ch.medium_trees_area) + last(ch.tall_trees_area))",
+   "about": "As ch_short_share, for medium-height trees."
+  },
+  {
+   "id": "ch_tall_share",
+   "group": "forest",
+   "unit": "share",
+   "label": "Tall-tree share of tree cover",
+   "expr": "div(last(ch.tall_trees_area), last(ch.short_trees_area) + last(ch.medium_trees_area) + last(ch.tall_trees_area))",
+   "about": "As ch_short_share, for tall trees."
   }
  ]
 }

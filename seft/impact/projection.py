@@ -84,7 +84,9 @@ class Projector:
         env = dict(self.C, precip=precip, runoff_mm=rr * precip, aquifer=aq, terrain=terr,
                    mws_area=ctx.get('area_ha'), swb_frac=ctx.get('swb_frac'),
                    f_tree=ctx.get('f_forest'), f_shrub=ctx.get('f_shrub'), f_barren=ctx.get('f_barren'),
-                   fire_rate=ctx.get('fire_per_100km2'))
+                   fire_rate=ctx.get('fire_per_100km2'), ccd_high=_val(ctx.get('ccd_high_share')),
+                   ch_short=_val(ctx.get('ch_short_share')), ch_medium=_val(ctx.get('ch_medium_share')), ch_tall=_val(ctx.get('ch_tall_share')),
+                   acz=None if ctx.get('acz') is None else str(ctx.get('acz')))
         for vid in ('fillings', 'wet_days', 'bed_slope'):
             env[vid] = evaluate(self.K['variables'][vid]['expr'], env)
         return env, used_default
@@ -252,6 +254,21 @@ class Projector:
             if t['rain_max'] is None or env['precip'] < t['rain_max']: return k, 'rainfall'
         return list(T)[-1], 'rainfall'
 
+    def tree_condition(self, env):
+        """Condition of the micro-watershed's tree/forest land: from the CoRE Stack canopy density and height classes where
+        the agro-climatic zone has thresholds, else cond_tree. -> (condition, details or None)."""
+        F = self.K['forest']; C = self.C; z = F['acz'].get(env.get('acz') or '')
+        h, sh, sm, st = env.get('ccd_high'), env.get('ch_short'), env.get('ch_medium'), env.get('ch_tall')
+        if z is None or None in (h, sh, sm, st) or sh + sm + st <= 0:
+            return C['cond_tree'], None
+        pts = [[x, C[k]] for x, k in F['cover_points']]
+        lo, hi = (C['canopy_min_cover'] + z['ccd']) / 2.0, (z['ccd'] + 100.0) / 2.0
+        cover = _pw(pts, lo) * (1.0 - h) + _pw(pts, hi) * h
+        hf = (sh * z['h_med'] / z['h_75'] + sm * 1.0 + st * z['h_max'] / z['h_75']) / (sh + sm + st)
+        c = min(1.0, cover * hf)
+        return c, dict(acz=env['acz'], acz_label=z['label'], high_density_share=h, short=sh, medium=sm, tall=st,
+                       cover_condition=round(cover, 4), height_factor=round(hf, 4), tree_condition=round(c, 4))
+
     def _forest(self, w, out, horizon, env):
         F = self.K['forest']; C = self.C; co2 = C['c_to_co2']; cf = C['c_fraction']
         out.update(type='forest', type_label='Forest patch', family='forest', kind='new')
@@ -279,12 +296,13 @@ class Projector:
         cond = _norm(w.get('condition'))
         ck = next((k for k in F['conditions'] if _norm(k) == cond), None) if cond else None
         a_, s_, b_ = (env.get('f_tree') or 0.0), (env.get('f_shrub') or 0.0), (env.get('f_barren') or 0.0)
+        ct, canopy = self.tree_condition(env)
         if ck:
             c0, c_src = C[F['conditions'][ck]], f'form ({ck})'
         elif grassland and s_ + b_ > 0:
             c0, c_src = (s_ * C['cond_scrub'] + b_ * C['cond_barren']) / (s_ + b_), 'CoRE Stack land cover (shrub/scrub, barren)'
         elif not grassland and a_ + s_ + b_ > 0:
-            c0, c_src = (a_ * C['cond_tree'] + s_ * C['cond_scrub'] + b_ * C['cond_barren']) / (a_ + s_ + b_), 'CoRE Stack land cover (tree/forest, shrub/scrub, barren)'
+            c0, c_src = (a_ * ct + s_ * C['cond_scrub'] + b_ * C['cond_barren']) / (a_ + s_ + b_), 'CoRE Stack land cover (tree/forest, shrub/scrub, barren)' + (f", tree condition from canopy density and height (zone {canopy['acz']})" if canopy else '')
         else:
             c0, c_src = (C['cond_scrub'] if grassland else C['cond_default']), 'default'
             out['flags'].append('no condition on the form and no CoRE Stack land cover: default starting condition')
@@ -325,11 +343,7 @@ class Projector:
         premium = C['ntfp_premium_collective'] if w.get('collective_marketing') else 0.0
         if ntfp_area and not products:
             out['flags'].append("NTFP management names no products: the KPI calculator's ntfp_income_ha is used")
-        def pw(pts, x):
-            if x <= pts[0][0]: return pts[0][1]
-            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-                if x <= x1: return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-            return pts[-1][1]
+        pw = _pw
         ep = [[x, C[k]] for x, k in F['erosion_points']]
         cnw = F['curve_numbers']['woods']; cnp = F['curve_numbers']['pasture']
         m = env['precip'] / max(env['wet_days'], 1.0)
@@ -367,7 +381,7 @@ class Projector:
         out['inputs'] = dict(activities=rows)
         out['forest_ha'] = round(area, 3); out['grassland'] = grassland
         out['forest'] = dict(forest_type=ft, forest_type_label=T['label'], forest_type_source=ft_src, start_condition=round(c0, 3),
-                             condition_source=c_src, reference_agb_t_ha=ref, growth_t_ha_yr=G,
+                             condition_source=c_src, canopy=canopy, reference_agb_t_ha=ref, growth_t_ha_yr=G,
                              layers=[dict(L, area_ha=round(L['area_ha'], 3)) for L in layers],
                              end_condition=round((sum(L['area_ha'] * min(ref, S0 + G * L['factor'] * horizon) / ref for L in layers) / area) if area else c0, 3),
                              burnt_share=round(p_burn, 4), grazing_mode=mode if graze_area else None, forage_base_t_ha=base if graze_area else None,
@@ -396,7 +410,7 @@ class Projector:
         return out
 
     # ------------------------------------------------------------------ village, runoff cap, equity
-    def project(self, works, settlements=None, contexts=None, horizon=None, weights=None):
+    def project(self, works, settlements=None, contexts=None, horizon=None, weights=None, existing=None):
         horizon = int(horizon or self.C['horizon_years'])
         contexts = contexts or {}
         res = [self.project_work(w, contexts.get(str(w.get('id'))), horizon) for w in works]
@@ -429,6 +443,11 @@ class Projector:
                    layer=self.K.get('layer'))
         if settlements:
             out['equity'] = self.equity(works, res, settlements, weights)
+            if existing:
+                rex = [self.project_work(w, contexts.get(str(w.get('id'))), horizon) for w in existing]
+                out['equity_existing'] = self.equity(existing, rex, settlements, weights)
+                out['equity_with_existing'] = self.equity(list(existing) + list(works), rex + res, settlements, weights)
+                out['existing_works'] = len(existing)
         out['women'] = self.women(works, village)
         return out
 
@@ -551,6 +570,21 @@ class Projector:
                     ntfp_statement=self.K['statements']['women_ntfp'] if ntfp else None,
                     about=self.K['equity']['women_about'])
 
+def _val(v):
+    return None if v is None or (isinstance(v, float) and math.isnan(v)) else v
+
+def _pw(pts, x):
+    """Piecewise-linear interpolation through [[x, y], ...], flat beyond the ends."""
+    if x <= pts[0][0]: return pts[0][1]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x <= x1: return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return pts[-1][1]
+
+def acz_of(K, state, district):
+    """Agro-climatic zone of a district (knowledge forest.acz_by_district, else acz_by_state), or None."""
+    F = K['forest']; z = F['acz_by_district'].get(f'{state}/{district}')
+    return z if z is not None else F['acz_by_state'].get(state)
+
 METRICS = ('recharge_m3', 'protect_ha', 'income_inr', 'carbon_tco2', 'fire_avoided_tco2', 'erosion_avoided_t', 'sediment_m3',
            'runoff_reduced_m3', 'forage_t', 'habitat_ha', 'ntfp_inr', 'fodder_inr', 'es_low_inr', 'es_high_inr')
 
@@ -589,9 +623,11 @@ def summary_lines(r):
         if x.get('warning'): L.append(f"WARNING MWS {x['mws']}: {x['message']}")
     e = r.get('equity')
     if e: L.append(f"Equity index: demands {e['index_demands']}, benefits {e['index_benefits']}; landless representation {e['landless']['representation']}; unmatched works {e['unmatched']}")
+    ex, ew = r.get('equity_existing'), r.get('equity_with_existing')
+    if ex and ew: L.append(f"Equity on benefits: existing works {ex['index_benefits']}, existing and planned {ew['index_benefits']} (plan alone {e['index_benefits']})")
     return L
 
-def crude_projection(works, settlements=None, contexts=None, horizon=None, weights=None, K=None):
+def crude_projection(works, settlements=None, contexts=None, horizon=None, weights=None, K=None, existing=None):
     """Project a list of Commons Connect works (see the module docstring). Returns per-work results, village totals,
     the runoff-cap check per MWS, the equity index (when settlements are given), the women share and statements."""
-    return Projector(K).project(works, settlements, contexts, horizon, weights)
+    return Projector(K).project(works, settlements, contexts, horizon, weights, existing)

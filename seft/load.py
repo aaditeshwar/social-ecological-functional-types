@@ -22,6 +22,7 @@ ALIASES = {
     'change_detection_degradation': 'degr', 'change_detection_tree_cover_decrease': 'tcd',
     'change_detection_tree_cover_increase': 'tci', 'change_detection_urbanization': 'urb',
     'nrega_annual': 'nrega', 'hydrological_seasonal': 'hseas',
+    'canopy_cover_density': 'ccd', 'canopy_height': 'ch',
 }
 # documented names of datasets that were renamed (CS-75); either file is read
 RENAMED = {'change_detection_deforestation': 'change_detection_tree_cover_decrease',

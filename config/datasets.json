@@ -123,6 +123,16 @@
    "level": "mws",
    "bytes_per_row": 900,
    "optional": true
+  },
+  "canopy_cover_density": {
+   "level": "mws",
+   "bytes_per_row": 120,
+   "optional": true
+  },
+  "canopy_height": {
+   "level": "mws",
+   "bytes_per_row": 140,
+   "optional": true
   }
  }
 }

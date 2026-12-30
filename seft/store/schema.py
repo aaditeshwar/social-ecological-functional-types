@@ -16,7 +16,7 @@ SWB_RESPONSE = 'swb_response.json.gz'
 ANNUAL_MWS = {
     'lulc_vector': 'lulc', 'croppingintensity_annual': 'ci', 'croppingdrought_kharif': 'drought',
     'hydrological_annual': 'hydro', 'surfacewaterbodies_annual': 'swb', 'nrega_annual': 'nrega',
-    'soge_vector': 'soge',
+    'soge_vector': 'soge', 'canopy_cover_density': 'ccd', 'canopy_height': 'ch',
 }
 SUBANNUAL_MWS = {'hydrological_seasonal': 'hseas'}
 # One row per MWS, flat columns (yearly suffixes stay on static).
