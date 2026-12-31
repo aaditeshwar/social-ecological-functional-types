@@ -568,6 +568,110 @@
    "public": true,
    "used_for": "Up to 40% of goat kids and 20% of adult goats die each year; MGNREGA goat sheds reduce mortality (kid mortality under 5% reported).",
    "short": "GIZ goat-shed toolkit"
+  },
+  {
+   "id": "agnihotri_p",
+   "citation": "Agnihotri, Y., Gupta, R.K., Sud, A.D. and Mishra, P.R. Determination of crop management factor and conservation factor of the Universal Soil Loss Equation. ICAR-CSWCRTI (KRISHI repository).",
+   "url": "https://krishi.icar.gov.in/jspui/handle/123456789/38595",
+   "public": true,
+   "used_for": "USLE P factor of 0.28 for maize on plots bunded 67 m apart.",
+   "short": "Agnihotri et al., USLE C and P"
+  },
+  {
+   "id": "tangtham1998",
+   "citation": "Tangtham, N. and Korporn, A. (1998). P-factors in the Universal Soil Loss Equation of various conservation practices on hillslope at Mae Sa watershed, Chiang Mai. Kasetsart University.",
+   "url": "https://agris.fao.org/search/en/records/6472418253aa8c8963037784",
+   "public": true,
+   "used_for": "P factors from ten years of plots on 30% slopes: bench terrace 0.13, intermittent terrace 0.25, hillside ditch 0.30, contour bund 0.21.",
+   "short": "Tangtham and Korporn 1998"
+  },
+  {
+   "id": "sudhishri2012",
+   "citation": "Sudhishri, S. and Dass, A. (2012). Study on the impact and adoption of soil and water conservation technologies in Eastern Ghats of India.",
+   "url": "https://agris.fao.org/search/en/records/65df4a4863b8185d9cac204e",
+   "public": true,
+   "used_for": "Contour and stone bunds, trench-cum-bunds and loose-boulder checks in Kokriguda watershed cut soil loss by 82% and runoff by 51%.",
+   "short": "Sudhishri and Dass 2012"
+  },
+  {
+   "id": "padmaja_silt",
+   "citation": "Padmaja, K.V., Wani, S.P., Agarwal, L. and Sahrawat, K.L. Economic assessment of desilted sediment in terms of plant nutrients equivalent: a case study in the Medak district of Andhra Pradesh. ICRISAT.",
+   "url": "http://oar.icrisat.org/1971/",
+   "public": true,
+   "used_for": "Silt from 21 tanks held on average 720 mg N, 320 mg P and 310 mg K and 9.1 g organic C per kg; benefit-cost ratio of desilting with silt applied to fields 0.65-5.38.",
+   "short": "Padmaja et al., ICRISAT tank silt"
+  },
+  {
+   "id": "pib_urea2026",
+   "citation": "Press Information Bureau, Ministry of Chemicals and Fertilizers (2026). Availability of fertilizers during FY 2025-26: urea MRP ₹242 per 45 kg bag; DAP at ₹1,350 per 50 kg bag.",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2290436",
+   "public": true,
+   "used_for": "Farm prices of urea and DAP.",
+   "short": "PIB 2026, fertilizer prices"
+  },
+  {
+   "id": "pib_nbs2026",
+   "citation": "Press Information Bureau (2026). Nutrient Based Subsidy rates for rabi 2025-26: N ₹43.02, P ₹47.96, K ₹2.38, S ₹2.87 per kg of nutrient.",
+   "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jan/doc202615751901.pdf",
+   "public": true,
+   "used_for": "Subsidy per kg of nutrient, added to the farm price for the high value.",
+   "short": "PIB 2026, NBS rates"
+  },
+  {
+   "id": "mop_price2026",
+   "citation": "Ministry of Chemicals and Fertilizers, as reported March 2026: average retail price of muriate of potash ₹1,710.54 per 50 kg bag in 2025-26.",
+   "url": "https://www.angelone.in/news/stocks/government-maintains-fertilizer-price-stability-dap-rs-1350-npk-mop-stocks-adequate",
+   "public": true,
+   "used_for": "Farm price of MOP.",
+   "short": "MOP price 2025-26"
+  },
+  {
+   "id": "cgiar_ponds",
+   "citation": "CGIAR (2025). Monitoring report on farm ponds: water availability in the ponds (ponded days per season).",
+   "url": "https://cgspace.cgiar.org/server/api/core/bitstreams/d3ca4c69-2787-4578-bd55-6586edf5906a/content",
+   "public": true,
+   "used_for": "Average ponding about 140 days per season (median 173) across monitored ponds.",
+   "short": "CGIAR pond monitoring"
+  },
+  {
+   "id": "ijar_carp2025",
+   "citation": "Indian Journal of Animal Research, B-5806: growth and carcass traits of genetically improved rohu in freshwater and low-salinity ponds.",
+   "url": "https://arccjournals.com/journal/indian-journal-of-animal-research/B-5806",
+   "public": true,
+   "used_for": "Dressing yield 61.06%.",
+   "short": "IJAR B-5806, carp dressing yield"
+  },
+  {
+   "id": "shingadia2020",
+   "citation": "Shingadia, H.U., Korna, M. and Prakash, V. (2020). Proximate composition and bacterial quality of fresh and preserved Indian major carp Labeo rohita. Indian Fisheries Association.",
+   "url": "https://agris.fao.org/search/en/records/66743e7eeb5a381a3380e923",
+   "public": true,
+   "used_for": "Fresh rohu muscle: 17.94% protein.",
+   "short": "Shingadia et al. 2020"
+  },
+  {
+   "id": "icmr_nin_rda2020",
+   "citation": "ICMR-National Institute of Nutrition (2020). A brief note on nutrient requirements for Indians, the Recommended Dietary Allowances and the Estimated Average Requirements.",
+   "url": "https://www.nin.res.in/rdabook/brief_note.pdf",
+   "public": true,
+   "used_for": "Protein RDA 0.83 g per kg of body weight a day (54 g for the reference man of 65 kg, 45.7 g for the reference woman of 55 kg).",
+   "short": "ICMR-NIN 2020 RDA"
+  },
+  {
+   "id": "methane_ponds",
+   "citation": "Holgerson, M.A. and Raymond, P.A. (2016). Large contribution to inland water CO2 and CH4 emissions from very small ponds. Nature Geoscience 9, 222-226.",
+   "url": "https://doi.org/10.1038/ngeo2654",
+   "public": true,
+   "used_for": "Small ponds emit a disproportionate share of inland-water methane.",
+   "short": "Holgerson and Raymond 2016"
+  },
+  {
+   "id": "crida_silt",
+   "citation": "ICAR-CRIDA. Quantification of nutrients recycled by tank silt and its impact on soil and crop: a pilot study.",
+   "url": "https://krishi.icar.gov.in/jspui/handle/123456789/33144",
+   "public": true,
+   "used_for": "Available N 328-748, available P 5-35 and K 271-522 mg per kg of tank silt; desilting economically viable for farmers and the project.",
+   "short": "ICAR-CRIDA, tank silt"
   }
  ]
 }

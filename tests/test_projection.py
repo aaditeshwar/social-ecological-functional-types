@@ -201,3 +201,37 @@ def test_livelihood_demands_reach_the_landless():
     for wt in ('Fisheries', 'Livestock'):
         r = P.project([dict(id='x', work_type=wt, demand_type='Individual_demand', settlement='A')], S, {}, 5)
         assert r['equity']['landless']['benefit_share'] == 0.4 and r['equity']['matches'][0]['benefit_kind'] == 'common'
+
+def test_water_and_soil_services():
+    p = P(); C = p.C; ctx = dict(CTX, f_shrub=0.1, f_barren=0.05)
+    ws = [dict(id='b', work_type='Bunding:Contour bunds/ graded bunds', length_ft=5000),
+          dict(id='t', work_type='Continuous contour trenches (CCT)', length_ft=3000),
+          dict(id='d', work_type='Community Pond', repairs=['De_sitling'], silt='Moderate', wb_area_ha=2.0),
+          dict(id='n', work_type='Community Pond', repairs=['De_sitling'], silt='Moderate', wb_area_ha=2.0, silt_to_fields=False),
+          dict(id='f', work_type='Farm pond', count=4),
+          dict(id='pl', work_type='Plantation', species=['Mango'], saplings=200, area_acres=5)]
+    r = p.project(ws, contexts={w['id']: ctx for w in ws}, horizon=10); W = {x['id']: x for x in r['works']}
+    b = W['b']   # bunds: area treated x cropland soil loss x (1 - P)
+    assert b['soil']['p_factor'] == C['swc_p_bund'] and b['soil']['base_t_ha'] == C['eros_cropland']
+    assert math.isclose(b['first_year']['erosion_avoided_t'], b['treated_ha'] * C['eros_cropland'] * (1 - C['swc_p_bund']), rel_tol=1e-3)
+    assert b['series'][-1]['erosion_avoided_t'] < b['series'][0]['erosion_avoided_t']      # fades with the half-life
+    assert W['t']['soil']['base_source'] == 'CoRE Stack scrub and barren land'
+    d = W['d']['silt_nutrients']   # nutrients once, in the year of desilting; none when the silt stays off fields
+    assert d['value_low_inr'] < d['value_high_inr'] and W['d']['series'][0]['es_nutrient_low_inr'] == d['value_low_inr']
+    assert W['d']['series'][1]['es_nutrient_low_inr'] == 0 and 'silt_nutrients' not in W['n']
+    assert W['f']['first_year']['wetland_ha'] > 0 and 'water_harms' in W['f']['statements'] and 'es_low_inr' not in W['f']['first_year']
+    pl = W['pl']['series']   # canopy services grow as the trees mature
+    assert pl[-1]['habitat_ha'] > pl[0]['habitat_ha'] > 0 and pl[-1]['erosion_avoided_t'] > pl[0]['erosion_avoided_t']
+    for x in r['works']:     # the parts add up to the total
+        for row in x.get('series') or []:
+            if 'es_low_inr' in row:
+                for bnd in ('low', 'high'):
+                    assert math.isclose(row[f'es_{bnd}_inr'], sum(row[f'es_{q}_{bnd}_inr'] for q in ('carbon', 'silt', 'nutrient', 'forage', 'other')), abs_tol=0.05)
+    for s in ('swc_soil', 'silt_nutrients', 'wetland', 'water_harms', 'plantation_es'):
+        assert s in r['statements']
+
+def test_fish_protein():
+    r = P().project([dict(id='f', work_type='Fisheries', total_cluster=10, fish_kg_year=500)], contexts={'f': CTX})
+    f = r['works'][0]['fisheries']; C = P().C
+    assert math.isclose(f['protein_kg'], 500 * C['fish_edible_share'] * C['fish_protein_share'], rel_tol=1e-3)
+    assert math.isclose(f['protein_need_kg'], 10 * C['persons_hh'] * C['protein_g_person_day'] / 1000 * 365, rel_tol=1e-3)

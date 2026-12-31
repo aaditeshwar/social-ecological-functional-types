@@ -49,7 +49,7 @@
    "id": "erosion_avoided_t",
    "label": "Soil loss avoided",
    "unit": "t/yr",
-   "about": "Patch area × (soil loss at the starting condition − soil loss now)."
+   "about": "Forests and plantations: area × (soil loss at the starting condition − soil loss now). Trenches and bunds: area treated × soil loss before × (1 − the practice factor), fading with their half-life."
   },
   {
    "id": "sediment_m3",
@@ -73,7 +73,49 @@
    "id": "habitat_ha",
    "label": "Condition-weighted hectares gained",
    "unit": "ha",
-   "about": "Patch area × the rise in condition (stock ÷ reference stock): a biodiversity and habitat proxy."
+   "about": "Forest patches and plantations: area × the rise in condition (stock ÷ reference stock): a biodiversity and habitat proxy."
+  },
+  {
+   "id": "wetland_ha",
+   "label": "Wetland habitat",
+   "unit": "ha",
+   "about": "New ponds and tanks: water-spread area × the share of the year they hold water (pond_water_share), fading with the half-life. Hectares only."
+  },
+  {
+   "id": "nutrients_kg",
+   "label": "Nutrients returned in silt",
+   "unit": "kg/yr",
+   "about": "N + P + K in the desilted silt spread on fields, in the year of desilting."
+  },
+  {
+   "id": "es_carbon_low_inr",
+   "label": "Money value of carbon, low",
+   "unit": "₹/yr",
+   "about": "Part of es_low_inr: carbon and fire emissions avoided at carbon_price_low. es_carbon_high_inr likewise."
+  },
+  {
+   "id": "es_silt_low_inr",
+   "label": "Money value of silt kept out of waterbodies, low",
+   "unit": "₹/yr",
+   "about": "Part of es_low_inr: sediment_m3 × silt_cost_low. es_silt_high_inr likewise."
+  },
+  {
+   "id": "es_nutrient_low_inr",
+   "label": "Money value of nutrients in desilted silt, low",
+   "unit": "₹/yr",
+   "about": "Part of es_low_inr: N, P and K × their low fertiliser values. es_nutrient_high_inr likewise."
+  },
+  {
+   "id": "es_forage_low_inr",
+   "label": "Money value of extra forage, low",
+   "unit": "₹/yr",
+   "about": "Part of es_low_inr: forage × fodder_price_low. es_forage_high_inr likewise."
+  },
+  {
+   "id": "es_other_low_inr",
+   "label": "Money value of other forest services, low",
+   "unit": "₹/yr",
+   "about": "Part of es_low_inr: condition-weighted forest hectares × es_other_low. es_other_high_inr likewise."
   },
   {
    "id": "ntfp_inr",
@@ -1463,6 +1505,217 @@
     "ninan2016"
    ],
    "group": "valuation"
+  },
+  "eros_cropland": {
+   "value": 16.35,
+   "unit": "t per ha per year",
+   "label": "Soil loss of sloping cropland before bunding",
+   "about": "The average rate of soil erosion in India, 16.35 t per ha per year (Dhruva Narayana and Ram Babu 1983), taken for the farmland that bunds treat.",
+   "basis": "literature",
+   "sources": [
+    "dhruva1983"
+   ],
+   "group": "services"
+  },
+  "swc_p_bund": {
+   "value": 0.28,
+   "unit": "share of soil loss left",
+   "label": "Conservation-practice factor of bunds",
+   "about": "USLE P factor: soil loss with the practice ÷ soil loss with up-and-down tillage. Measured as 0.28 for maize on plots bunded 67 m apart (Agnihotri et al., CSWCRTI); used for contour, graded, stone and farm bunds.",
+   "basis": "literature",
+   "sources": [
+    "agnihotri_p"
+   ],
+   "group": "services"
+  },
+  "swc_p_trench": {
+   "value": 0.3,
+   "unit": "share of soil loss left",
+   "label": "Conservation-practice factor of trenches",
+   "about": "USLE P factor of hillside ditches, 0.30 over ten years of plots on 30% slopes (Tangtham and Korporn 1998); used for continuous and staggered contour trenches, water absorption trenches and trench-cum-bunds. Land treatment in the Eastern Ghats (contour and stone bunds, trench-cum-bunds) cut soil loss by 82% (Sudhishri and Dass 2012), a P of about 0.2, so 0.3 is conservative.",
+   "basis": "literature",
+   "sources": [
+    "tangtham1998",
+    "sudhishri2012"
+   ],
+   "group": "services"
+  },
+  "silt_field_share": {
+   "value": 0.8,
+   "unit": "share of the silt removed",
+   "label": "Desilted silt spread on fields",
+   "about": "Farmers cart tank silt to their fields as manure (the usual practice under desilting programmes); some goes into bunds and roads or is left on the bank. SEFT assumption; a work can say that no silt goes to fields.",
+   "basis": "assumption",
+   "sources": [
+    "padmaja_silt"
+   ],
+   "group": "services"
+  },
+  "silt_n_g_kg": {
+   "value": 0.72,
+   "unit": "g per kg of silt",
+   "label": "Nitrogen in tank silt",
+   "about": "Silt from 21 tanks in Medak district held on average 720 mg N, 320 mg P and 310 mg K per kg (Padmaja et al., ICRISAT).",
+   "basis": "literature",
+   "sources": [
+    "padmaja_silt"
+   ],
+   "group": "services"
+  },
+  "silt_p_g_kg": {
+   "value": 0.32,
+   "unit": "g per kg of silt",
+   "label": "Phosphorus in tank silt",
+   "about": "As above: 320 mg P per kg.",
+   "basis": "literature",
+   "sources": [
+    "padmaja_silt"
+   ],
+   "group": "services"
+  },
+  "silt_p_avail_g_kg": {
+   "value": 0.02,
+   "unit": "g per kg of silt",
+   "label": "Plant-available phosphorus in tank silt",
+   "about": "Most of the phosphorus in silt is not available to crops: available P was 5-35 mg per kg in the tanks CRIDA studied (available N 328-748 and K 271-522 mg per kg, close to the totals above). The low value uses 20 mg; the high value the total.",
+   "basis": "literature",
+   "sources": [
+    "crida_silt"
+   ],
+   "group": "services"
+  },
+  "silt_k_g_kg": {
+   "value": 0.31,
+   "unit": "g per kg of silt",
+   "label": "Potassium in tank silt",
+   "about": "As above: 310 mg K per kg.",
+   "basis": "literature",
+   "sources": [
+    "padmaja_silt"
+   ],
+   "group": "services"
+  },
+  "n_price_low": {
+   "value": 11.7,
+   "unit": "₹ per kg N",
+   "label": "Fertiliser value of nitrogen, low",
+   "about": "Urea at its farm price, ₹242 a 45 kg bag (₹5.38 a kg), 46% N.",
+   "basis": "norm",
+   "sources": [
+    "pib_urea2026"
+   ],
+   "group": "services"
+  },
+  "n_price_high": {
+   "value": 54.7,
+   "unit": "₹ per kg N",
+   "label": "Fertiliser value of nitrogen, high",
+   "about": "The farm price plus the nutrient-based subsidy on N, ₹43.02 a kg in rabi 2025-26: closer to what the nitrogen costs the economy.",
+   "basis": "norm",
+   "sources": [
+    "pib_urea2026",
+    "pib_nbs2026"
+   ],
+   "group": "services"
+  },
+  "p_price_low": {
+   "value": 124.0,
+   "unit": "₹ per kg P",
+   "label": "Fertiliser value of phosphorus, low",
+   "about": "DAP at ₹1,350 a 50 kg bag, less the value of its 18% N, over its 46% P₂O₅: ₹54 a kg P₂O₅, × 2.29 for elemental P.",
+   "basis": "norm",
+   "sources": [
+    "pib_urea2026"
+   ],
+   "group": "services"
+  },
+  "p_price_high": {
+   "value": 234.0,
+   "unit": "₹ per kg P",
+   "label": "Fertiliser value of phosphorus, high",
+   "about": "As above plus the subsidy on P₂O₅, ₹47.96 a kg in rabi 2025-26.",
+   "basis": "norm",
+   "sources": [
+    "pib_urea2026",
+    "pib_nbs2026"
+   ],
+   "group": "services"
+  },
+  "k_price_low": {
+   "value": 68.7,
+   "unit": "₹ per kg K",
+   "label": "Fertiliser value of potassium, low",
+   "about": "MOP at its 2025-26 average price, ₹1,711 a 50 kg bag, 60% K₂O: ₹57 a kg K₂O, × 1.205 for elemental K.",
+   "basis": "norm",
+   "sources": [
+    "mop_price2026"
+   ],
+   "group": "services"
+  },
+  "k_price_high": {
+   "value": 71.6,
+   "unit": "₹ per kg K",
+   "label": "Fertiliser value of potassium, high",
+   "about": "As above plus the subsidy on K₂O, ₹2.38 a kg in rabi 2025-26.",
+   "basis": "norm",
+   "sources": [
+    "mop_price2026",
+    "pib_nbs2026"
+   ],
+   "group": "services"
+  },
+  "pond_water_share": {
+   "value": 0.38,
+   "unit": "share of the year",
+   "label": "Share of the year a new pond holds water",
+   "about": "Monitored farm ponds held water about 140 days a season on average (CGIAR); 140 ÷ 365. Weights the water-spread area for the wetland habitat proxy.",
+   "basis": "literature",
+   "sources": [
+    "cgiar_ponds"
+   ],
+   "group": "services"
+  },
+  "plantation_condition": {
+   "value": 0.4,
+   "unit": "condition (stock ÷ reference stock)",
+   "label": "Condition of a mature plantation",
+   "about": "A closed orchard or woodlot is taken to reach the forest point of the soil-loss curve (condition 0.40), from the scrub or barren condition of the land it is planted on. SEFT assumption.",
+   "basis": "assumption",
+   "sources": [],
+   "group": "services"
+  },
+  "fish_edible_share": {
+   "value": 0.61,
+   "unit": "share of the fish",
+   "label": "Edible share of carp",
+   "about": "Dressing yield of Indian major carp: 61% (2025 trial of genetically improved rohu).",
+   "basis": "literature",
+   "sources": [
+    "ijar_carp2025"
+   ],
+   "group": "livelihood"
+  },
+  "fish_protein_share": {
+   "value": 0.179,
+   "unit": "share of the flesh",
+   "label": "Protein in carp flesh",
+   "about": "Fresh rohu muscle: 17.9% protein.",
+   "basis": "literature",
+   "sources": [
+    "shingadia2020"
+   ],
+   "group": "livelihood"
+  },
+  "protein_g_person_day": {
+   "value": 46,
+   "unit": "g per person per day",
+   "label": "Protein a person needs",
+   "about": "ICMR-NIN 2020: 0.83 g per kg of body weight a day, 54 g for the reference man and 45.7 g for the reference woman; a household with children averages less, so 46 g is taken.",
+   "basis": "norm",
+   "sources": [
+    "icmr_nin_rda2020"
+   ],
+   "group": "livelihood"
   }
  },
  "variables": {
@@ -3279,9 +3532,14 @@
   "forest_soil": "Soil carbon under restored forest (the largest forest carbon pool in India) is not projected: no rate for Indian restoration is in the knowledge yet. Fuelwood is not projected either.",
   "es_value": "The money value of ecosystem services is a wide range by benefit transfer and replacement cost, for comparison only. It overlaps with the income figures and is never added to them.",
   "forest_cc": "The forest patch's area, activities, forest type, condition, grazing management, NTFP and households were inferred from the Commons Connect forest forms (see the rules: forest, Commons Connect answers); they are first estimates, to be corrected where the community gives better figures.",
-  "fisheries": "Fish income is the volume the community expects or reports a year (else a typical village-pond harvest of a small group) at a farm-gate price, net of seed, feed, nets and lease (60% of the sale value).",
+  "fisheries": "Fish income is the volume the community expects or reports a year (else a typical village-pond harvest of a small group) at a farm-gate price, net of seed, feed, nets and lease (60% of the sale value). Its protein (61% edible, 17.9% protein) is set against the households' protein need (ICMR-NIN: about 46 g a person a day), as if the fish were eaten at home.",
   "livestock": "Livestock income is the national average net income from animals of an agricultural household (NSS 2019); a shelter is credited with a tenth of it, for fewer deaths of young animals and less disease. Herd size and breed are not recorded.",
   "kitchen_garden": "Kitchen-garden vegetables are for the household's own table: they are counted in kilograms and in the share of the household's vegetable need they meet (ICMR-NIN: 400 g a person a day), not in rupees.",
+  "swc_soil": "Trenches and bunds also cut soil loss on the land they treat: the area treated × the soil loss before (sloping farmland for bunds; the scrub and barren land of the micro-watershed for trenches) × (1 − the practice factor), fading as the works silt up. A share of it would have settled in drains and ponds; that silt is valued at what desilting it would cost.",
+  "silt_nutrients": "Silt removed from a pond and spread on fields returns nitrogen, phosphorus and potassium (ICRISAT: 720, 320 and 310 mg a kg of tank silt), valued at the fertiliser it replaces, once, in the year of desilting. A work can say that no silt goes to fields.",
+  "wetland": "A new pond or tank adds open water that birds, amphibians and aquatic life use: its water-spread area, weighted by the share of the year it holds water, is reported in hectares as a wetland habitat proxy, with no money value.",
+  "water_harms": "New open water also has costs that are not quantified here: water lost to evaporation from ponds and tanks (often comparable to what they recharge in hot months), and methane from shallow, warm ponds rich in organic matter. Structures fill with silt, which the half-lives account for.",
+  "plantation_es": "As a plantation's canopy closes, it also cuts soil loss and storm runoff, and adds condition-weighted habitat hectares, by the forest rules: its condition rises from that of the land it is planted on to 0.40 as the trees mature. Soil kept in place is valued at desilting cost; habitat is reported in hectares only.",
   "women_ntfp": "Women are credited with 70% of NTFP income (the constant women_ntfp_share) because they make up 60-80% of the NTFP collection workforce; this is an attribution, not a measured share of the plan's beneficiaries."
  },
  "statement_sources": {
@@ -3303,16 +3561,65 @@
   ],
   "fisheries": [
    "villagesquare_shg_fish",
-   "jpds_village_pond"
+   "jpds_village_pond",
+   "ijar_carp2025",
+   "shingadia2020",
+   "icmr_nin_rda2020"
   ],
   "kitchen_garden": [
    "iifsr_kitchen_garden",
    "icmr_nin_veg"
   ],
+  "swc_soil": [
+   "agnihotri_p",
+   "tangtham1998",
+   "dhruva1983"
+  ],
+  "silt_nutrients": [
+   "padmaja_silt",
+   "crida_silt",
+   "pib_urea2026",
+   "pib_nbs2026"
+  ],
+  "wetland": [
+   "cgiar_ponds"
+  ],
+  "water_harms": [
+   "methane_ponds"
+  ],
+  "plantation_es": [
+   "malaprabha_erosion"
+  ],
   "livestock": [
    "nss_sas2019",
    "giz_goat_sheds"
   ]
+ },
+ "explain": {
+  "_about": "Short explanations of how each headline number is computed, shown when hovering over it in the atlas. Names in backticks are constants.",
+  "recharge_m3": "Each work's extra recharge in a year, summed. Structures: storage × fillings a year × a recharge factor (GEC-2015); ponds and tanks: seepage over the water-spread area for the days water stands; trenches and pits: the water they hold × runoff events; unlined canals: seepage from the wetted channel. Benefits fade with a half-life as works silt up. The first year and the sum over the horizon are shown.",
+  "protect_ha": "Area that gets protective irrigation or in-field moisture in a kharif dry spell: for storage works, the water held ÷ a protective irrigation depth; for trenches and bunds, the area treated; for canals, a strip along both banks. Summed across works, with no union.",
+  "households": "The form's number of beneficiary households where given; else one for an individual demand; else drought-protected hectares × households per hectare. Summed across works, so a household reached by two works is counted twice.",
+  "income_inr": "KPI calculator: recharge brings land under a rabi crop (recharge ÷ the water a rabi crop needs) at the base income per hectare, and drought-protected area earns a share of the base income; plus canal-irrigated rabi land, NTFP and fodder from forests, fish net of costs, and a tenth of livestock income for shelters.",
+  "carbon_tco2": "Plantations: surviving saplings × each species' carbon a tree a year × a growth curve × 44/12. Forests and commons: biomass growing back towards the forest type's reference stock (with roots), plus soil carbon under grazing management.",
+  "vegetables_kg": "Each gardening household grows `kg_veg_garden` a year, capped by the garden's area × `kg_veg_m2`; compared with the need of five persons eating 400 g of vegetables a day (ICMR-NIN).",
+  "fish_protein_kg": "Fish a year × 61% edible × 17.9% protein, set against the households' need: five persons × 46 g of protein a day (ICMR-NIN 2020).",
+  "trees": "Saplings planted × survival; planted area from the form or the species spacing; forest and commons area from the patch's activities.",
+  "es_total": "The sum of the parts below: carbon at nature-based credit prices, silt kept out of ponds at desilting cost, nutrients in desilted silt at fertiliser prices, forage at mandi prices, and other forest services by benefit transfer. A range for comparison, never added to income.",
+  "es_carbon": "Carbon sequestered by plantations, forests and commons, and fire emissions avoided, × US$7-24 a tonne (nature-based credits, 2025) × the exchange rate.",
+  "es_silt": "Soil loss avoided × sediment delivery ratio (0.3) ÷ bulk density (1.4 t a m³) = the silt that would have settled in drains and ponds, × ₹50-150 a m³, what removing it would cost. From forests, grazing commons, plantations as they close, and trenches and bunds.",
+  "es_nutrient": "Silt removed by desilting × the share spread on fields (0.8) × 1.4 t a m³ × N, P and K in tank silt × the fertiliser value of each nutrient. Low: plant-available phosphorus (0.02 g a kg) at farm prices; high: total phosphorus (0.32 g a kg) at farm prices plus subsidy; N 0.72 and K 0.31 g a kg in both. Once, in the year of desilting.",
+  "es_forage": "Extra forage from grazing management (dry matter) × ₹4.2-9.6 a kg, the 2024 range of mandi prices of dry fodder.",
+  "es_other": "Condition-weighted hectares of forest gained × US$204-2,296 a hectare a year: the net value of regulating and cultural services of a protected forest in the Western Ghats (benefit transfer, Ninan and Kontoleon 2016). Forests only.",
+  "erosion_avoided_t": "Forests and plantations: area × (soil loss at the starting condition − soil loss now), from 16.4 t/ha a year on barren land to 1.1 t/ha under forest. Trenches and bunds: area treated × the soil loss before × (1 − the practice factor: 0.30 for trenches, 0.28 for bunds), fading with their half-life.",
+  "sediment_m3": "Soil loss avoided × sediment delivery ratio (0.3) ÷ bulk density (1.4 t a m³): the volume that would otherwise settle in drains and ponds downstream.",
+  "runoff_reduced_m3": "Forests and plantations: curve-number storm runoff of the daily rains at the starting condition minus now. Not counted as recharge, since trees also use more water. Runoff held by water structures is their recharge, not repeated here.",
+  "forage_t": "Grazing management: commons area × forage under open grazing × (the multiplier for rotation or protection − 1), capped at the settlements' livestock fodder need.",
+  "fire_avoided_tco2": "Fire management: the share of the patch burnt each year (CoRE Stack fire detections) × fuel burnt per hectare × the share of fires prevented. Gross: burnt litter regrows, so it is reported apart from sequestration.",
+  "habitat_ha": "Forests and plantations: area × the rise in condition (woody stock ÷ the forest type's mature stock), a habitat and biodiversity proxy. Only forests are given a money value for it.",
+  "wetland_ha": "New ponds and tanks: water-spread area × the share of the year they hold water (about 140 days, CGIAR pond monitoring), fading as they silt up. Hectares only, no money value.",
+  "nutrients_kg": "Nitrogen, phosphorus and potassium returned to fields in desilted silt (kg), in the year of desilting.",
+  "ntfp_fodder": "NTFP: products named × quantity × price, growing with the patch's condition, plus the collective-marketing premium. Fodder: extra forage × the fodder price. Both are part of the income gain."
  },
  "templates": {
   "_about": "Illustrative starting plans for the atlas scoring tab (Commons Connect view): each is a list of works in the planning forms' fields. The user switches works on or off and edits counts and dimensions; they are not norms. \"wb\": n on a maintenance work means the n-th largest CoRE Stack waterbody in the chosen micro-watershed, whose area the atlas fills in as wb_area_ha.",

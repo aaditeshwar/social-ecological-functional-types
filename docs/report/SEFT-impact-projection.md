@@ -4,7 +4,7 @@ December 30, 2026 (revised: forests and commons, inferred from the forms) · add
 
 ## Abstract
 
-Stewardship institutions and their funders need a number before works are built: how much water a village plan should recharge, how much farmland it should protect in a dry spell, how many households it should reach, and whether the benefits reach the groups that most need them. This addendum describes the impact projection module of SEFT. It turns the works a village plans in Commons Connect (water structures, maintenance, plantations, forest patches and livelihood works) into crude, per-site estimates of increased recharge, drought-protected area, households, income and carbon from plantations, forests and commons, and, for forests and commons, soil loss avoided, silt kept out of waterbodies, storm runoff reduced, fire emissions avoided, forage and NTFP income, year by year over a horizon, with a separate money range for these ecosystem services. It then adds the estimates up for the village, checks that the structures in each micro-watershed do not capture too much of its runoff, and computes a caste-based equity index on demands and on benefits.
+Stewardship institutions and their funders need a number before works are built: how much water a village plan should recharge, how much farmland it should protect in a dry spell, how many households it should reach, and whether the benefits reach the groups that most need them. This addendum describes the impact projection module of SEFT. It turns the works a village plans in Commons Connect (water structures, maintenance, plantations, forest patches and livelihood works) into crude, per-site estimates of increased recharge, drought-protected area, households, income and carbon from plantations, forests and commons, and, for forests and commons, soil loss avoided, silt kept out of waterbodies, storm runoff reduced, fire emissions avoided, forage and NTFP income; soil kept in place by trenches, bunds and maturing plantations, nutrients returned to fields in desilted silt, the wetland habitat of new ponds, and the protein of fish, year by year over a horizon, with a separate money range for these ecosystem services, broken down by service. It then adds the estimates up for the village, checks that the structures in each micro-watershed do not capture too much of its runoff, and computes a caste-based equity index on demands and on benefits.
 
 The projection reads only what the Commons Connect forms record (work type, dimensions, location, demand type, beneficiary settlement, repairs and silt class, plantation species and saplings, the forest forms' answers on the patch, its products, problems and management, settlement livestock and how ponds are fished) and the landscape context SEFT already holds for each micro-watershed from the CoRE Stack (rainfall, runoff, aquifer, terrain, surface water, land cover, canopy density, canopy height and fire detections). Its recharge rules follow the official norms of India's groundwater assessment (GEC-2015); the use of water follows the stewardship KPI calculator; plantations follow a Chapman-Richards growth curve fitted to per-tree rates from Indian agroforestry studies; forests follow IPCC Tier 1 stocks and growth rates from a starting condition read from the CoRE Stack land cover, with grazing, NTFP, soil and water services from Indian field studies, support prices and TR-55 curve numbers. Every number the rules use is a named constant with its basis (official norm, literature, SEFT's own data, programme choice, definition, or SEFT assumption) and its sources, editable in one knowledge file.
 
@@ -111,7 +111,7 @@ Saplings are split evenly across the species selected; the form gives no count p
 
 stock(*t*) = *S*ₘₐₓ (1 − e^(−*kt*))^*c*, with *c* = 3, *k* = −ln(1 − 0.9^(1/*c*)) / *t*ₘ and *S*ₘₐₓ = rate × *t*ₘ / 0.9,
 
-so that the stock reaches 90% of its asymptote at *t*ₘ, and sequestration in year *t* is stock(*t*+1) − stock(*t*). The rates for mango and guava come from fruit-based systems in the semi-arid Vindhyan region: a twelve-year-old mango agri-horticulture system at 10 × 10 m held 13.0 t C/ha in its vegetation, about 130 kg C per tree (11 kg C per tree per year); a seven-year-old guava orchard at 6 × 6 m sequestered 2.11 t C/ha/yr, about 7.5 kg C per tree (Singh et al., 2024). With these, the curve reproduces the mango stock at twelve years (132 kg C per tree). For the other species the per-hectare rate is a SEFT pick within the range reported for the tree component of Indian agroforestry (0.25–19 t C/ha/yr; Dhyani et al., 2016), divided by its planting density. Carbon is converted to CO₂ by 44/12 (IPCC, 2006). No fruit or timber income is projected yet.
+so that the stock reaches 90% of its asymptote at *t*ₘ, and sequestration in year *t* is stock(*t*+1) − stock(*t*). The soil, water and habitat services of a plantation as its canopy closes are described in Section 3.11. The rates for mango and guava come from fruit-based systems in the semi-arid Vindhyan region: a twelve-year-old mango agri-horticulture system at 10 × 10 m held 13.0 t C/ha in its vegetation, about 130 kg C per tree (11 kg C per tree per year); a seven-year-old guava orchard at 6 × 6 m sequestered 2.11 t C/ha/yr, about 7.5 kg C per tree (Singh et al., 2024). With these, the curve reproduces the mango stock at twelve years (132 kg C per tree). For the other species the per-hectare rate is a SEFT pick within the range reported for the tree component of Indian agroforestry (0.25–19 t C/ha/yr; Dhyani et al., 2016), divided by its planting density. Carbon is converted to CO₂ by 44/12 (IPCC, 2006). No fruit or timber income is projected yet.
 
 ### 3.6 Forests and commons
 
@@ -163,7 +163,7 @@ The livelihood form records no herd sizes, yields or pond areas. A livestock dem
 
 Kitchen gardens (Didi Badi, Poshan Vatika) are for the household's own table, so they are measured in vegetables and in the share of the household's need they meet, not in rupees. The gardens grow seasonal vegetables (leafy greens, tomato, brinjal, okra, chilli, beans, gourds, root crops) and a few fruit trees such as papaya, drumstick, guava and lemon. KVK households in Karnataka produced 465-575 kg of vegetables a year over three seasons, and an ICAR-IIFSR year-round model gave 569 kg from 62 m²; Those gardens are irrigated through three seasons; rainfed gardens grow one or two, so SEFT takes 300 kg a household garden, less where the area given is smaller (9.2 kg a m²). The need is 400 g of vegetables a person a day (ICMR-NIN, 2024) for a household of five, 730 kg a year, so one garden meets about 41% of it. The fruit is not counted.
 
-Fish is valued from the volume the community gives, not from pond area and yields. The livelihood form's fisheries demand is either "promotion of fisheries in seasonal water bodies on public land" or "storage facilities"; for promotion, SEFT has asked for a field with the fish expected a year (kg). The waterbody form already asks whether a waterbody is fished now and by whom; for one that is fished, SEFT has asked for a field with the fish it gives a year. Until these are answered, a group of 4-5 households on a village pond is taken to raise 1,000 kg a year: a women's self-help group in Mayurbhanj, Odisha harvested about 10 quintals from its village pond, and self-help groups in Chhattisgarh's village ponds produce about 23 quintals a hectare. An individual demand gets one household's share, 222 kg. Income is the kilograms a year × ₹120 per kg × 0.6, the share left after seed, feed, nets and the pond lease (the Mayurbhanj group made ₹75,000 net from about 10 quintals). The demand's fish is a new benefit of the plan. A waterbody's fish is a benefit that is already there: it counts towards the equity index of the existing works and is never credited to a new work on that waterbody. A demand for storage facilities is counted as an activity.
+Fish is valued from the volume the community gives, not from pond area and yields. The livelihood form's fisheries demand is either "promotion of fisheries in seasonal water bodies on public land" or "storage facilities"; for promotion, SEFT has asked for a field with the fish expected a year (kg). The waterbody form already asks whether a waterbody is fished now and by whom; for one that is fished, SEFT has asked for a field with the fish it gives a year. Until these are answered, a group of 4-5 households on a village pond is taken to raise 1,000 kg a year: a women's self-help group in Mayurbhanj, Odisha harvested about 10 quintals from its village pond, and self-help groups in Chhattisgarh's village ponds produce about 23 quintals a hectare. An individual demand gets one household's share, 222 kg. Income is the kilograms a year × ₹120 per kg × 0.6, the share left after seed, feed, nets and the pond lease (the Mayurbhanj group made ₹75,000 net from about 10 quintals). The demand's fish is a new benefit of the plan. A waterbody's fish is a benefit that is already there: it counts towards the equity index of the existing works and is never credited to a new work on that waterbody. A demand for storage facilities is counted as an activity. The fish is also set against the households' protein need, as if eaten at home: carp is 61% edible (dressing yield of rohu; IJAR B-5806) and its flesh 17.9% protein (Shingadia et al., 2020), against about 46 g of protein a person a day (ICMR-NIN 2020: 0.83 g per kg of body weight, 54 g for the reference man and 45.7 g for the reference woman) for a household of five. A group's 1,000 kg gives 109 kg of protein, 29% of the need of 4.5 households.
 
 ### 3.8 Households and income
 
@@ -185,6 +185,30 @@ over all settlements of the plan, so that a plan serving only some hamlets is no
 
 Landless households cannot benefit from protective irrigation on land they do not farm. The module therefore splits benefits by kind. Land-based benefits (stream barriers, farm ponds, bunds, in-field pits, wells, canals, plantations, and individual demands for these) go to the landed households of the settlement; common-pool benefits (trenches, pits and shafts, dykes, community ponds, large waterbodies and forest patches) and livelihood demands (livestock, fisheries and kitchen gardens, individual or community) go to all households. Livelihood demands need no farmland, and livestock and fishing are among the main livelihoods of landless households, so they are not treated as land-based. The settlement form's number of farmers with no land is taken as the number of landless households, and the landless are assumed to be spread across castes like their settlement, so the caste split is the same for both kinds while the landless share differs. Studies of community check dams find their benefits uneven across farmers (Alam et al., 2022). The module reports the landless representation and the landless-plus-marginal share of benefits beside the index, and the share of individual demands whose beneficiary is a woman.
 
+### 3.11 Ecosystem services of water, soil and plantation works
+
+Forests and commons are not the only works with ecosystem services. Four more are projected, each in its own units, with money values joining the ecosystem-services range (Table 2b). Three rules hold throughout. A benefit is counted once: recharge already becomes income, so it gets no second money value as a groundwater service, and the storm runoff a check dam holds is the water it recharges, reported in no other way. Money is put only on what has a defensible price: desilting cost for silt, fertiliser prices for nutrients, credit prices for carbon. And the costs of new open water are stated.
+
+**Trenches and bunds.** Besides the water they hold, they cut soil loss on the land they treat. Soil loss avoided in a year = area treated × the soil loss before × (1 − *P*) × the half-life decay of the in-situ family, where *P* is the USLE support-practice factor, the ratio of soil loss with the practice to soil loss with up-and-down tillage. Bunds treat sloping farmland, taken at India's average soil loss of 16.35 t/ha a year (Dhruvanarayana & Ram Babu, 1983), with *P* = 0.28, measured for maize on plots bunded 67 m apart (Agnihotri et al.). Trenches are dug on uplands: the soil loss before is the micro-watershed's scrub and barren land, weighted by their shares in the CoRE Stack land cover (3.37 and 16.35 t/ha), with *P* = 0.30, the factor of hillside ditches over ten years of plots on 30% slopes (Tangtham & Korporn, 1998). Land treatment in the Eastern Ghats cut soil loss by 82% (Sudhishri & Dass, 2012), a *P* of about 0.2, so these factors are conservative. As for forests, 30% of the soil kept in place would have reached drains and ponds, at 1.4 t per m³, and that silt is valued at ₹50–150 per m³, what desilting it later would cost. Drainage channels are drains, not treatment, and get none of this.
+
+**Desilting.** Farmers cart tank silt to their fields as manure. Silt from 21 tanks in Medak district held on average 720 mg N, 320 mg P and 310 mg K per kg (Padmaja et al., ICRISAT), and the benefit-cost ratio of desilting with the silt applied to fields was 0.65–5.38. Most of the phosphorus is not available to crops: available P was 5–35 mg per kg in the tanks CRIDA studied, while available N (328–748) and K (271–522) were close to the totals. SEFT takes 80% of the silt removed to reach fields (an assumption: some goes into bunds and roads), at 1.4 t per m³, and values each nutrient at the fertiliser it replaces, once, in the year of desilting. Low: urea at its farm price (₹242 a 45 kg bag, ₹11.7 a kg N), DAP at ₹1,350 a 50 kg bag less its nitrogen (₹124 a kg P) and MOP at ₹1,711 a 50 kg bag (₹68.7 a kg K), on plant-available phosphorus (20 mg per kg). High: the farm prices plus the nutrient-based subsidy of rabi 2025-26 (N ₹43.02, P₂O₅ ₹47.96, K₂O ₹2.38 a kg), closer to the cost to the economy, on total phosphorus. A cubic metre of silt is then worth ₹36–153, about what removing it costs. A work can say that no silt goes to fields.
+
+**New ponds and tanks.** They add open water that birds, amphibians and aquatic life use. Their water-spread area (length × width) is weighted by the share of the year it holds water, 0.38 (monitored farm ponds held water about 140 days a season; CGIAR), and fades with the storage half-life: a wetland habitat proxy in hectares, with no money value, since benefit-transfer values for wetlands span orders of magnitude. New open water also has costs that are not quantified: water lost to evaporation, often comparable to what a pond recharges in the hot months, and methane, which small ponds emit out of proportion to their area (Holgerson & Raymond, 2016). The atlas states them beside every plan with new ponds, check dams or percolation tanks.
+
+**Plantations.** As the canopy closes, a plantation also cuts soil loss and storm runoff and adds habitat, by the forest rules of Section 3.6: its condition rises from that of the land it is planted on (the scrub and barren mix of the micro-watershed) to 0.40, the forest point of the soil-loss curve (a SEFT assumption), in step with each species' maturity (the share of *t*ₘ elapsed). Soil kept in place is valued at desilting cost; habitat is reported in condition-weighted hectares only, since the benefit transfer used for forests does not fit an orchard.
+
+*Table 2b. The money range of ecosystem services, by part.*
+
+| Part | Works | Low | High |
+|---|---|---|---|
+| Carbon | Plantations, forests, commons (sequestration and fire emissions avoided) | US$7 a t CO₂ | US$24 a t CO₂ |
+| Silt kept out of waterbodies | Forests, commons, plantations, trenches, bunds | ₹50 a m³ | ₹150 a m³ |
+| Nutrients in desilted silt | Desilting | farm prices, available P | farm prices plus subsidy, total P |
+| Extra forage | Grazing commons | ₹4.2 a kg dry matter | ₹9.6 a kg dry matter |
+| Other forest services | Forests (condition-weighted hectares) | US$204 a ha a year | US$2,296 a ha a year |
+
+The atlas shows the parts separately, each with a short explanation on hover of how it is computed, and so the plan's headline numbers (recharge, drought-protected area, households, income, carbon, vegetables, fish protein, trees). The explanations are kept with the rules, in `knowledge/impact/projection.json` (`explain`).
+
 ## 4 Worked example
 
 `examples/projection/godda_plan.json` places 18 illustrative works in micro-watershed 12_318701 (Basantrai, Godda, Jharkhand): new check dam, contour trenches, contour bunds, recharge pits, two farm ponds, a well and six 5% pits; desilting of two village ponds and a spillway repair on a check dam; two plantations; a diversion drain; a forest patch with ANR, fire protection and NTFP management and a grazing-land patch; a kitchen-garden cluster and a fisheries demand. Three settlements are given. The MWS has a mean rainfall of 998 mm (1.5 fillings a year), runoff of 165 mm, an alluvial aquifer and plain terrain. `notebooks/07_impact_projection.ipynb` runs this plan and several others.
@@ -194,14 +218,14 @@ Landless households cannot benefit from protective irrigation on land they do no
 | Work | Type | Storage (m³) | Recharge (m³/yr) | Protected (ha) | Households | Income (₹/yr) | Carbon (t CO₂, 10 yr) |
 |---|---|---|---|---|---|---|---|
 | NR-1 | Check dam (40 × 3 × 5 ft) | 1,888 | 1,133 | 0.79 | 0.8 | 12,035 | – |
-| NR-2 | CCT (1,500 ft) | 170 | 612 | – | – | 3,823 | – |
-| NR-3 | Contour bunds (2,500 ft) | – | 1,882 | 2.29 | 2.3 | 26,049 | – |
+| NR-2 | CCT (1,500 ft): keeps 1.2 t of soil a year in place on 0.46 ha of upland | 170 | 612 | – | – | 3,823 | – |
+| NR-3 | Contour bunds (2,500 ft): keeps 26.9 t of soil a year in place on 2.29 ha of farmland | – | 1,882 | 2.29 | 2.3 | 26,049 | – |
 | NR-4 | Recharge pits (10) | 61 | 196 | – | – | 1,223 | – |
 | NI-1, NI-2 | Farm ponds | 153, 272 | 8, 15 | 0.09, 0.16 | 1, 1 | 626, 1,113 | – |
 | NI-3 | Well | – | 0 | 1.00 | 1 | 6,250 | – |
 | NI-4 | 5% pits (6) | 191 | 612 | 0.25 | 1 | 5,391 | – |
-| M-1 | Desilting, village pond 2.15 ha, High silt | 15,050 restored | 1,037 | 9.03 | 9.0 | 62,918 | – |
-| M-2 | Desilting and embankment repair, 1.53 ha, Moderate | 3,060 restored | 211 | 1.84 | 1.8 | 12,793 | – |
+| M-1 | Desilting, village pond 2.15 ha, High silt: 12,040 m³ of silt to fields, 12.1 t N, 5.4 t P, 5.2 t K | 15,050 restored | 1,037 | 9.03 | 9.0 | 62,918 | – |
+| M-2 | Desilting and embankment repair, 1.53 ha, Moderate: 2,448 m³ of silt to fields | 3,060 restored | 211 | 1.84 | 1.8 | 12,793 | – |
 | M-3 | Check dam spillway repair | 25% of 2,360 | 354 | 0.25 | 0.3 | 3,761 | – |
 | P-1 | Mango and guava orchard (120 saplings) | – | – | – | 1 | – | 24.5 |
 | P-2 | Teak, bamboo and neem block (600 saplings) | – | – | – | – | – | 60.7 |
@@ -209,9 +233,9 @@ Landless households cannot benefit from protective irrigation on land they do no
 | F-1 | Forest patch: ANR 18 ha, fire protection 25 ha, NTFP 10 ha (mahua flowers, 300 kg sal seed, collective marketing) | 25 ha, dry deciduous, condition 0.22 → 0.38 | – | – | 70 (form) | 45,231 | 1,138 |
 | F-2 | Grazing management, 8 ha, rotational (from 2027) | 8 ha commons, condition 0.10 | – | – | 40 | 21,804 (4.4 t forage) | 82 |
 | L-1 | Kitchen-garden cluster (0.5 acre, 15 members): 4,500 kg of vegetables a year, 41% of the 15 households' vegetable need | – | – | – | 15 | – | – |
-| L-2 | Fisheries demand, individual (Dumaria), no fish a year given: one household's share of a group's 1,000 kg, 222 kg, net of costs | – | – | – | 1 | 16,000 | – |
+| L-2 | Fisheries demand, individual (Dumaria), no fish a year given: one household's share of a group's 1,000 kg, 222 kg, net of costs; 24 kg of protein, 29% of the household's need | – | – | – | 1 | 16,000 | – |
 
-The village plan projects 5,637 m³ of increased recharge and 13.7 ha of drought protection in its first year (39,432 m³ over ten years), 33 ha of forest and commons under protection, 145 households, and ₹1.8 lakh of income in the first year (₹22.5 lakh over ten years, ₹9.4 lakh of it NTFP, ₹2.0 lakh fodder and ₹1.6 lakh fish), and 4,500 kg of kitchen-garden vegetables a year. Carbon reaches 1,295 t CO₂ over the ten calendar years 2026–2035, most of it from the forest patch; the village totals count only the years of works that start in 2027 that fall inside that window. The forest patch starts at a condition of 0.22 (the micro-watershed is 10% tree/forest and 2% shrub/scrub in the CoRE Stack land cover, and its tree pixels are almost all low-density and short, so its tree/forest land counts at 0.25) and reaches 0.38 after ten years; the grazing commons starts at 0.10. Together they keep 248 t of soil in place (53 m³ of silt out of waterbodies) and reduce storm runoff by 20,857 m³ over ten years, most of it on the commons; there are no fire detections in this micro-watershed, so no fire emissions are avoided. The money value of the ecosystem services is ₹13.6 lakh to ₹75.3 lakh over ten years, a separate range. Women are credited with ₹6.6 lakh of the NTFP income (70%). The existing structures of the MWS already hold about 8% of its annual runoff and the plan adds 2%, well below the 70% cap for alluvium. On demands the equity index is 0.86: ST households (41% of households) raise 51% of the demands, while SC, OBC and General households are below their shares (0.91, 0.82 and 0.72). On benefits it is 0.78: the forest patch, whose income goes to Pahartola, an ST settlement, lifts the ST share of benefits to 58% and lowers the others' (SC 0.82, OBC 0.72, General 0.60). The landless (24% of households) receive 24% of the benefits (representation 1.01), the fish income counting towards them as a livelihood demand; landless and marginal households receive 70%. Four of the six individual demands are from women.
+The village plan projects 5,637 m³ of increased recharge and 13.7 ha of drought protection in its first year (39,432 m³ over ten years), 33 ha of forest and commons under protection, 145 households, and ₹1.8 lakh of income in the first year (₹22.5 lakh over ten years, ₹9.4 lakh of it NTFP, ₹2.0 lakh fodder and ₹1.6 lakh fish), and 4,500 kg of kitchen-garden vegetables a year. Carbon reaches 1,295 t CO₂ over the ten calendar years 2026–2035, most of it from the forest patch; the village totals count only the years of works that start in 2027 that fall inside that window. The forest patch starts at a condition of 0.22 (the micro-watershed is 10% tree/forest and 2% shrub/scrub in the CoRE Stack land cover, and its tree pixels are almost all low-density and short, so its tree/forest land counts at 0.25) and reaches 0.38 after ten years; the grazing commons starts at 0.10. Together they keep 248 t of soil in place (53 m³ of silt out of waterbodies) and reduce storm runoff by 20,857 m³ over ten years, most of it on the commons; there are no fire detections in this micro-watershed, so no fire emissions are avoided. With the bunds, trenches and the two plantations as their canopies close, the plan keeps 435 t of soil in place (93 m³ of silt) and reduces storm runoff by 21,068 m³. The two desiltings return 27.4 t of nitrogen, phosphorus and potassium to fields. The money value of the ecosystem services is ₹20.1 lakh to ₹1.03 crore over ten years, a separate range: carbon ₹8.0–27.3 lakh, nutrients in desilted silt ₹6.5–27.7 lakh, other forest services ₹3.9–44.1 lakh, forage ₹1.6–3.8 lakh and silt kept out of waterbodies ₹4,700–14,000. The two farm ponds add 0.009 ha of wetland habitat. Women are credited with ₹6.6 lakh of the NTFP income (70%). The existing structures of the MWS already hold about 8% of its annual runoff and the plan adds 2%, well below the 70% cap for alluvium. On demands the equity index is 0.86: ST households (41% of households) raise 51% of the demands, while SC, OBC and General households are below their shares (0.91, 0.82 and 0.72). On benefits it is 0.78: the forest patch, whose income goes to Pahartola, an ST settlement, lifts the ST share of benefits to 58% and lowers the others' (SC 0.82, OBC 0.72, General 0.60). The landless (24% of households) receive 24% of the benefits (representation 1.01), the fish income counting towards them as a livelihood demand; landless and marginal households receive 70%. Four of the six individual demands are from women.
 
 ## 5 Constants
 
@@ -379,7 +403,7 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 | Households per hectare of forest (`hh_per_forest_ha`) | 5 households per ha | Programme choice | KPI calculator: 5 households benefit per hectare of forest or commons restored. Used when the form gives no estimated number of beneficiary households. | KPI calculator |
 | NTFP income without product details (`ntfp_income_ha`) | 15000 ₹ per ha per year | Programme choice | KPI calculator: NTFP in Odisha, ₹15,000 per hectare per year. Used only when an NTFP activity names no products. | KPI calculator |
 
-**Livelihoods: fisheries**
+**Livelihoods: fisheries, livestock, kitchen gardens**
 
 | Constant | Value | Basis | Why | Source |
 |---|---|---|---|---|
@@ -393,6 +417,30 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 | Vegetables a person needs (`veg_g_person_day`) | 400 g per person per day | Official norm | ICMR-NIN: at least 400 g of vegetables a day (and 100 g of fruit). | ICMR-NIN 2024 |
 | Persons in a household (`persons_hh`) | 5 persons | SEFT assumption | For the vegetable need of a kitchen-garden household (the ICAR-IIFSR model is sized for five). SEFT assumption. | ICAR-IIFSR |
 | Farm-gate price of fish (`fish_price`) | 120 ₹ per kg | SEFT assumption | Values the fish a year that the forms record (carp sold locally). SEFT assumption. | – |
+| Edible share of carp (`fish_edible_share`) | 0.61 share of the fish | Literature | Dressing yield of Indian major carp: 61% (2025 trial of genetically improved rohu). | IJAR B-5806, carp dressing yield |
+| Protein in carp flesh (`fish_protein_share`) | 0.179 share of the flesh | Literature | Fresh rohu muscle: 17.9% protein. | Shingadia et al. 2020 |
+| Protein a person needs (`protein_g_person_day`) | 46 g per person per day | Official norm | ICMR-NIN 2020: 0.83 g per kg of body weight a day, 54 g for the reference man and 45.7 g for the reference woman; a household with children averages less, so 46 g is taken. | ICMR-NIN 2020 RDA |
+
+**Ecosystem services of water, soil and plantation works**
+
+| Constant | Value | Basis | Why | Source |
+|---|---|---|---|---|
+| Soil loss of sloping cropland before bunding (`eros_cropland`) | 16.35 t per ha per year | Literature | The average rate of soil erosion in India, 16.35 t per ha per year (Dhruva Narayana and Ram Babu 1983), taken for the farmland that bunds treat. | Dhruvanarayana and Ram Babu 1983 |
+| Conservation-practice factor of bunds (`swc_p_bund`) | 0.28 share of soil loss left | Literature | USLE P factor: soil loss with the practice ÷ soil loss with up-and-down tillage. Measured as 0.28 for maize on plots bunded 67 m apart (Agnihotri et al., CSWCRTI); used for contour, graded, stone and farm bunds. | Agnihotri et al., USLE C and P |
+| Conservation-practice factor of trenches (`swc_p_trench`) | 0.3 share of soil loss left | Literature | USLE P factor of hillside ditches, 0.30 over ten years of plots on 30% slopes (Tangtham and Korporn 1998); used for continuous and staggered contour trenches, water absorption trenches and trench-cum-bunds. Land treatment in the Eastern Ghats (contour and stone bunds, trench-cum-bunds) cut soil loss by 82% (Sudhishri and Dass 2012), a P of about 0.2, so 0.3 is conservative. | Tangtham and Korporn 1998; Sudhishri and Dass 2012 |
+| Desilted silt spread on fields (`silt_field_share`) | 0.8 share of the silt removed | SEFT assumption | Farmers cart tank silt to their fields as manure (the usual practice under desilting programmes); some goes into bunds and roads or is left on the bank. SEFT assumption; a work can say that no silt goes to fields. | Padmaja et al., ICRISAT tank silt |
+| Nitrogen in tank silt (`silt_n_g_kg`) | 0.72 g per kg of silt | Literature | Silt from 21 tanks in Medak district held on average 720 mg N, 320 mg P and 310 mg K per kg (Padmaja et al., ICRISAT). | Padmaja et al., ICRISAT tank silt |
+| Phosphorus in tank silt (`silt_p_g_kg`) | 0.32 g per kg of silt | Literature | As above: 320 mg P per kg. | Padmaja et al., ICRISAT tank silt |
+| Plant-available phosphorus in tank silt (`silt_p_avail_g_kg`) | 0.02 g per kg of silt | Literature | Most of the phosphorus in silt is not available to crops: available P was 5-35 mg per kg in the tanks CRIDA studied (available N 328-748 and K 271-522 mg per kg, close to the totals above). The low value uses 20 mg; the high value the total. | ICAR-CRIDA, tank silt |
+| Potassium in tank silt (`silt_k_g_kg`) | 0.31 g per kg of silt | Literature | As above: 310 mg K per kg. | Padmaja et al., ICRISAT tank silt |
+| Fertiliser value of nitrogen, low (`n_price_low`) | 11.7 ₹ per kg N | Official norm | Urea at its farm price, ₹242 a 45 kg bag (₹5.38 a kg), 46% N. | PIB 2026, fertilizer prices |
+| Fertiliser value of nitrogen, high (`n_price_high`) | 54.7 ₹ per kg N | Official norm | The farm price plus the nutrient-based subsidy on N, ₹43.02 a kg in rabi 2025-26: closer to what the nitrogen costs the economy. | PIB 2026, fertilizer prices; PIB 2026, NBS rates |
+| Fertiliser value of phosphorus, low (`p_price_low`) | 124 ₹ per kg P | Official norm | DAP at ₹1,350 a 50 kg bag, less the value of its 18% N, over its 46% P₂O₅: ₹54 a kg P₂O₅, × 2.29 for elemental P. | PIB 2026, fertilizer prices |
+| Fertiliser value of phosphorus, high (`p_price_high`) | 234 ₹ per kg P | Official norm | As above plus the subsidy on P₂O₅, ₹47.96 a kg in rabi 2025-26. | PIB 2026, fertilizer prices; PIB 2026, NBS rates |
+| Fertiliser value of potassium, low (`k_price_low`) | 68.7 ₹ per kg K | Official norm | MOP at its 2025-26 average price, ₹1,711 a 50 kg bag, 60% K₂O: ₹57 a kg K₂O, × 1.205 for elemental K. | MOP price 2025-26 |
+| Fertiliser value of potassium, high (`k_price_high`) | 71.6 ₹ per kg K | Official norm | As above plus the subsidy on K₂O, ₹2.38 a kg in rabi 2025-26. | MOP price 2025-26; PIB 2026, NBS rates |
+| Share of the year a new pond holds water (`pond_water_share`) | 0.38 share of the year | Literature | Monitored farm ponds held water about 140 days a season on average (CGIAR); 140 ÷ 365. Weights the water-spread area for the wetland habitat proxy. | CGIAR pond monitoring |
+| Condition of a mature plantation (`plantation_condition`) | 0.4 condition (stock ÷ reference stock) | SEFT assumption | A closed orchard or woodlot is taken to reach the forest point of the soil-loss curve (condition 0.40), from the scrub or barren condition of the land it is planted on. SEFT assumption. | – |
 
 **Money ranges of ecosystem services**
 
@@ -408,19 +456,20 @@ Every constant is in `knowledge/impact/projection.json` with its value, unit, ba
 | Other forest services, low (`es_other_low`) | 204 US$ per condition-weighted ha per year | Literature | Benefit transfer for regulating and cultural services not counted elsewhere: the net value of a protected forest in the Western Ghats was US\$204-2,296 per ha per year (Ninan and Kontoleon 2016). Applied to the condition-weighted hectares gained, so a patch earns it as it recovers. | Ninan and Kontoleon 2016 |
 | Other forest services, high (`es_other_high`) | 2296 US$ per condition-weighted ha per year | Literature | As above, high end. | Ninan and Kontoleon 2016 |
 
-*Table 4. Plantation species: planting density (trees/ha), mean kg C per tree per year to maturity, years to 90% of the stock.* Mango 100, 11, 12; Guava 278, 7.5, 8; Cashew 175, 10, 10; Tamarind 100, 12, 15; Mahua 100, 12, 15; Teak 1,100, 2.7, 12; Neem 400, 5, 12; Subabul 2,500, 1.6, 5; Bamboo 400 clumps, 8, 6; Moringa 1,100, 1.5, 4; Banana not counted (herbaceous); Other 400, 5, 12.
-
 ## 6 Limitations and next steps
 
-- **Assumptions to replace with field evidence.** Seventy-six of the 131 constants are SEFT assumptions; for water the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most, and for forests the recovery factors, the starting condition of the CoRE Stack tree/forest class, the condition weights of the forms' answers, the area per fire detection and the sediment delivery ratio. The ex-post methodology, with primary data collection, should calibrate them.
+- **Assumptions to replace with field evidence.** Seventy-eight of the 150 constants are SEFT assumptions; for water the half-lives, the share of recharge pumped back, the usable share of pond water and the fillings bands matter most, and for forests the recovery factors, the starting condition of the CoRE Stack tree/forest class, the condition weights of the forms' answers, the area per fire detection and the sediment delivery ratio; for the other services the share of desilted silt that reaches fields and the condition of a mature plantation. The ex-post methodology, with primary data collection, should calibrate them.
 - **Missing inputs.** Several dimensions are missing from the forms (lengths of channels, drains, rock-fill dams and canals, for which 50 m and type defaults are used; spacing or area of bunds and trenches), the desilting volume is not recorded, and three recharge structures are missing from the XLSForm. The requests are in `docs/commons_connect_requests.md`.
 - **No demand side.** Reduced withdrawal needs a demand-side work form: type of change, area per season, crop before and after, water source, irrigations before and after, adopters (request Q4).
 - **Additivity.** Areas, households and income are summed. Two works serving the same field are counted twice; zones of influence of new structures would allow a union.
 - **Income.** The KPI calculator's conversion credits both water and protected area and has no fruit or timber income; plantation income is not projected. Forest income is NTFP and fodder only; pure protection earns no income, only services in the money range.
 - **Forests and commons.** The starting condition comes from the micro-watershed's land-cover and canopy mix, adjusted by the problems the forms report, not from the patch's own pixels, and the mapping from canopy classes to stock is a SEFT assumption; the patch area is the middle of its class. The IPCC reference stocks are above India's inventory values; avoided degradation (the tree-cover loss the CoRE Stack records) is flagged but not credited; forest soil carbon and fuelwood are not projected; NTFP quantities per household come from one study in Chhattisgarh and the per-hectare yields from one Jharkhand survey, moderated by the patch's condition and forest type (none for honey or lac); the money range relies on benefit transfer from one protected area. The forest forms are still Word drafts. Livestock shelters are credited with a tenth of average livestock income; kitchen gardens are measured in vegetables from typical rainfed yields, and fish income uses a default until the requested fish-a-year fields are answered.
+- **Other ecosystem services.** The soil loss before treatment is a national average for farmland and the land-cover mix for uplands, not the slope and soil of the site; the practice factors come from single plot studies; the nutrient values assume the silt replaces fertiliser one for one; the wetland proxy has no money value, and the evaporation and methane of new open water are stated, not quantified.
 - **Equity.** Caste shares of beneficiaries are inferred from their settlement; individual demands are attributed to their settlement's composition, not to the beneficiary's household.
 
 ## References
+
+Agnihotri, Y., Gupta, R. K., Sud, A. D., & Mishra, P. R. Determination of crop management factor and conservation factor of the Universal Soil Loss Equation. ICAR-CSWCRTI. https://krishi.icar.gov.in/jspui/handle/123456789/38595
 
 Alam, M. F., McClain, M. E., Sikka, A., Daniel, D., & Pande, S. (2022). Benefits, equity, and sustainability of community rainwater harvesting structures: An assessment based on farm scale social survey. *Frontiers in Environmental Science, 10*, 1043896. https://doi.org/10.3389/fenvs.2022.1043896
 
@@ -435,6 +484,8 @@ Central Ground Water Board. (2017). *Report of the Ground Water Resource Estimat
 Central Ground Water Board. (2020). *Master plan for artificial recharge to groundwater in India*. Ministry of Jal Shakti, Government of India.
 
 Central Ground Water Board. (n.d.). *Detailed guidelines for implementing the Ground Water Resource Estimation Methodology 2015*. Ministry of Water Resources, Government of India. https://cgwb.gov.in/cgwbpnm/public/uploads/documents/16871635141564318654file.pdf
+
+CGIAR (2025). Monitoring report on farm ponds: water availability in the ponds. https://cgspace.cgiar.org/server/api/core/bitstreams/d3ca4c69-2787-4578-bd55-6586edf5906a/content
 
 Champion, H. G., & Seth, S. K. (1968). *A revised survey of the forest types of India*. Manager of Publications.
 
@@ -468,9 +519,17 @@ Grafton, R. Q., Williams, J., Perry, C. J., Molle, F., Ringler, C., Steduto, P.,
 
 Gujarat State Watershed Management Agency. (2011). *Technical manual for the Integrated Watershed Management Programme* (Annexure II).
 
+Holgerson, M. A., & Raymond, P. A. (2016). Large contribution to inland water CO2 and CH4 emissions from very small ponds. *Nature Geoscience, 9*, 222–226. https://doi.org/10.1038/ngeo2654
+
+ICAR-CRIDA. Quantification of nutrients recycled by tank silt and its impact on soil and crop: a pilot study. https://krishi.icar.gov.in/jspui/handle/123456789/33144
+
 ICAR-Indian Institute of Farming System Research. Year-round vegetable production in a kitchen garden model. *Indian Journal of Agricultural Sciences*. https://epubs.icar.org.in/index.php/IJAgS/article/download/120804/46285/336719
 
+ICMR-National Institute of Nutrition (2020). A brief note on nutrient requirements for Indians, the Recommended Dietary Allowances and the Estimated Average Requirements. https://www.nin.res.in/rdabook/brief_note.pdf
+
 ICMR-National Institute of Nutrition. (2024). *Dietary guidelines for Indians*. https://www.nin.res.in/dietaryguidelines/pdfjs/locale/DGI24thJune2024fin.pdf
+
+Indian Journal of Animal Research, B-5806. Growth and carcass traits of genetically improved rohu in freshwater and low-salinity ponds. https://arccjournals.com/journal/indian-journal-of-animal-research/B-5806
 
 IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 4: Agriculture, forestry and other land use* (2019 Refinement). https://www.ipcc-nggip.iges.or.jp/public/2019rf/vol4.html
 
@@ -486,6 +545,8 @@ Lele, S., & Hegde, G. T. (1997). Potential herblayer production and grazing effe
 
 Mahanta, S. K., Pailan, G. H., & Verma, N. C. (2012). Nutritional status of herbage and goats under different grazing management practices on semi-arid rangeland vegetation. *Indian Journal of Animal Sciences, 82*(9). https://doi.org/10.56093/ijans.v82i9.23664
 
+Ministry of Chemicals and Fertilizers (2026). Average retail price of muriate of potash, 2025-26, as reported. https://www.angelone.in/news/stocks/government-maintains-fertilizer-price-stability-dap-rs-1350-npk-mop-stocks-adequate
+
 Ministry of Tribal Affairs. (2024). *List of minor forest produce with notified minimum support price under PMJVM* (Lok Sabha unstarred question 1701, Annexure 1). https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/aug/doc202481362301.pdf
 
 Mongabay. (2026, October). How Indian communities earn a living from more than forest timber. https://news.mongabay.com/2026/10/how-indian-communities-earn-a-living-from-more-than-forest-timber/
@@ -500,19 +561,31 @@ Overseas Development Institute. (2003). *Livelihood diversification and non-timb
 
 Oweis, T., & Hachum, A. (2006). Water harvesting and supplemental irrigation for improved water productivity of dry farming systems in West Asia and North Africa. *Agricultural Water Management, 80*(1–3), 57–73. https://doi.org/10.1016/j.agwat.2005.07.004
 
+Padmaja, K. V., Wani, S. P., Agarwal, L., & Sahrawat, K. L. Economic assessment of desilted sediment in terms of plant nutrients equivalent: a case study in the Medak district of Andhra Pradesh. ICRISAT. http://oar.icrisat.org/1971/
+
 Pienaar, L. V., & Turnbull, K. J. (1973). The Chapman-Richards generalization of Von Bertalanffy's growth model for basal area growth and yield in even-aged stands. *Forest Science, 19*(1), 2–22.
 
 PRADAN. (n.d.). *Integrated natural resource management: A handbook for land and water based livelihoods*. https://www.pradan.net
+
+Press Information Bureau (2026). Availability of fertilizers during FY 2025-26 (urea and DAP prices). https://www.pib.gov.in/PressReleasePage.aspx?PRID=2290436
+
+Press Information Bureau (2026). Nutrient Based Subsidy rates for rabi 2025-26. https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jan/doc202615751901.pdf
 
 Rao, K. V., Venkateswarlu, B., Sahrawat, K. L., Wani, S. P., Mishra, P. K., Dixit, S., Reddy, K. S., Kumar, M., & Saikia, U. S. (Eds.). (2010). *Rainwater harvesting and reuse through farm ponds: Experiences, issues and strategies*. CRIDA and ICRISAT. https://core.ac.uk/download/288308398.pdf
 
 Richards, F. J. (1959). A flexible growth function for empirical use. *Journal of Experimental Botany, 10*(2), 290–300. https://doi.org/10.1093/jxb/10.2.290
 
+Shingadia, H. U., Korna, M., & Prakash, V. (2020). Proximate composition and bacterial quality of fresh and preserved Indian major carp *Labeo rohita*. Indian Fisheries Association. https://agris.fao.org/search/en/records/66743e7eeb5a381a3380e923
+
 Singh, M. K., Yadav, S. K., Rajput, B. S., & Sharma, P. (2024). Carbon storage and economic efficiency of fruit-based systems in semi-arid region: A symbiotic approach for sustainable agriculture and climate resilience. *Carbon Research, 3*, 33. https://doi.org/10.1007/s44246-024-00114-3
 
 Singh, T., Gujar, S., Kaur, R., & Seth, A. (2026). *Use of satellite data for impact assessment of desilting interventions in waterbodies* [Manuscript]. IIT Delhi and Plaksha University.
 
+Sudhishri, S., & Dass, A. (2012). Study on the impact and adoption of soil and water conservation technologies in Eastern Ghats of India. https://agris.fao.org/search/en/records/65df4a4863b8185d9cac204e
+
 Sylvera. (2026). *State of carbon credits 2025* (reported by Carbon Herald, January 2026). https://carbonherald.com/carbon-credit-market-tilts-toward-quality-as-prices-rise-despite-lower-volumes-sylvera-says/
+
+Tangtham, N., & Korporn, A. (1998). P-factors in the Universal Soil Loss Equation of various conservation practices on hillslope at Mae Sa watershed, Chiang Mai. Kasetsart University. https://agris.fao.org/search/en/records/6472418253aa8c8963037784
 
 USDA Soil Conservation Service. (1986). *Urban hydrology for small watersheds* (Technical Release 55, 2nd ed.).
 

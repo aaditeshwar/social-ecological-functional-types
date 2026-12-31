@@ -141,7 +141,7 @@ class Projector:
         elif defaulted_ctx: out['flags'].append('context missing (' + ', '.join(defaulted_ctx) + '): defaults used')
         out['context'] = {k: env[k] for k in ('precip', 'runoff_mm', 'aquifer', 'terrain', 'fillings', 'wet_days', 'bed_slope')}
         if t == 'plantation':
-            return self._plantation(w, out, horizon)
+            return self._plantation(w, out, horizon, env)
         if t == 'forest':
             return self._forest(w, out, horizon, env, settlements)
         if t == 'livelihood':
@@ -185,10 +185,52 @@ class Projector:
         out['half_life'] = hl
         out['series'] = [{k: round(v * (0.5 ** (i / hl) if hl else 1.0), 2) for k, v in first.items()} for i in range(horizon)]
         out['capture_m3'] = self._capture(F['id'], env, out, first)
+        self._structure_services(w, t, F, env, out, maint, hl, horizon)
         if F['id'] == 'none': out['flags'].append('not quantified: ' + (t.get('note') or F['about']))
         if F['id'] == 'access': out['statement'] = 'wells_canals'
         if t['id'] == 'canal': out['statement'] = 'wells_canals'
         return out
+
+    def _structure_services(self, w, t, F, env, out, maint, hl, horizon):
+        """Ecosystem services of water and soil works: soil kept in place by trenches and bunds, nutrients in desilted silt spread on
+        fields, and the wetland habitat of new ponds; the costs of new open water are stated, not quantified."""
+        C = self.C; fid = F['id']; stm = []
+        decay = [0.5 ** (i / hl) if hl else 1.0 for i in range(horizon)]
+        sed = [0.0] * horizon; nut = [(0.0, 0.0)] * horizon; extra = [{} for _ in range(horizon)]; es = False
+        if fid in ('trench', 'bund') and t['id'] != 'drainage_channel' and env['T'] > 0:
+            if fid == 'bund': base, src = C['eros_cropland'], 'sloping farmland'
+            else:
+                s_, b_ = env.get('f_shrub') or 0.0, env.get('f_barren') or 0.0
+                base, src = ((s_ * C['eros_scrub'] + b_ * C['eros_barren']) / (s_ + b_), 'CoRE Stack scrub and barren land') if s_ + b_ > 0 else (C['eros_scrub'], 'scrub (default)')
+            pf = C['swc_p_bund'] if fid == 'bund' else C['swc_p_trench']
+            e1 = env['T'] / 10000 * base * (1.0 - pf) * out.get('restored_share', 1.0)
+            for i in range(horizon):
+                e = e1 * decay[i]; sed[i] = e * C['sediment_delivery'] / C['sediment_density']
+                extra[i].update(erosion_avoided_t=round(e, 2), sediment_m3=round(sed[i], 2))
+            out['soil'] = dict(base_t_ha=round(base, 2), base_source=src, p_factor=pf, treated_ha=out['treated_ha'])
+            stm.append('swc_soil'); es = True
+        if maint and str(out.get('repair', '')).startswith('desilting') and w.get('silt_to_fields', True) is not False:
+            vol = out['restored_m3'] if out.get('restored_m3') is not None else env['S'] * out.get('restored_share', 0.0)
+            tn = vol * C['silt_field_share'] * C['sediment_density']
+            n, p, k = tn * C['silt_n_g_kg'], tn * C['silt_p_g_kg'], tn * C['silt_k_g_kg']
+            lo = n * C['n_price_low'] + tn * C['silt_p_avail_g_kg'] * C['p_price_low'] + k * C['k_price_low']
+            hi = n * C['n_price_high'] + p * C['p_price_high'] + k * C['k_price_high']
+            if horizon:
+                nut[0] = (lo, hi); extra[0]['nutrients_kg'] = round(n + p + k, 2)
+            out['silt_nutrients'] = dict(volume_m3=round(vol * C['silt_field_share'], 1), n_kg=round(n, 1), p_kg=round(p, 1), k_kg=round(k, 1),
+                                         value_low_inr=round(lo, 2), value_high_inr=round(hi, 2))
+            stm.append('silt_nutrients'); es = True
+        if fid == 'pond' and not maint and env['A'] > 0:
+            w0 = env['A'] / 10000 * C['pond_water_share']
+            for i in range(horizon): extra[i]['wetland_ha'] = round(w0 * decay[i], 3)
+            stm.append('wetland')
+        if (fid == 'pond' or t['id'] in ('check_dam', 'percolation_tank')) and not maint: stm.append('water_harms')
+        for i, row in enumerate(out['series']):
+            row.update(extra[i])
+            if es: self._es(row, sed=sed[i], nut=nut[i])
+        if out['series']: out['first_year'] = dict(out['series'][0])
+        if es: stm.append('es_value')
+        if stm: out['statements'] = stm
 
     def _restored_share(self, w, t, F, env, out):
         M = self.K['maintenance']
@@ -244,7 +286,19 @@ class Projector:
         f = lambda t: (1 - math.exp(-k * t)) ** c if t > 0 else 0.0
         return [f(i + 1) - f(i) for i in range(horizon)]
 
-    def _plantation(self, w, out, horizon):
+    def _es(self, row, carbon=0.0, sed=0.0, forage=0.0, hab=0.0, nut=(0.0, 0.0)):
+        """Money value of ecosystem services, low and high, by part (es_<part>_low_inr ...) and in total (es_low_inr, es_high_inr)."""
+        C = self.C
+        parts = dict(carbon=(carbon * C['carbon_price_low'] * C['usd_inr'], carbon * C['carbon_price_high'] * C['usd_inr']),
+                     silt=(sed * C['silt_cost_low'], sed * C['silt_cost_high']), nutrient=tuple(nut),
+                     forage=(forage * 1000.0 * C['fodder_price_low'], forage * 1000.0 * C['fodder_price_high']),
+                     other=(hab * C['es_other_low'] * C['usd_inr'], hab * C['es_other_high'] * C['usd_inr']))
+        for j, b in enumerate(('low', 'high')):
+            row[f'es_{b}_inr'] = round(parts['carbon'][j] + parts['silt'][j] + parts['forage'][j] + parts['other'][j] + parts['nutrient'][j], 2)
+            for p in ES_PARTS: row[f'es_{p}_{b}_inr'] = round(parts[p][j], 2)
+        return row
+
+    def _plantation(self, w, out, horizon, env=None):
         P = self.K['plantations']; C = self.C
         out.update(type='plantation', type_label='Plantation (agrohorticulture)', family='plantation', kind='new')
         species = w.get('species') or []
@@ -269,11 +323,25 @@ class Projector:
         else: area = sum(saplings / len(sp) / (P['species'][s]['density'] * M.get('density_factor', 1)) for s in sp)
         series = []
         incs = {s: self.growth_increments(P['species'][s]['t_mature'], horizon) for s in set(sp)}
+        # canopy services by the forest rules: condition rises from the land's (scrub or barren) to plantation_condition as the trees mature
+        env = env or self.context_env(None)[0]
+        F = self.K['forest']; s_, b_ = env.get('f_shrub') or 0.0, env.get('f_barren') or 0.0
+        c0 = (s_ * C['cond_scrub'] + b_ * C['cond_barren']) / (s_ + b_) if s_ + b_ > 0 else C['cond_scrub']
+        cm = max(c0, C['plantation_condition'])
+        ep = [[x, C[k]] for x, k in F['erosion_points']]; cnw = F['curve_numbers']['woods']
+        e0 = _pw(ep, c0); q0 = _runoff_mm(env, _pw(cnw, c0))
         for i in range(horizon):
             tc = sum(per * P['species'][s]['kgc'] * P['species'][s]['t_mature'] / 0.9 / 1000 * incs[s][i] for s in sp)
             ct = tc * C['c_to_co2']
-            series.append(dict(carbon_tco2=round(ct, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=0.0,
-                               es_low_inr=round(ct * C['carbon_price_low'] * C['usd_inr'], 2), es_high_inr=round(ct * C['carbon_price_high'] * C['usd_inr'], 2)))
+            share = sum(min(1.0, (i + 1) / P['species'][s]['t_mature']) for s in sp) / len(sp)
+            ci = c0 + (cm - c0) * share
+            eros = area * (e0 - _pw(ep, ci)); sed = eros * C['sediment_delivery'] / C['sediment_density']
+            roff = area * 10.0 * (q0 - _runoff_mm(env, _pw(cnw, ci))); hab = area * (ci - c0)
+            series.append(self._es(dict(carbon_tco2=round(ct, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=0.0,
+                                        erosion_avoided_t=round(eros, 2), sediment_m3=round(sed, 2), runoff_reduced_m3=round(roff, 1),
+                                        habitat_ha=round(hab, 3)), carbon=ct, sed=sed))
+        out['canopy'] = dict(start_condition=round(c0, 3), mature_condition=round(cm, 3))
+        out['statements'] = ['plantation_es', 'es_value']
         out['inputs'] = dict(species=sp, saplings=saplings, area_acres=area_ac, model=model)
         out['species_split'] = {s: round(per, 1) for s in sp}
         out['trees_alive'] = round(alive, 1); out['plantation_ha'] = round(area, 3)
@@ -492,13 +560,7 @@ class Projector:
         pw = _pw
         ep = [[x, C[k]] for x, k in F['erosion_points']]
         cnw = F['curve_numbers']['woods']; cnp = F['curve_numbers']['pasture']
-        m = env['precip'] / max(env['wet_days'], 1.0)
-        def runoff_mm(cn):
-            S = 25400.0 / cn - 254.0; ia = 0.2 * S; q = 0.0
-            for k in range(40):
-                P = -m * math.log(1.0 - (k + 0.5) / 40.0)
-                if P > ia: q += (P - ia) * (P - ia) / (P + 0.8 * S)
-            return env['wet_days'] * q / 40.0
+        runoff_mm = lambda cn: _runoff_mm(env, cn)
         e0 = pw(ep, c0); q0 = runoff_mm(pw(cnw, c0))
         graze_eros = graze_area * e0 * C['eros_graze_' + mode] if grassland else 0.0
         graze_runoff = graze_area * 10.0 * (runoff_mm(cnp['open']) - runoff_mm(cnp[mode])) if grassland else 0.0
@@ -518,12 +580,10 @@ class Projector:
             roff = (area * 10.0 * (q0 - runoff_mm(pw(cnw, ci))) if not grassland else 0.0) + graze_runoff
             hab = area * (ci - c0) if not grassland else 0.0
             carbon = seq + soc
-            lo = (carbon + fire_t) * C['carbon_price_low'] * C['usd_inr'] + sed * C['silt_cost_low'] + forage * 1000.0 * C['fodder_price_low'] + hab * C['es_other_low'] * C['usd_inr']
-            hi = (carbon + fire_t) * C['carbon_price_high'] * C['usd_inr'] + sed * C['silt_cost_high'] + forage * 1000.0 * C['fodder_price_high'] + hab * C['es_other_high'] * C['usd_inr']
-            series.append(dict(carbon_tco2=round(carbon, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=round(ntfp + fodder, 2),
+            series.append(self._es(dict(carbon_tco2=round(carbon, 3), recharge_m3=0.0, protect_ha=0.0, income_inr=round(ntfp + fodder, 2),
                                fire_avoided_tco2=round(fire_t, 3), erosion_avoided_t=round(eros, 2), sediment_m3=round(sed, 2),
                                runoff_reduced_m3=round(roff, 1), forage_t=round(forage, 3), habitat_ha=round(hab, 3),
-                               ntfp_inr=round(ntfp, 2), fodder_inr=round(fodder, 2), es_low_inr=round(lo, 2), es_high_inr=round(hi, 2)))
+                               ntfp_inr=round(ntfp, 2), fodder_inr=round(fodder, 2)), carbon=carbon + fire_t, sed=sed, forage=forage, hab=hab))
         out['inputs'] = dict(activities=rows)
         out['forest_ha'] = round(area, 3); out['grassland'] = grassland
         out['forest'] = dict(forest_type=ft, forest_type_label=T['label'], forest_type_source=ft_src, start_condition=round(c0, 3),
@@ -583,7 +643,10 @@ class Projector:
             inc = round(kg * self.C['fish_price'] * self.C['fish_net_share'], 2)
             row = dict(zero, income_inr=inc)
             out['first_year'] = dict(row); out['series'] = [dict(row) for _ in range(horizon)]
-            out['fisheries'] = dict(fish_kg=round(kg, 1), source=src)
+            C = self.C; n = out['households'] or 1.0
+            prot = kg * C['fish_edible_share'] * C['fish_protein_share']; need = n * C['persons_hh'] * C['protein_g_person_day'] / 1000.0 * 365
+            out['fisheries'] = dict(fish_kg=round(kg, 1), source=src, protein_kg=round(prot, 1), households=n, protein_need_kg=round(need, 1),
+                                    share_of_need=round(min(1.0, prot / need), 3) if need else None)
             out['statements'] = ['fisheries']
             return out
         if storage:
@@ -805,7 +868,18 @@ def acz_of(K, state, district):
     return z if z is not None else F['acz_by_state'].get(state)
 
 METRICS = ('recharge_m3', 'protect_ha', 'income_inr', 'carbon_tco2', 'fire_avoided_tco2', 'erosion_avoided_t', 'sediment_m3',
-           'runoff_reduced_m3', 'forage_t', 'habitat_ha', 'ntfp_inr', 'fodder_inr', 'es_low_inr', 'es_high_inr', 'vegetables_kg')
+           'runoff_reduced_m3', 'forage_t', 'habitat_ha', 'ntfp_inr', 'fodder_inr', 'es_low_inr', 'es_high_inr', 'vegetables_kg',
+           'wetland_ha', 'nutrients_kg') + tuple(f'es_{p}_{b}_inr' for p in ('carbon', 'silt', 'nutrient', 'forage', 'other') for b in ('low', 'high'))
+ES_PARTS = ('carbon', 'silt', 'nutrient', 'forage', 'other')
+
+def _runoff_mm(env, cn):
+    """Curve-number storm runoff (mm a year) of daily rains following an exponential distribution with the wet-day mean."""
+    m = env['precip'] / max(env['wet_days'], 1.0)
+    S = 25400.0 / cn - 254.0; ia = 0.2 * S; q = 0.0
+    for k in range(40):
+        P = -m * math.log(1.0 - (k + 0.5) / 40.0)
+        if P > ia: q += (P - ia) * (P - ia) / (P + 0.8 * S)
+    return env['wet_days'] * q / 40.0
 
 def _km(a, b, c, d):
     p = math.pi / 180
@@ -833,16 +907,26 @@ def summary_lines(r):
          f"Drought-protected area: {fy['protect_ha']:,.1f} ha in the first year; households {v['households']:,.0f}",
          f"Income gain: Rs {fy['income_inr']:,.0f} in the first year, Rs {oh['income_inr']:,.0f} over the horizon",
          f"Carbon: {oh['carbon_tco2']:,.1f} t CO2 over the horizon; trees alive {v['trees_alive']:,.0f}; forest and commons {v.get('forest_ha', 0):,.1f} ha"]
+    if oh.get('erosion_avoided_t') or oh.get('nutrients_kg') or oh.get('wetland_ha') or oh.get('runoff_reduced_m3'):
+        L.append(f"Ecosystem services (all works): soil loss avoided {oh.get('erosion_avoided_t', 0):,.0f} t ({oh.get('sediment_m3', 0):,.0f} m3 of silt kept out of waterbodies), "
+                 f"storm runoff reduced {oh.get('runoff_reduced_m3', 0):,.0f} m3; nutrients returned in desilted silt {oh.get('nutrients_kg', 0):,.0f} kg; "
+                 f"wetland habitat {(v['by_year'][0].get('wetland_ha') or 0) if v['by_year'] else 0:,.3f} ha in the first year")
+    fs = [x['fisheries'] for x in r['works'] if (x.get('fisheries') or {}).get('protein_kg') is not None]
+    if fs:
+        pr, need = sum(f['protein_kg'] for f in fs), sum(f['protein_need_kg'] for f in fs)
+        L.append(f"Fish protein: {pr:,.0f} kg a year, {min(1, pr / need) * 100 if need else 0:.0f}% of the fishing households' protein need")
     if v.get('forest_ha'):
-        L.append(f"Forests and commons: soil loss avoided {oh['erosion_avoided_t']:,.0f} t ({oh['sediment_m3']:,.0f} m3 of silt kept out of waterbodies), storm runoff reduced {oh['runoff_reduced_m3']:,.0f} m3, "
-                 f"fire emissions avoided {oh['fire_avoided_tco2']:,.1f} t CO2, extra forage {oh['forage_t']:,.1f} t, NTFP income Rs {oh['ntfp_inr']:,.0f}")
+        L.append(f"Forests and commons: fire emissions avoided {oh['fire_avoided_tco2']:,.1f} t CO2, extra forage {oh['forage_t']:,.1f} t, NTFP income Rs {oh['ntfp_inr']:,.0f}")
     gs = [x['kitchen_garden'] for x in r['works'] if x.get('kitchen_garden')]
     if gs:
         veg, need = sum(g['vegetables_kg'] for g in gs), sum(g['need_kg'] for g in gs)
         L.append(f"Kitchen gardens: {veg:,.0f} kg of vegetables a year for {sum(g['households'] for g in gs):,.1f} households, "
                  f"{min(1, veg / need) * 100 if need else 0:.0f}% of their vegetable need ({sum(g['person_days'] for g in gs):,.0f} person-days of the 400 g a day)")
     if oh.get('es_high_inr'):
-        L.append(f"Ecosystem services, money value (separate range, not income): Rs {oh['es_low_inr']:,.0f} to Rs {oh['es_high_inr']:,.0f} over the horizon")
+        L.append(f"Ecosystem services, money value (separate range, not income): Rs {oh['es_low_inr']:,.0f} to Rs {oh['es_high_inr']:,.0f} over the horizon: "
+                 + '; '.join(f"{lab} Rs {oh.get(f'es_{k}_low_inr', 0):,.0f}-{oh.get(f'es_{k}_high_inr', 0):,.0f}" for k, lab in
+                             (('carbon', 'carbon'), ('silt', 'silt'), ('nutrient', 'nutrients in silt'), ('forage', 'forage'), ('other', 'other forest services'))
+                             if oh.get(f'es_{k}_high_inr')))
     for x in r.get('runoff_cap') or []:
         if x.get('warning'): L.append(f"WARNING MWS {x['mws']}: {x['message']}")
     e = r.get('equity')

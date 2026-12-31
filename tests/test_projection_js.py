@@ -88,6 +88,17 @@ def _cases():
            dict(id='E5', work_type='Community Pond', cc=dict(wbx_wbq_fishing='group'))]
     cases.append(dict(name='existing fished ponds', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw + exf}, settlements=S, existing=exf))
     cases.append(dict(name='commons connect/no settlements', works=ccw, ctx={w['id']: CTX['semi'] for w in ccw}))
+    es = [dict(id='v1', work_type='Community Pond', repairs=['De_sitling'], silt='High', wb_area_ha=1.7),
+          dict(id='v2', work_type='Community Pond', repairs=['De_sitling'], silt_volume_m3=900, silt_to_fields=False),
+          dict(id='v3', work_type='Check dam', repairs=['De_sitling'], silt='Moderate'),
+          dict(id='v4', work_type='Continuous contour trenches (CCT)', repairs=['De_sitling'], length_ft=2000),
+          dict(id='v5', work_type='Stone bunding', area_acres=6), dict(id='v6', work_type='Farm bund', length_ft=1200, spacing_ft=60),
+          dict(id='v7', work_type='Large water body', length_ft=300, width_ft=200, depth_ft=10),
+          dict(id='v8', work_type='Plantation', species=['Subabul', 'Neem'], saplings=500, model='Boundary_plantation', year=2027),
+          dict(id='v9', work_type='Fisheries', total_cluster=9, fish_kg_year=700)]
+    for c in ('dry', 'humid', 'tiny'):
+        cases.append(dict(name=f'water and soil services/{c}', works=es, ctx={w['id']: CTX[c] for w in es}))
+    cases.append(dict(name='water and soil services/no context', works=es, ctx={}))
     cap = [dict(id=f'p{i}', work_type='Percolation tank') for i in range(6)]
     cases.append(dict(name='runoff cap', works=cap, ctx={w['id']: CTX['tiny'] for w in cap}))
     plan = json.loads((ROOT / 'examples' / 'projection' / 'godda_plan.json').read_text())
