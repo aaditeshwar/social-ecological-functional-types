@@ -95,7 +95,10 @@ def _cases():
           dict(id='v5', work_type='Stone bunding', area_acres=6), dict(id='v6', work_type='Farm bund', length_ft=1200, spacing_ft=60),
           dict(id='v7', work_type='Large water body', length_ft=300, width_ft=200, depth_ft=10),
           dict(id='v8', work_type='Plantation', species=['Subabul', 'Neem'], saplings=500, model='Boundary_plantation', year=2027),
-          dict(id='v9', work_type='Fisheries', total_cluster=9, fish_kg_year=700)]
+          dict(id='v9', work_type='Fisheries', total_cluster=9, fish_kg_year=700),
+          dict(id='v10', work_type='Community Pond', repairs=['De_sitling'], silt='Low', wb_area_ha=1.2, cc=dict(silt_to_fields='no')),
+          dict(id='v11', work_type='Farm pond', repairs=['De_sitling'], silt='High', cc=dict(silt_to_fields='yes', silt_fields_share='50')),
+          dict(id='v12', work_type='Community Pond', repairs=['De_sitling'], wb_area_ha=0.8, silt_fields_share=0.3)]
     for c in ('dry', 'humid', 'tiny'):
         cases.append(dict(name=f'water and soil services/{c}', works=es, ctx={w['id']: CTX[c] for w in es}))
     cases.append(dict(name='water and soil services/no context', works=es, ctx={}))

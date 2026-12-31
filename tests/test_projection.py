@@ -219,6 +219,10 @@ def test_water_and_soil_services():
     d = W['d']['silt_nutrients']   # nutrients once, in the year of desilting; none when the silt stays off fields
     assert d['value_low_inr'] < d['value_high_inr'] and W['d']['series'][0]['es_nutrient_low_inr'] == d['value_low_inr']
     assert W['d']['series'][1]['es_nutrient_low_inr'] == 0 and 'silt_nutrients' not in W['n']
+    r2 = p.project([dict(id='y', work_type='Community Pond', repairs=['De_sitling'], wb_area_ha=2.0, cc=dict(silt_to_fields='yes', silt_fields_share='50')),
+                    dict(id='z', work_type='Community Pond', repairs=['De_sitling'], wb_area_ha=2.0, cc=dict(silt_to_fields='no'))], contexts={'y': ctx, 'z': ctx})
+    y = r2['works'][0]['silt_nutrients']; assert y['share'] == 0.5 and y['source'] == 'form' and 'silt_nutrients' not in r2['works'][1]
+    assert W['d']['silt_nutrients']['source'] == 'default'
     assert W['f']['first_year']['wetland_ha'] > 0 and 'water_harms' in W['f']['statements'] and 'es_low_inr' not in W['f']['first_year']
     pl = W['pl']['series']   # canopy services grow as the trees mature
     assert pl[-1]['habitat_ha'] > pl[0]['habitat_ha'] > 0 and pl[-1]['erosion_avoided_t'] > pl[0]['erosion_avoided_t']

@@ -44,7 +44,7 @@ One dict per Commons Connect form submission. Field names follow the forms; dime
 | `repairs` | Maintenance: the form's repair names (`De_sitling`, `Breach_in_embankments`, ...); makes the work a maintenance work |
 | `silt` | Maintenance: `Low`, `Moderate` or `High` (the form's amount of silt) |
 | `silt_volume_m3` | Maintenance: volume to be desilted, when known (requested form field) |
-| `silt_to_fields` | Desilting: `false` when the silt is not spread on fields (default: `silt_field_share` of it is), so no nutrients are credited |
+| `silt_to_fields`, `silt_fields_share` | Desilting: whether the silt is spread on fields (`false` or `no`: no nutrients credited) and the share spread (0-1 or %); also read from `cc` (requested on the maintenance forms, S8). Default: `silt_field_share` (80%) of it is |
 | `wb_area_ha` | Maintenance: water-spread area; found from the CoRE Stack waterbody at the location when missing |
 | `species`, `saplings`, `model` | Plantations: species list, total saplings, `Orchard_development`, `Block_plantation`, `Boundary_plantation`, `Silvi_pasture` or `Homestead_plantation` |
 | `mws` | Micro-watershed id, in place of `lat`/`lon` (the atlas's scoring tab writes it); maintenance works then need `wb_area_ha` |

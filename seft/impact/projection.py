@@ -209,15 +209,19 @@ class Projector:
                 extra[i].update(erosion_avoided_t=round(e, 2), sediment_m3=round(sed[i], 2))
             out['soil'] = dict(base_t_ha=round(base, 2), base_source=src, p_factor=pf, treated_ha=out['treated_ha'])
             stm.append('swc_soil'); es = True
-        if maint and str(out.get('repair', '')).startswith('desilting') and w.get('silt_to_fields', True) is not False:
+        cc = w.get('cc') if isinstance(w.get('cc'), dict) else {}
+        stf = w.get('silt_to_fields', cc.get('silt_to_fields'))
+        share = _num(w.get('silt_fields_share', cc.get('silt_fields_share')))
+        share = C['silt_field_share'] if share is None else (share / 100.0 if share > 1 else share)
+        if maint and str(out.get('repair', '')).startswith('desilting') and not (stf is not None and str(stf).strip().lower() in ('no', 'n', 'false', '0')):
             vol = out['restored_m3'] if out.get('restored_m3') is not None else env['S'] * out.get('restored_share', 0.0)
-            tn = vol * C['silt_field_share'] * C['sediment_density']
+            tn = vol * share * C['sediment_density']
             n, p, k = tn * C['silt_n_g_kg'], tn * C['silt_p_g_kg'], tn * C['silt_k_g_kg']
             lo = n * C['n_price_low'] + tn * C['silt_p_avail_g_kg'] * C['p_price_low'] + k * C['k_price_low']
             hi = n * C['n_price_high'] + p * C['p_price_high'] + k * C['k_price_high']
             if horizon:
                 nut[0] = (lo, hi); extra[0]['nutrients_kg'] = round(n + p + k, 2)
-            out['silt_nutrients'] = dict(volume_m3=round(vol * C['silt_field_share'], 1), n_kg=round(n, 1), p_kg=round(p, 1), k_kg=round(k, 1),
+            out['silt_nutrients'] = dict(volume_m3=round(vol * share, 1), share=share, source='form' if (stf is not None or share != C['silt_field_share']) else 'default', n_kg=round(n, 1), p_kg=round(p, 1), k_kg=round(k, 1),
                                          value_low_inr=round(lo, 2), value_high_inr=round(hi, 2))
             stm.append('silt_nutrients'); es = True
         if fid == 'pond' and not maint and env['A'] > 0:

@@ -1544,7 +1544,7 @@
    "value": 0.8,
    "unit": "share of the silt removed",
    "label": "Desilted silt spread on fields",
-   "about": "Farmers cart tank silt to their fields as manure (the usual practice under desilting programmes); some goes into bunds and roads or is left on the bank. SEFT assumption; a work can say that no silt goes to fields.",
+   "about": "Farmers cart tank silt to their fields as manure (the usual practice under desilting programmes); some goes into bunds and roads or is left on the bank. Used until the maintenance forms say whether the silt goes to fields (requested: silt_to_fields, and optionally the share, silt_fields_share). SEFT assumption.",
    "basis": "assumption",
    "sources": [
     "padmaja_silt"
@@ -3536,7 +3536,7 @@
   "livestock": "Livestock income is the national average net income from animals of an agricultural household (NSS 2019); a shelter is credited with a tenth of it, for fewer deaths of young animals and less disease. Herd size and breed are not recorded.",
   "kitchen_garden": "Kitchen-garden vegetables are for the household's own table: they are counted in kilograms and in the share of the household's vegetable need they meet (ICMR-NIN: 400 g a person a day), not in rupees.",
   "swc_soil": "Trenches and bunds also cut soil loss on the land they treat: the area treated × the soil loss before (sloping farmland for bunds; the scrub and barren land of the micro-watershed for trenches) × (1 − the practice factor), fading as the works silt up. A share of it would have settled in drains and ponds; that silt is valued at what desilting it would cost.",
-  "silt_nutrients": "Silt removed from a pond and spread on fields returns nitrogen, phosphorus and potassium (ICRISAT: 720, 320 and 310 mg a kg of tank silt), valued at the fertiliser it replaces, once, in the year of desilting. A work can say that no silt goes to fields.",
+  "silt_nutrients": "Silt removed from a pond and spread on fields returns nitrogen, phosphorus and potassium (ICRISAT: 720, 320 and 310 mg a kg of tank silt), valued at the fertiliser it replaces, once, in the year of desilting. The maintenance form is asked to say whether the silt goes to fields, and what share (requested); until then 80% is taken.",
   "wetland": "A new pond or tank adds open water that birds, amphibians and aquatic life use: its water-spread area, weighted by the share of the year it holds water, is reported in hectares as a wetland habitat proxy, with no money value.",
   "water_harms": "New open water also has costs that are not quantified here: water lost to evaporation from ponds and tanks (often comparable to what they recharge in hot months), and methane from shallow, warm ponds rich in organic matter. Structures fill with silt, which the half-lives account for.",
   "plantation_es": "As a plantation's canopy closes, it also cuts soil loss and storm runoff, and adds condition-weighted habitat hectares, by the forest rules: its condition rises from that of the land it is planted on to 0.40 as the trees mature. Soil kept in place is valued at desilting cost; habitat is reported in hectares only.",
@@ -3608,7 +3608,7 @@
   "es_total": "The sum of the parts below: carbon at nature-based credit prices, silt kept out of ponds at desilting cost, nutrients in desilted silt at fertiliser prices, forage at mandi prices, and other forest services by benefit transfer. A range for comparison, never added to income.",
   "es_carbon": "Carbon sequestered by plantations, forests and commons, and fire emissions avoided, × US$7-24 a tonne (nature-based credits, 2025) × the exchange rate.",
   "es_silt": "Soil loss avoided × sediment delivery ratio (0.3) ÷ bulk density (1.4 t a m³) = the silt that would have settled in drains and ponds, × ₹50-150 a m³, what removing it would cost. From forests, grazing commons, plantations as they close, and trenches and bunds.",
-  "es_nutrient": "Silt removed by desilting × the share spread on fields (0.8) × 1.4 t a m³ × N, P and K in tank silt × the fertiliser value of each nutrient. Low: plant-available phosphorus (0.02 g a kg) at farm prices; high: total phosphorus (0.32 g a kg) at farm prices plus subsidy; N 0.72 and K 0.31 g a kg in both. Once, in the year of desilting.",
+  "es_nutrient": "Silt removed by desilting × the share spread on fields (the form's answer, else 0.8) × 1.4 t a m³ × N, P and K in tank silt × the fertiliser value of each nutrient. Low: plant-available phosphorus (0.02 g a kg) at farm prices; high: total phosphorus (0.32 g a kg) at farm prices plus subsidy; N 0.72 and K 0.31 g a kg in both. Once, in the year of desilting.",
   "es_forage": "Extra forage from grazing management (dry matter) × ₹4.2-9.6 a kg, the 2024 range of mandi prices of dry fodder.",
   "es_other": "Condition-weighted hectares of forest gained × US$204-2,296 a hectare a year: the net value of regulating and cultural services of a protected forest in the Western Ghats (benefit transfer, Ninan and Kontoleon 2016). Forests only.",
   "erosion_avoided_t": "Forests and plantations: area × (soil loss at the starting condition − soil loss now), from 16.4 t/ha a year on barren land to 1.1 t/ha under forest. Trenches and bunds: area treated × the soil loss before × (1 − the practice factor: 0.30 for trenches, 0.28 for bunds), fading with their half-life.",

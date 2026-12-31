@@ -3431,12 +3431,14 @@ const PrjEngine=(()=>{
         const pf=fid==="bund"?C.swc_p_bund:C.swc_p_trench, e1=env.T/10000*base*(1-pf)*(out.restored_share??1);
         for(let i=0;i<h;i++){const e=e1*decay[i]; sed[i]=e*C.sediment_delivery/C.sediment_density; Object.assign(extra[i],{erosion_avoided_t:rnd(e,2),sediment_m3:rnd(sed[i],2)});}
         out.soil={base_t_ha:rnd(base,2),base_source:src,p_factor:pf,treated_ha:out.treated_ha}; stm.push("swc_soil"); isEs=true;}
-      if(maint&&String(out.repair||"").startsWith("desilting")&&w.silt_to_fields!==false){
-        const vol=out.restored_m3!=null?out.restored_m3:env.S*(out.restored_share??0), tn=vol*C.silt_field_share*C.sediment_density;
+      const cc=(w.cc&&typeof w.cc==="object"&&!Array.isArray(w.cc))?w.cc:{}, stf=w.silt_to_fields!==undefined?w.silt_to_fields:cc.silt_to_fields;
+      let share=num(w.silt_fields_share!==undefined?w.silt_fields_share:cc.silt_fields_share); share=share==null?C.silt_field_share:(share>1?share/100:share);
+      if(maint&&String(out.repair||"").startsWith("desilting")&&!(stf!=null&&["no","n","false","0"].includes(String(stf).trim().toLowerCase()))){
+        const vol=out.restored_m3!=null?out.restored_m3:env.S*(out.restored_share??0), tn=vol*share*C.sediment_density;
         const n=tn*C.silt_n_g_kg, p=tn*C.silt_p_g_kg, k=tn*C.silt_k_g_kg;
         const lo=n*C.n_price_low+tn*C.silt_p_avail_g_kg*C.p_price_low+k*C.k_price_low, hi=n*C.n_price_high+p*C.p_price_high+k*C.k_price_high;
         if(h){nut[0]=[lo,hi]; extra[0].nutrients_kg=rnd(n+p+k,2);}
-        out.silt_nutrients={volume_m3:rnd(vol*C.silt_field_share,1),n_kg:rnd(n,1),p_kg:rnd(p,1),k_kg:rnd(k,1),value_low_inr:rnd(lo,2),value_high_inr:rnd(hi,2)};
+        out.silt_nutrients={volume_m3:rnd(vol*share,1),share,source:(stf!=null||share!==C.silt_field_share)?"form":"default",n_kg:rnd(n,1),p_kg:rnd(p,1),k_kg:rnd(k,1),value_low_inr:rnd(lo,2),value_high_inr:rnd(hi,2)};
         stm.push("silt_nutrients"); isEs=true;}
       if(fid==="pond"&&!maint&&env.A>0){const w0=env.A/10000*C.pond_water_share; for(let i=0;i<h;i++) extra[i].wetland_ha=rnd(w0*decay[i],3); stm.push("wetland");}
       if((fid==="pond"||t.id==="check_dam"||t.id==="percolation_tank")&&!maint) stm.push("water_harms");
@@ -3696,6 +3698,7 @@ function scWorkHtml(w,i,mm,wb,s,cur){
       const des=w.repairs.some(r=>P.maintenance.desilting_names.map(PrjEngine.norm).includes(PrjEngine.norm(r)));
       f.push(`<label class="scf"><span>Repair</span><select data-k="_repair"><option value="desilt" ${des?"selected":""}>Desilting</option><option value="repair" ${des?"":"selected"}>Other repair (25% restored)</option></select></label>`);
       if(des){f.push(selIn("silt","Silt",SC_SILT.map(x=>[x,x])));
+        f.push(`<label class="scf"><span>Silt to fields</span><span class="scin"><input type="checkbox" data-k="_silt" ${w.silt_to_fields===false?"":"checked"}><i>spread on farms</i></span></label>`);
         if(P.maintenance.area_families.includes(t.family)){const wbs=scWbs(mm,wb);
           f.push(`<label class="scf wide"><span>Waterbody (CoRE Stack)</span><select data-k="_wb"><option value="">None: use the type's footprint</option>${wbs.map(x=>`<option value="${esc(x.id)}" ${String(w.wb_id)===String(x.id)?"selected":""}>${esc(scWbLabel(x))}</option>`).join("")}</select></label>`);}}}
   }else if(k==="plantation"){
@@ -3856,6 +3859,7 @@ function scBind(mm,d,wb,s){
         if(k==="_on"){w.on=inp.checked; el.classList.toggle("off",!w.on); return soft();}
         if(k==="_female"){if(inp.checked) w.gender="female"; else delete w.gender; return soft();}
         if(k==="_coll"){if(inp.checked) w.collective_marketing=true; else delete w.collective_marketing; return soft();}
+        if(k==="_silt"){if(inp.checked) delete w.silt_to_fields; else w.silt_to_fields=false; return soft();}
         if(k==="_ccmode"){if(inp.value==="cc"){w.cc=w.cc||{fp_area:"10_50",fpl_activities:["anr","fire"]}; ["activities","area_ha","forest_type","condition","grazing_mode","ntfp_products","collective_marketing"].forEach(x=>delete w[x]); w.work_type="Forest";}
           else{w._cc=w.cc; delete w.cc; if(!w.activities) w.activities=[{activity:"Assisted Natural Regeneration (ANR)",area_ha:10}];} return redo();}
         if(k==="_repair"){w.repairs=inp.value==="desilt"?["De_sitling"]:["Breach_in_embankments"]; return redo();}

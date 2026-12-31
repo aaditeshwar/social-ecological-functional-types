@@ -1294,6 +1294,8 @@
    "capture_m3": 22575.8,
    "silt_nutrients": {
     "volume_m3": 12040.0,
+    "share": 0.8,
+    "source": "default",
     "n_kg": 12136.3,
     "p_kg": 5393.9,
     "k_kg": 5225.4,
@@ -1534,6 +1536,8 @@
    "capture_m3": 4589.4,
    "silt_nutrients": {
     "volume_m3": 2448.0,
+    "share": 0.8,
+    "source": "default",
     "n_kg": 2467.6,
     "p_kg": 1096.7,
     "k_kg": 1062.4,
@@ -4076,7 +4080,7 @@
   "forest_water": "Restored forest soaks up rain faster than farmland or scrub (field infiltration of about 20 mm/h under forest against 7 mm/h on cropland in the Central Indian Highlands), which reduces storm runoff and soil loss; but trees also use more water, and evidence that forests raise dry-season flows is rare. The storm runoff reduced is therefore not counted as recharge.",
   "kitchen_garden": "Kitchen-garden vegetables are for the household's own table: they are counted in kilograms and in the share of the household's vegetable need they meet (ICMR-NIN: 400 g a person a day), not in rupees.",
   "plantation_es": "As a plantation's canopy closes, it also cuts soil loss and storm runoff, and adds condition-weighted habitat hectares, by the forest rules: its condition rises from that of the land it is planted on to 0.40 as the trees mature. Soil kept in place is valued at desilting cost; habitat is reported in hectares only.",
-  "silt_nutrients": "Silt removed from a pond and spread on fields returns nitrogen, phosphorus and potassium (ICRISAT: 720, 320 and 310 mg a kg of tank silt), valued at the fertiliser it replaces, once, in the year of desilting. A work can say that no silt goes to fields.",
+  "silt_nutrients": "Silt removed from a pond and spread on fields returns nitrogen, phosphorus and potassium (ICRISAT: 720, 320 and 310 mg a kg of tank silt), valued at the fertiliser it replaces, once, in the year of desilting. The maintenance form is asked to say whether the silt goes to fields, and what share (requested); until then 80% is taken.",
   "swc_soil": "Trenches and bunds also cut soil loss on the land they treat: the area treated × the soil loss before (sloping farmland for bunds; the scrub and barren land of the micro-watershed for trenches) × (1 − the practice factor), fading as the works silt up. A share of it would have settled in drains and ponds; that silt is valued at what desilting it would cost.",
   "water_harms": "New open water also has costs that are not quantified here: water lost to evaporation from ponds and tanks (often comparable to what they recharge in hot months), and methane from shallow, warm ponds rich in organic matter. Structures fill with silt, which the half-lives account for.",
   "wells_canals": "New wells and canals expand irrigated area and can raise total groundwater withdrawal: higher irrigation efficiency and access rarely reduce water consumption (the irrigation-efficiency paradox). Their water benefit is therefore not counted; only the area they protect is.",
