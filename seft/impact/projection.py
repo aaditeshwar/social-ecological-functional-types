@@ -632,7 +632,12 @@ class Projector:
             idx = [k for k, r in enumerate(res) if r.get('mws') == u]; t = totals(idx)
             by_mws.append(dict(mws=u, works=len(idx), projected=sum(1 for k in idx if res[k].get('series')),
                                households=round(sum(res[k].get('households') or 0 for k in idx), 1),
-                               first_year={m: round(v[0], 2) for m, v in t.items()}, over_horizon={m: round(sum(v), 2) for m, v in t.items()}))
+                               trees_alive=round(sum(res[k].get('trees_alive') or 0 for k in idx), 1),
+                               plantation_ha=round(sum(res[k].get('plantation_ha') or 0 for k in idx), 3),
+                               forest_ha=round(sum(res[k].get('forest_ha') or 0 for k in idx), 3),
+                               kitchen_garden_ha=round(sum(res[k].get('kitchen_garden_ha') or 0 for k in idx), 3),
+                               first_year={m: round(v[0], 2) for m, v in t.items()}, over_horizon={m: round(sum(v), 2) for m, v in t.items()},
+                               by_year=[dict(year=y, **{m: round(t[m][i], 2) for m in t}) for i, y in enumerate(years)]))
         village['by_mws'] = by_mws
         out = dict(works=res, village=village, horizon=horizon, years=years,
                    runoff_cap=self.runoff_cap(res, contexts, works),
